@@ -150,7 +150,8 @@ export interface TachesProjet {
     asana: string;
     gid: string;
     url?: string;
-    candidates?: { gid: string; name: string }[];
+    /** Projets portant le numéro du SAMU, le projet utilisé compris ; « etat » : ignoré, ou relié ailleurs */
+    candidates?: { gid: string; name: string; etat?: 'ignore' | 'autre' }[];
     tasks: TacheAsana[];
     rubriques: RubriqueAsana[];
 }
