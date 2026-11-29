@@ -903,10 +903,24 @@ export async function asanaListSamuProjects(token: any) {
 export function asanaPickProject(ctx: any, dep: any) {
     const no = affSamuNumber(dep.samu_name);
     const explicit = ctx.list.find((p: any) => ctx.links[p.gid] === dep.id);
-    const auto = ctx.list.filter(
-        (p: any) => !(ctx.links[p.gid] > 0) && ctx.links[p.gid] !== -1 && no && asanaSamuNoOf(p.name) === no
+    const memeNumero = ctx.list.filter((p: any) => no && asanaSamuNoOf(p.name) === no);
+    const auto = memeNumero.find((p: any) => !(ctx.links[p.gid] > 0) && ctx.links[p.gid] !== -1);
+    // Projets proposés au choix : le projet relié, puis tous ceux du même numéro (ignorés ou reliés ailleurs signalés)
+    const candidates = [...(explicit ? [explicit] : []), ...memeNumero.filter((p: any) => p !== explicit)].map(
+        (p: any) => {
+            const lien = ctx.links[p.gid];
+            const etat = lien === -1 ? 'ignore' : lien > 0 && lien !== dep.id ? 'autre' : undefined;
+            return { gid: p.gid, name: p.name, ...(etat ? { etat } : {}) };
+        }
     );
-    return { match: explicit || auto[0] || null, candidates: [...(explicit ? [explicit] : []), ...auto] };
+    return { match: explicit || auto || null, candidates };
+}
+
+/** Relie un projet à un déploiement (-1 : ignoré, 0 : automatique) ; un déploiement n'a qu'un projet relié */
+export function asanaSetProjectLink(links: Record<string, number>, gid: string, deploymentId: number) {
+    if (deploymentId > 0) for (const [g, d] of Object.entries(links)) if (d === deploymentId) delete links[g];
+    if (deploymentId === 0) delete links[gid];
+    else links[gid] = deploymentId;
 }
 
 export async function asanaRememberLink(gid: any, depId: any) {
@@ -917,8 +931,8 @@ export async function asanaRememberLink(gid: any, depId: any) {
     } catch (e) {
         links = {};
     }
-    if (links[gid] === -1 || links[gid] === depId) return;
-    links[gid] = depId;
+    if (links[gid] === -1) return;
+    asanaSetProjectLink(links, gid, depId);
     await asanaPut('asana_links', JSON.stringify(links));
 }
 

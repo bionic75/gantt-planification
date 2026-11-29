@@ -94,6 +94,18 @@ async function interroger() {
     }
 }
 
+const ETATS_PROJET = { ignore: ' (ignoré)', autre: ' (relié à un autre déploiement)' };
+
+/** Autre projet choisi : lien enregistré (il remplace le précédent), puis relecture d'Asana */
+async function changerProjet(gid: string) {
+    try {
+        await apiAsana.apparier(gid, props.id);
+        await charger(true);
+    } catch (e) {
+        dire((e as Error).message);
+    }
+}
+
 function liaison(k: string, maj: Partial<CandidatsActivite>) {
     const c = candidats.value?.[k];
     if (c) Object.assign(c, maj);
@@ -161,7 +173,22 @@ onMounted(() => void charger());
                     <AppSablier v-if="interrogation" texte="Interrogation d'Asana…" />
                     <template v-else-if="avecDonnees">
                         · projet Asana :
-                        <a v-if="donnees.url" :href="donnees.url" target="_blank" rel="noopener">{{ donnees.asana }}</a
+                        <template v-if="(donnees.candidates?.length ?? 0) > 1">
+                            <select
+                                aria-label="Projet Asana"
+                                title="Plusieurs projets Asana portent ce numéro de SAMU : choisissez celui de ce déploiement"
+                                :value="donnees.gid"
+                                @change="changerProjet(($event.target as HTMLSelectElement).value)"
+                            >
+                                <option v-for="p in donnees.candidates" :key="p.gid" :value="p.gid">
+                                    {{ p.name }}{{ p.etat ? ETATS_PROJET[p.etat] : '' }}
+                                </option>
+                            </select>
+                            <a v-if="donnees.url" :href="donnees.url" target="_blank" rel="noopener">ouvrir</a>
+                        </template>
+                        <a v-else-if="donnees.url" :href="donnees.url" target="_blank" rel="noopener">{{
+                            donnees.asana
+                        }}</a
                         ><template v-else>{{ donnees.asana }}</template> · {{ donnees.tasks.length }} tâche(s). Pour
                         chaque rubrique, la <b>règle automatique</b> choisit la tâche ; vous pouvez la
                         <b>remplacer</b> par n'importe quelle autre tâche du projet (liste avec échéances). Le

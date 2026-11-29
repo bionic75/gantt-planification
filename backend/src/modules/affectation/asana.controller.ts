@@ -33,6 +33,7 @@ import {
     asanaRefreshDeployment,
     asanaResolveConflicts,
     asanaRememberLink,
+    asanaSetProjectLink,
     asanaSamuNoOf,
     asanaSetting,
     asanaToken
@@ -186,9 +187,7 @@ export async function setLink(req: Request, res: Response) {
     const { gid, deploymentId } = req.body || {};
     if (!gid) throw badRequest('Projet Asana manquant');
     const links = await jsonSetting('asana_links');
-    const n = Number(deploymentId) || 0;
-    if (n === 0) delete links[gid];
-    else links[gid] = n;
+    asanaSetProjectLink(links, String(gid), Number(deploymentId) || 0);
     await asanaPut('asana_links', JSON.stringify(links));
     res.json({ success: true });
 }
@@ -419,7 +418,7 @@ export async function tasks(req: Request, res: Response) {
         asana: projectName,
         gid: match.gid,
         url: match.permalink_url,
-        candidates: candidates.map((x: any) => ({ gid: x.gid, name: x.name })),
+        candidates,
         tasks: taskList,
         rubriques: rubriques.map((r: any) => ({ key: r.key, auto: r.auto, sources: r.sources }))
     });
@@ -428,7 +427,7 @@ export async function tasks(req: Request, res: Response) {
         asana: projectName,
         gid: match.gid,
         url: match.permalink_url,
-        candidates: candidates.map((x: any) => ({ gid: x.gid, name: x.name })),
+        candidates,
         interroge: true,
         tasks: taskList,
         rubriques,
