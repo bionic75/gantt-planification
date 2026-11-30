@@ -103,7 +103,9 @@ const typeChamp = computed(() => typeBorne(magasin.zoom));
 const indication = computed(
     () => ({ date: 'calendrier', week: 'semaine et année', month: 'mois et année' })[typeChamp.value]
 );
-const auto = computed(() => periodeAutomatique(magasin.deploiements));
+/** SAMU de la grille (lignes retirées et, selon la légende, SAMU déjà en service exclus) : eux seuls fixent la période */
+const lignes = computed(() => deploiementsTries(magasin.contexte, magasin.tri, magasin.retirees));
+const auto = computed(() => periodeAutomatique(lignes.value));
 const valeurDebut = computed(() => valeurBorne(typeChamp.value, magasin.bornes?.from || auto.value.min));
 const valeurFin = computed(() => valeurBorne(typeChamp.value, magasin.bornes?.to || auto.value.max));
 const bornesPersonnalisees = computed(() => !!(magasin.bornes?.from || magasin.bornes?.to));
@@ -151,7 +153,8 @@ const POIGNEE = '<span class="aff-rs" title="Glisser pour ajuster la largeur de 
 const tableau = computed(() => {
     if (!magasin.charge) return '';
     const ctx = magasin.contexte;
-    const { min, max } = periodeAffichee(magasin.deploiements, magasin.bornes);
+    const tries = lignes.value;
+    const { min, max } = periodeAffichee(tries, magasin.bornes);
     const { cols, rows } = construireColonnes(magasin.zoom, min, max);
     const tri = new Trigrammes(cols, magasin.zoom, 44);
     const tete = rows
@@ -159,7 +162,6 @@ const tableau = computed(() => {
             (r, i) => `<tr>${i === 0 ? `<th class="corner" rowspan="${rows.length}">SAMU${POIGNEE}</th>` : ''}${r}</tr>`
         )
         .join('');
-    const tries = deploiementsTries(ctx, magasin.tri, magasin.retirees);
     let corps: string;
     if (!magasin.deploiements.length)
         corps = `<tr><td colspan="${cols.length + 1}" style="height:70px;text-align:center;color:#7a8799;">Aucun déploiement : créez-en dans l'onglet Administration.</td></tr>`;
