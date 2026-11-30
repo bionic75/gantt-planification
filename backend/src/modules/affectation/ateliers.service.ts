@@ -4,7 +4,7 @@ import { idParam, sqlTimestamp } from '../../db/values.ts';
 import { isEmail } from '../../lib/email.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
 import { icsText } from '../../lib/ics.ts';
-import { emailConfig, sendEmail } from '../../lib/mailer.ts';
+import { sendEmail } from '../../lib/mailer.ts';
 import { samuNumber } from '../../lib/samu.ts';
 import { getJsonSetting } from '../../services/settings.ts';
 import { zoneOfDepartment } from './ateliers.data.ts';
@@ -34,7 +34,7 @@ async function appHolidays(zone: string) {
     return Array.isArray(all[`zone${zone}`]) ? all[`zone${zone}`] : [];
 }
 
-const parseJson = (text: string | null | undefined) => {
+export const parseJson = (text: string | null | undefined) => {
     try {
         return JSON.parse(text || '{}') || {};
     } catch {
@@ -101,7 +101,6 @@ function cleanLignes(raw: any) {
     const contenus = {} as Record<string, string>;
     const planifiees = {} as Record<string, string>;
     const heures = {} as Record<string, string>;
-    const invites = {} as Record<string, string>;
     const src = raw && typeof raw === 'object' ? raw : {};
     for (let k = 1; k <= MAX_ATELIERS; k++) {
         const key = `a${k}`;
@@ -113,9 +112,6 @@ function cleanLignes(raw: any) {
     for (const key of ['visite', ...Array.from({ length: MAX_ATELIERS }, (_, i) => `a${i + 1}`), 'livrables', 'mep']) {
         if (isValidDate(src.planifiees?.[key])) planifiees[key] = src.planifiees[key];
         if (planifiees[key] && /^([01]\d|2[0-3]):[0-5]\d$/.test(src.heures?.[key])) heures[key] = src.heures[key];
-    }
-    for (const [k, v] of Object.entries(src.invites || {})) {
-        if (/^[a-z0-9]{1,10}$/.test(k) && typeof v === 'string') invites[k] = v.slice(0, 30);
     }
     const teams = cleanTeamsLink(src.teams);
     // Destinataires des invitations (conservés pour les invitations suivantes de ce SAMU)
@@ -136,13 +132,13 @@ function cleanLignes(raw: any) {
             )
         ]
     };
-    return { jalons, contenus, planifiees, heures, invites, destinataires, ...(teams ? { teams } : {}) };
+    return { jalons, contenus, planifiees, heures, destinataires, ...(teams ? { teams } : {}) };
 }
 
 /**
  * Paramètres d'un rétroplanning (corps de requête ou ligne enregistrée) → entrée du calcul
  */
-async function toInput(b: any) {
+export async function toInput(b: any) {
     const input = {
         mep: b.mep ?? b.mep_date,
         nb: Number(b.nb ?? b.nb_ateliers),
@@ -185,6 +181,47 @@ export async function list() {
     );
 }
 
+// ---------- Invitations en cours (verrous) ----------
+
+/** Jalon dont une invitation est envoyée et non annulée */
+export const estInvite = (lignes: any, key: string) => !!lignes?.invites?.[key];
+
+const aujourdhui = () => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+
+/** Jalons dont la réunion invitée est à venir (une réunion passée n'empêche rien) */
+const invitationsAVenir = (lignes: any) =>
+    Object.keys(lignes?.invites || {}).filter(
+        k => String(lignes.envois?.[k]?.jour || lignes.planifiees?.[k] || '') >= aujourdhui()
+    );
+
+const nomJalon = (key: string) => (/^a\d+$/.test(key) ? `Atelier ${key.slice(1)}` : 'Visite métier');
+
+const refuserPerte = (keys: string[], action: string) => {
+    if (keys.length)
+        throw badRequest(
+            `${action} impossible : annulez d'abord l'invitation envoyée pour ${keys.map(nomJalon).join(', ')}`
+        );
+};
+
+/**
+ * Ce qui reste sous la main du serveur : l'état des invitations (jamais repris du formulaire), et la date et l'heure
+ * des jalons invités
+ */
+function verrouillees(saisies: any, actuelles: any) {
+    const planifiees = { ...saisies.planifiees };
+    const heures = { ...saisies.heures };
+    for (const k of Object.keys(actuelles?.invites || {})) {
+        for (const [cible, source] of [
+            [planifiees, actuelles.planifiees],
+            [heures, actuelles.heures]
+        ]) {
+            if (source?.[k]) cible[k] = source[k];
+            else delete cible[k];
+        }
+    }
+    return { planifiees, heures, invites: actuelles?.invites || {}, envois: actuelles?.envois || {} };
+}
+
 /** Création ou mise à jour (un rétroplanning par SAMU, choisi parmi les déploiements) */
 export async function save(body: any, author: { userId: number; name: string }) {
     const samu = String(body?.samu_name || '').trim();
@@ -194,6 +231,13 @@ export async function save(body: any, author: { userId: number; name: string }) 
     );
     if (!project) throw badRequest('Ce SAMU ne figure pas dans la liste des déploiements');
     const input = await toInput(body);
+    const existing = await prisma.atelierRetroplanning.findUnique({ where: { samu_name: project.samu_name } });
+    const actuelles = parseJson(existing?.lignes);
+    refuserPerte(
+        invitationsAVenir(actuelles).filter(k => /^a\d+$/.test(k) && Number(k.slice(1)) > input.nb),
+        "Réduction du nombre d'ateliers"
+    );
+    const serveur = verrouillees(input, actuelles);
     const data = {
         samu_name: project.samu_name,
         project_id: project.id,
@@ -205,16 +249,13 @@ export async function save(body: any, author: { userId: number; name: string }) 
         lignes: JSON.stringify({
             jalons: input.jalons,
             contenus: input.contenus,
-            planifiees: input.planifiees,
-            heures: input.heures,
-            invites: input.invites,
+            ...serveur,
             destinataires: input.destinataires,
             teams: input.teams,
             ecarts: { ecart12: input.ecart12, ecartAteliers: input.ecartAteliers }
         }),
         updated_at: sqlTimestamp()
     };
-    const existing = await prisma.atelierRetroplanning.findUnique({ where: { samu_name: project.samu_name } });
     const row = existing
         ? await prisma.atelierRetroplanning.update({ where: { id: existing.id }, data })
         : await prisma.atelierRetroplanning.create({
@@ -226,6 +267,7 @@ export async function save(body: any, author: { userId: number; name: string }) 
 export async function remove(id: unknown) {
     const row = await prisma.atelierRetroplanning.findUnique({ where: { id: idParam(id) } });
     if (!row) throw notFound('Rétroplanning introuvable');
+    refuserPerte(invitationsAVenir(parseJson(row.lignes)), 'Suppression');
     await removeOfRetroplanning(row.id);
     await prisma.atelierRetroplanning.delete({ where: { id: row.id } });
     return row.samu_name;
@@ -233,13 +275,13 @@ export async function remove(id: unknown) {
 
 // ---------- Diffusion par e-mail ----------
 
-const esc = (v: unknown) =>
+export const esc = (v: unknown) =>
     String(v ?? '').replace(
         /[&<>"']/g,
         c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c
     );
 const DAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-const frDate = (d: string | null) => (d ? `${DAYS[isoDay(d) - 1]} ${d.split('-').reverse().join('/')}` : '—');
+export const frDate = (d: string | null) => (d ? `${DAYS[isoDay(d) - 1]} ${d.split('-').reverse().join('/')}` : '—');
 
 /** Date retenue d'un jalon : date réellement planifiée, à défaut la date proposée */
 const retenue = (r: { planifiee: string | null; proposee: string | null }) => r.planifiee || r.proposee;
@@ -351,8 +393,8 @@ export async function send(
 // ---------- Invitation à un atelier (ICS avec lien Teams) ----------
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const validTime = (v: unknown) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ''));
-const plusHour = (t: string) => {
+export const validTime = (v: unknown) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ''));
+export const plusHour = (t: string) => {
     const [h, m] = t.split(':').map(Number);
     return h >= 23 ? '23:59' : `${pad2(h + 1)}:${pad2(m)}`;
 };
@@ -392,7 +434,7 @@ export const RAPPEL_OPTIONS_TEAMS =
     "Organisateur, dans Teams (Options de réunion) : lancer automatiquement l'enregistrement et la transcription ? ajouter des co-organisateurs ? laisser entrer sans salle d'attente ?";
 
 /**
- * Invitation (.ics, METHOD:REQUEST) à un atelier : date et heure planifiées du jalon, lien Teams, participants
+ * Invitation (.ics) ou annulation d'un atelier : date et heure planifiées du jalon, lien Teams, participants
  */
 export function inviteIcs(e: {
     uid: string;
@@ -404,7 +446,12 @@ export function inviteIcs(e: {
     teams: string;
     organizer: { name: string; email: string };
     attendees: string[];
+    /** CANCEL : annulation du rendez-vous de même identifiant */
+    method?: 'REQUEST' | 'CANCEL';
+    /** Augmentée à chaque modification d'un rendez-vous déjà envoyé */
+    sequence?: number;
 }) {
+    const method = e.method || 'REQUEST';
     const compact = (d: string) => d.replace(/-/g, '');
     const hm = (t: string) => t.replace(':', '') + '00';
     const stamp = new Date()
@@ -423,7 +470,7 @@ export function inviteIcs(e: {
         'VERSION:2.0',
         'PRODID:-//Planification des ressources//Ateliers métier//FR',
         'CALSCALE:GREGORIAN',
-        'METHOD:REQUEST',
+        `METHOD:${method}`,
         ...(e.start ? VTIMEZONE_PARIS : []),
         'BEGIN:VEVENT',
         `UID:${e.uid}`,
@@ -443,120 +490,14 @@ export function inviteIcs(e: {
         ...e.attendees.map(
             a => `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN="${a}":mailto:${a}`
         ),
-        'SEQUENCE:0',
-        'STATUS:CONFIRMED',
+        `SEQUENCE:${e.sequence || 0}`,
+        `STATUS:${method === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'}`,
         'TRANSP:OPAQUE',
         'X-MICROSOFT-CDO-BUSYSTATUS:BUSY',
         'END:VEVENT',
         'END:VCALENDAR'
     ];
     return lines.map(fold).join('\r\n');
-}
-
-/**
- * Envoie l'invitation à un atelier planifié (e-mail + .ics avec le lien Teams). Le lien Teams est retenu pour le SAMU
- * (proposé pour ses autres ateliers) et l'envoi est inscrit sur le jalon.
- * @param ligne clé du jalon
- */
-export async function sendInvitation(
-    id: unknown,
-    ligne: string,
-    body: any,
-    sender: { name: string; email: string | null }
-) {
-    const row = await prisma.atelierRetroplanning.findUnique({ where: { id: idParam(id) } });
-    if (!row) throw notFound('Rétroplanning introuvable');
-    const lignes = parseJson(row.lignes);
-    const { rows: jalons } = computeRetroplanning(await toInput({ ...row, lignes }));
-    const j = jalons.find(r => r.key === ligne);
-    if (!j) throw notFound('Jalon introuvable');
-    if (!j.planifiee) throw badRequest("Renseignez d'abord la date réellement planifiée de ce jalon");
-    const userIds = (Array.isArray(body.userIds) ? body.userIds : [])
-        .map(Number)
-        .filter((n: number) => Number.isInteger(n) && n > 0);
-    const users = userIds.length
-        ? await prisma.user.findMany({ where: { id: { in: userIds }, actif: 1 }, select: { email: true } })
-        : [];
-    const invalid: string[] = [];
-    const extra = (Array.isArray(body.emails) ? body.emails : [])
-        .map((e: unknown) => String(e || '').trim())
-        .filter(Boolean)
-        .filter((e: string) => (isEmail(e) ? true : (invalid.push(e), false)));
-    if (invalid.length) throw badRequest(`Adresse(s) e-mail invalide(s) : ${invalid.join(', ')}`);
-    const to = [
-        ...new Map(
-            [...users.map(u => u.email), ...extra].filter(e => isEmail(e)).map(e => [e.toLowerCase(), e])
-        ).values()
-    ];
-    if (!to.length) throw badRequest('Choisissez au moins un destinataire');
-    const teams = cleanTeamsLink(body.teams);
-    if (String(body.teams || '').trim() && !teams) throw badRequest('Le lien Teams doit être une adresse https valide');
-
-    const start = validTime(lignes.heures?.[ligne]) ? lignes.heures[ligne] : null;
-    const end = start ? (validTime(body.heure_fin) && body.heure_fin > start ? body.heure_fin : plusHour(start)) : null;
-    // Organisateur : l'identité choisie dans la fenêtre, à défaut la personne connectée
-    const orgId = Number(body.organisateur_id) > 0 ? Number(body.organisateur_id) : null;
-    const orgUser = orgId
-        ? await prisma.user.findUnique({ where: { id: orgId }, select: { nom: true, prenom: true, email: true } })
-        : null;
-    const organizer = orgUser
-        ? { name: `${orgUser.prenom || ''} ${(orgUser.nom || '').toUpperCase()}`.trim(), email: orgUser.email }
-        : sender;
-    const organizerEmail = organizer.email && isEmail(organizer.email) ? organizer.email : emailConfig.user || '';
-    const subject = String(body.subject || '').trim() || atelierMailSubject(row.samu_name, ligne, j.jalon, j.contenu);
-    const message = String(body.message || '').trim();
-    const horaire = start ? ` de ${start} à ${end}` : '';
-    const description = [
-        `${row.samu_name} — ${j.jalon}`,
-        j.contenu,
-        message,
-        teams ? `Rejoindre la réunion Microsoft Teams : ${teams}` : '',
-        teams ? RAPPEL_OPTIONS_TEAMS : ''
-    ]
-        .filter(Boolean)
-        .join('\n\n');
-    const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:640px;">
-        ${mailOnBehalfHtml(organizer.name)}
-        <h2 style="color:#1d70b7;margin:0 0 8px;">${esc(atelierFullName(ligne, j.jalon, j.contenu))} — ${esc(row.samu_name)}</h2>
-        <p style="margin:0 0 6px;"><strong>${esc(frDate(j.planifiee))}${esc(horaire)}</strong></p>
-        <p style="margin:0 0 12px;">${esc(j.contenu)}</p>
-        ${message ? `<p>${esc(message).replace(/\n/g, '<br>')}</p>` : ''}
-        ${teams ? `<p style="margin:16px 0;"><a href="${esc(teams)}" style="background:#464eb8;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Rejoindre la réunion Teams</a></p><p style="font-size:12px;color:#666;">Lien : ${esc(teams)}</p><p style="font-size:12px;color:#666;">${esc(RAPPEL_OPTIONS_TEAMS)}</p>` : ''}
-        <p style="font-size:12px;color:#666;margin-top:14px;">L'invitation (.ics) jointe ajoute cet atelier à votre agenda.</p>
-        ${mailSignatureHtml(organizer.name)}
-    </div>`;
-    const ics = inviteIcs({
-        uid: `atelier-${row.id}-${ligne}@planning-ans`,
-        summary: subject,
-        description,
-        day: j.planifiee,
-        start,
-        end,
-        teams,
-        // Organisateur = adresse d'envoi (comme l'expéditeur du mail) : le client de messagerie affiche alors les boutons Accepter / Refuser
-        organizer: { name: organizer.name, email: emailConfig.user || organizerEmail },
-        attendees: to
-    });
-    // Invitation de calendrier : partie text/calendar (méthode REQUEST) que Outlook et Gmail reconnaissent
-    // (Accepter, Refuser, Provisoire), avec le fichier .ics en pièce jointe
-    await sendEmail(to.join(', '), subject, html, [], {
-        replyTo: organizer.email && isEmail(organizer.email) ? organizer.email : undefined,
-        fromName: organizer.name,
-        icalEvent: {
-            method: 'REQUEST',
-            content: ics,
-            filename: `Invitation_${row.samu_name.replace(/\W+/g, '_')}_${ligne}.ics`
-        }
-    });
-    const next = { ...lignes };
-    if (teams) next.teams = teams;
-    next.invites = { ...(lignes.invites || {}), [ligne]: sqlTimestamp() };
-    next.destinataires = { userIds, emails: extra };
-    await prisma.atelierRetroplanning.update({
-        where: { id: row.id },
-        data: { lignes: JSON.stringify(next), updated_at: sqlTimestamp() }
-    });
-    return { sent: to.length, samu_name: row.samu_name, jalon: j.jalon };
 }
 
 // ---------- Objet, signature et objectif des e-mails d'un atelier ----------

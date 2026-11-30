@@ -285,6 +285,15 @@ export async function send(retroId: unknown, ligne: string, origin: string) {
     return { sent: s.destinataires.length, cc: cc.length, url };
 }
 
+/** Jalon dont l'invitation est envoyée : le sondage ne change plus sa date */
+async function refuserSiInvite(retroId: number, ligne: string) {
+    const retro = await prisma.atelierRetroplanning.findUnique({ where: { id: retroId }, select: { lignes: true } });
+    // Import différé : ateliers.service importe déjà ce module
+    const { estInvite } = await import('./ateliers.service.ts');
+    if (estInvite(parseJson(retro?.lignes), ligne))
+        throw badRequest('Une invitation est envoyée pour ce jalon : annulez-la d’abord');
+}
+
 /** Statut d'un sondage rouvert : selon l'avancement (réponses reçues, mail envoyé) */
 const reopenedStatus = (row: { sent_at: string | null }, answers: number) =>
     answers ? 'reponses' : row.sent_at ? 'envoye' : 'brouillon';
@@ -300,6 +309,7 @@ export async function close(retroId: unknown, ligne: string, optionId: unknown) 
     });
     if (!row) throw notFound('Sondage introuvable');
     if (row.statut === 'termine') throw badRequest('Ce sondage est déjà clôturé');
+    await refuserSiInvite(rid, ligne);
     const chosen = Number(optionId) > 0 ? Number(optionId) : null;
     const option = chosen
         ? await prisma.atelierSondageOption.findFirst({ where: { id: chosen, sondage_id: row.id } })
@@ -338,6 +348,7 @@ export async function reopen(retroId: unknown, ligne: string) {
     });
     if (!row) throw notFound('Sondage introuvable');
     if (row.statut !== 'termine') throw badRequest('Ce sondage n’est pas clôturé');
+    await refuserSiInvite(row.retroplanning_id, ligne);
     const answers = await prisma.atelierSondageReponse.count({ where: { sondage_id: row.id } });
     await prisma.atelierSondage.update({
         where: { id: row.id },

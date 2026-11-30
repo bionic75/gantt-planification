@@ -2,6 +2,7 @@
 // courriels, statut des sondages, avancement), destinataires en pastilles
 import type {
     CorpsRetroplanning,
+    Envoi,
     JalonSimule,
     LignesRetroplanning,
     OptionSondage,
@@ -29,6 +30,7 @@ export interface FormulaireAteliers {
     /** Ateliers dont le contenu est saisi à la main (« Personnalisé… ») */
     custom: Record<string, boolean>;
     invites: Record<string, string>;
+    envois: Record<string, Envoi>;
     teams: string;
     destinataires: { userIds: number[]; emails: string[] };
     savedAt: string | null;
@@ -50,6 +52,7 @@ export const formulaireVide = (): FormulaireAteliers => ({
     heures: {},
     custom: {},
     invites: {},
+    envois: {},
     teams: '',
     destinataires: { userIds: [], emails: [] },
     savedAt: null
@@ -82,6 +85,7 @@ export function formulaireDuSamu(
         f.planifiees = { ...(l.planifiees || {}) };
         f.heures = { ...(l.heures || {}) };
         f.invites = { ...(l.invites || {}) };
+        f.envois = { ...(l.envois || {}) };
         f.teams = l.teams || '';
         f.destinataires = { userIds: [], emails: [], ...(l.destinataires || {}) };
         f.savedAt = enregistre.updated_at;
@@ -95,6 +99,28 @@ export function formulaireDuSamu(
         f.ecartAteliers = precedent.ecartAteliers;
     }
     return f;
+}
+
+/**
+ * État des invitations relu du serveur, avec la date et l'heure des jalons invités (elles ne se modifient que par une
+ * replanification) ; le reste de la saisie est conservé
+ */
+export function reprendreInvitations(f: FormulaireAteliers, lignes: Partial<LignesRetroplanning>) {
+    f.invites = { ...(lignes.invites || {}) };
+    f.envois = { ...(lignes.envois || {}) };
+    const planifiees = { ...f.planifiees };
+    const heures = { ...f.heures };
+    for (const k of Object.keys(f.invites)) {
+        for (const [cible, source] of [
+            [planifiees, lignes.planifiees],
+            [heures, lignes.heures]
+        ] as const) {
+            if (source?.[k]) cible[k] = source[k];
+            else delete cible[k];
+        }
+    }
+    f.planifiees = planifiees;
+    f.heures = heures;
 }
 
 /** Corps envoyé (simulation, enregistrement) : délais vides remplacés par leur valeur par défaut */
@@ -115,7 +141,7 @@ export const corpsRetroplanning = (f: FormulaireAteliers): CorpsRetroplanning =>
         invites: f.invites,
         teams: f.teams,
         destinataires: f.destinataires
-    } satisfies Omit<LignesRetroplanning, 'ecarts'>
+    } satisfies Omit<LignesRetroplanning, 'ecarts' | 'envois'>
 });
 
 /** Indication sous la zone : null, ou texte (et proposition de reprendre la zone du SAMU) */

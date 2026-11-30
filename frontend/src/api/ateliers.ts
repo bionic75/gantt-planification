@@ -28,6 +28,8 @@ export interface LignesRetroplanning {
     heures: Record<string, string>;
     /** Invitation envoyée : date d'envoi */
     invites: Record<string, string>;
+    /** Détail de l'invitation en cours (absent : envoyée par une version antérieure) */
+    envois: Record<string, Envoi>;
     teams: string;
     destinataires: { userIds: number[]; emails: string[] };
     ecarts?: { ecart12?: number; ecartAteliers?: number };
@@ -42,7 +44,8 @@ export interface CorpsRetroplanning {
     delaiMep: number;
     ecart12: number;
     ecartAteliers: number;
-    lignes: Omit<LignesRetroplanning, 'ecarts'>;
+    /** invites : conservé par le serveur, seul à le modifier */
+    lignes: Omit<LignesRetroplanning, 'ecarts' | 'envois'>;
 }
 
 export interface JalonSimule {
@@ -144,6 +147,24 @@ export interface CorpsInvitation {
     message: string;
 }
 
+/** Invitation en cours d'un jalon */
+export interface Envoi {
+    organisateur_id: number | null;
+    userIds: number[];
+    emails: string[];
+    teams: string;
+    jour: string;
+    heure: string | null;
+    heure_fin: string | null;
+    subject: string;
+    message: string;
+    sent_at: string;
+    /** Reconstituée par l'écran (envoi d'une version antérieure) : à vérifier */
+    ancien?: boolean;
+}
+
+export type CorpsReplanification = CorpsInvitation & { jour: string; heure: string };
+
 /** Page publique : sondage vu par une personne invitée (sa seule réponse) */
 export interface SondagePublic {
     nom: string;
@@ -168,6 +189,13 @@ export const apiAteliers = {
     utilisateurs: () => api.get<UtilisateurAteliers[] | { users?: UtilisateurAteliers[] }>('/users'),
     inviter: (id: number, ligne: string, corps: CorpsInvitation) =>
         api.post<{ sent: number }>(`/affectation/ateliers/${id}/invitation/${ligne}`, corps),
+    replanifier: (id: number, ligne: string, corps: CorpsReplanification) =>
+        api.put<{ sent: number; annules: number; nonPrevenus: string[] }>(
+            `/affectation/ateliers/${id}/invitation/${ligne}`,
+            corps
+        ),
+    annulerInvitation: (id: number, ligne: string, message: string) =>
+        api.post<{ sent: number }>(`/affectation/ateliers/${id}/invitation/${ligne}/annulation`, { message }),
     sondages: () => api.get<{ sondages?: ResumeSondage[] }>('/affectation/ateliers-sondages'),
     sondage: (id: number, ligne: string) =>
         api.get<{

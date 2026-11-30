@@ -6,6 +6,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import {
     apiAteliers,
+    type Envoi,
     type JalonSimule,
     type MetaAteliers,
     type OptionSondage,
@@ -31,6 +32,9 @@ import {
     pastilleDeCourriel,
     pastilleUtilisateur,
     prochainJalon,
+    reprendreInvitations,
+    uneHeureApres,
+    objetCourriel,
     type FormulaireAteliers,
     type Pastille
 } from './ateliers';
@@ -225,8 +229,17 @@ watch(
     () => void lireSondages()
 );
 
+/** Invitation envoyée : sa vignette reste affichée quel que soit le statut du jalon */
 const inviteProposee = (r: JalonSimule) =>
-    !!r.planifiee && r.key !== 'mep' && r.key !== 'livrables' && /^Planifi/.test(r.statut) && !!f.id;
+    !!f.id &&
+    (!!f.invites[r.key] || (!!r.planifiee && r.key !== 'mep' && r.key !== 'livrables' && /^Planifi/.test(r.statut)));
+
+/** État des invitations et dates des jalons invités, d'après le rétroplanning enregistré */
+function relireInvitations() {
+    const enregistre = liste.value.find(x => x.id === f.id);
+    if (enregistre) reprendreInvitations(f, enregistre.lignes);
+    return enregistre;
+}
 
 // ── Enregistrement, liste ────────────────────────────────────────────────────
 
@@ -242,6 +255,8 @@ async function enregistrer() {
         await lireListes();
         f.id = r.id;
         f.savedAt = new Date().toISOString();
+        relireInvitations();
+        void recalculer();
     } catch (e) {
         annoncer((e as Error).message, true);
     } finally {
@@ -287,7 +302,28 @@ const invitation = ref<{
     utilisateurs: UtilisateurAteliers[];
     destinataires: Pastille[];
     repris: boolean;
+    envoye?: Envoi;
 } | null>(null);
+
+/** Envoi d'une version antérieure : seul sa date est connue, le reste est repris du rétroplanning */
+function envoiAncien(r: JalonSimule): Envoi {
+    const heure = f.heures[r.key] || null;
+    return {
+        organisateur_id: null,
+        userIds: f.destinataires.userIds,
+        emails: f.destinataires.emails,
+        teams: f.teams,
+        jour: f.planifiees[r.key] || r.proposee || '',
+        heure,
+        heure_fin: heure ? uneHeureApres(heure) : null,
+        subject: objetCourriel(f.samu, r),
+        message: '',
+        sent_at: f.invites[r.key]!,
+        ancien: true
+    };
+}
+
+const VERROU = 'Invitation envoyée : replanifiez ou annulez le rendez-vous pour changer la date';
 
 /** Calendrier du champ date voisin du bouton */
 function ouvrirCalendrier(e: Event) {
@@ -301,15 +337,24 @@ function ouvrirCalendrier(e: Event) {
 }
 
 async function ouvrirInvitation(r: JalonSimule) {
-    if (!r.planifiee || !f.id) return;
-    // La date et l'heure saisies à la main (sans sondage) ne sont connues du serveur qu'une fois enregistrées
+    const invite = !!f.invites[r.key];
+    if (!f.id || (!r.planifiee && !invite)) return;
+    // La date et l'heure saisies à la main (sans sondage) ne sont connues du serveur qu'une fois enregistrées ;
+    // consulter une invitation envoyée n'enregistre rien
     try {
-        await apiAteliers.enregistrer(corpsRetroplanning(f));
+        if (!invite) await apiAteliers.enregistrer(corpsRetroplanning(f));
         liste.value = (await apiAteliers.liste()).retroplannings ?? [];
     } catch (e) {
         annoncer((e as Error).message, true);
         return;
     }
+    relireInvitations();
+    if (invite && !f.invites[r.key]) {
+        annoncer('Cette invitation a été annulée entre-temps.', true);
+        void recalculer();
+        return;
+    }
+    const envoye = f.invites[r.key] ? (f.envois[r.key] ?? envoiAncien(r)) : undefined;
     let tous: UtilisateurAteliers[];
     try {
         tous = await lireUtilisateurs();
@@ -318,8 +363,8 @@ async function ouvrirInvitation(r: JalonSimule) {
         return;
     }
     // Sans destinataires déjà retenus pour les invitations, reprise de ceux du dernier sondage de ce SAMU
-    let dest = f.destinataires;
-    if (!dest.userIds.length && !dest.emails.length) {
+    let dest: { userIds: number[]; emails: string[] } = envoye ?? f.destinataires;
+    if (!envoye && !dest.userIds.length && !dest.emails.length) {
         try {
             const got = await apiAteliers.sondage(f.id, r.key);
             const m = got.modele || got.sondage;
@@ -339,20 +384,27 @@ async function ouvrirInvitation(r: JalonSimule) {
         ligne: r,
         utilisateurs: tous,
         destinataires: pastilles,
-        repris: !!(dest.userIds.length || dest.emails.length)
+        repris: !!(dest.userIds.length || dest.emails.length),
+        envoye
     };
 }
 
-async function invitationEnvoyee(n: number) {
+async function invitationEnvoyee(bilan: string, alerte?: string) {
     invitation.value = null;
-    etatEnvoi(`Invitation envoyée (${n} destinataire${n > 1 ? 's' : ''})`, true);
-    liste.value = (await apiAteliers.liste()).retroplannings ?? [];
-    const enregistre = liste.value.find(x => x.id === f.id);
+    etatEnvoi(bilan, true);
+    if (alerte) annoncer(alerte, true, '', 15000);
+    try {
+        liste.value = (await apiAteliers.liste()).retroplannings ?? [];
+    } catch (e) {
+        annoncer((e as Error).message, true);
+        return;
+    }
+    const enregistre = relireInvitations();
     if (enregistre) {
         f.teams = enregistre.lignes.teams || '';
-        f.invites = { ...(enregistre.lignes.invites || {}) };
         f.destinataires = { userIds: [], emails: [], ...(enregistre.lignes.destinataires || {}) };
     }
+    void recalculer();
 }
 
 function invitationRefusee(message: string) {
@@ -643,16 +695,19 @@ surReouverture(() => void ouvrir());
                                                 type="date"
                                                 :data-row="r.key"
                                                 :value="r.planifiee || ''"
-                                                :disabled="!admin"
+                                                :disabled="!admin || !!f.invites[r.key]"
+                                                :title="f.invites[r.key] ? VERROU : undefined"
                                                 :aria-label="`Date réellement planifiée : ${r.jalon}`"
                                                 @change="datePlanifiee(r, ($event.target as HTMLInputElement).value)"
                                             />
                                             <button
                                                 type="button"
                                                 class="at-planifiee__agenda"
-                                                title="Choisir la date dans un calendrier"
+                                                :title="
+                                                    f.invites[r.key] ? VERROU : 'Choisir la date dans un calendrier'
+                                                "
                                                 :aria-label="`Ouvrir le calendrier : ${r.jalon}`"
-                                                :disabled="!admin"
+                                                :disabled="!admin || !!f.invites[r.key]"
                                                 @click="ouvrirCalendrier($event)"
                                             >
                                                 <IconeAtelier nom="calendar" classe="at-ico-sm" />
@@ -662,8 +717,8 @@ surReouverture(() => void ouvrir());
                                             type="time"
                                             :data-row="r.key"
                                             :value="(r.planifiee && f.heures[r.key]) || ''"
-                                            title="Heure retenue (facultative)"
-                                            :disabled="!admin || !r.planifiee"
+                                            :title="f.invites[r.key] ? VERROU : 'Heure retenue (facultative)'"
+                                            :disabled="!admin || !r.planifiee || !!f.invites[r.key]"
                                             :aria-label="`Heure retenue : ${r.jalon}`"
                                             @change="heurePlanifiee(r, ($event.target as HTMLInputElement).value)"
                                         />
@@ -682,7 +737,7 @@ surReouverture(() => void ouvrir());
                                             :disabled="!admin"
                                             :title="
                                                 f.invites[r.key]
-                                                    ? `Invitation déjà envoyée le ${dateCourte(f.invites[r.key]!.slice(0, 10))} : renvoyer`
+                                                    ? `Invitation envoyée le ${dateCourte(f.invites[r.key]!.slice(0, 10))} : voir, replanifier ou annuler`
                                                     : 'Envoyer l’invitation (ics avec lien Teams)'
                                             "
                                             @click="ouvrirInvitation(r)"
@@ -807,6 +862,7 @@ surReouverture(() => void ouvrir());
         :destinataires="invitation.destinataires"
         :repris="invitation.repris"
         :organisateur="sessionStore.session?.userId ?? null"
+        :envoye="invitation.envoye"
         @fermer="invitation = null"
         @envoi="etatEnvoi('Envoi en cours…', false)"
         @envoye="invitationEnvoyee"
