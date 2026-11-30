@@ -130,6 +130,16 @@
         "guard": "admin"
     },
     {
+        "method": "PUT",
+        "path": "/api/affectation/ateliers/:id/invitation/:ligne",
+        "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/ateliers/:id/invitation/:ligne/annulation",
+        "guard": "admin"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/ateliers/:id/send",
         "guard": "admin"
