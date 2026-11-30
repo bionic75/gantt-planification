@@ -110,8 +110,9 @@ Then('le tiroir est fermé', async ({ monde }) => {
 
 When('je touche le jour de mardi dans le mois', async ({ monde }) => {
     const { jour, mardi } = semaineCourante();
-    // Mardi dans le mois précédent (semaine à cheval sur deux mois) : mois précédent affiché
-    if (mardi.slice(0, 7) !== jour.slice(0, 7)) await monde.page.locator('#prevBtn').click();
+    // Semaine à cheval sur deux mois : mois du mardi affiché (suivant ou précédent)
+    if (mardi.slice(0, 7) !== jour.slice(0, 7))
+        await monde.page.locator(mardi > jour ? '#nextBtn' : '#prevBtn').click();
     await monde.page
         .locator('#planningScreen .month-cell:not(.empty)')
         .filter({ has: monde.page.locator('.month-day-num', { hasText: new RegExp(`^${Number(mardi.slice(8))}$`) }) })
