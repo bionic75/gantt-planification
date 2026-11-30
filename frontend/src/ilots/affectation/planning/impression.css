@@ -126,6 +126,18 @@
     gap: 2px;
     padding: 3px 0;
 }
+/* Une seule bande par SAMU : barres superposées sur la même ligne, à leurs dates */
+.aff-print-root table.pt .aff-pc.bande {
+    position: relative;
+    height: 14px;
+    padding: 0;
+    margin: 1px 0 8px;
+}
+.aff-print-root table.pt .aff-pc.bande .b {
+    position: absolute;
+    top: 1px;
+    padding: 0;
+}
 .aff-print-root table.pt .aff-pc .ph {
     margin-bottom: 2px;
 }

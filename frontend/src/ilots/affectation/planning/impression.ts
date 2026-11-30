@@ -29,6 +29,8 @@ export interface OptionsImpression {
     fit: 'split' | 'fit';
     keepMonths: boolean;
     legend: boolean;
+    /** Une seule bande par SAMU */
+    bande: boolean;
     tpl: boolean;
     cover: boolean;
     end: boolean;
@@ -90,7 +92,7 @@ export function mettreEnPage(
     const contentH = pxH - 2 * padY;
     const samW = o.zoom === 'day' || o.zoom === 'week' ? 110 : 140;
     const colWBase = { day: 20, week: 44, month: 68, quarter: 90, year: 120 }[o.zoom] || 60;
-    const ctx: ContexteGrille = { ...donnees, masquees: new Set(o.hidden), impression: true };
+    const ctx: ContexteGrille = { ...donnees, masquees: new Set(o.hidden), impression: true, bande: o.bande };
     const base = construireColonnes(o.zoom, o.from, o.to, { print: true, noToday: true });
     const n = base.cols.length;
     // « Ne pas couper un mois » (échelle jour ou semaine, mode réparti) : les pages se terminent en fin de mois ; si un

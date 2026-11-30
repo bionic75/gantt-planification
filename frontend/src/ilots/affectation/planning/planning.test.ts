@@ -172,9 +172,43 @@ describe('contenu des cellules', () => {
     it('étape masquée, impression (non cliquable), cellule vide hors période', () => {
         expect(cellule('2031-03-03', contexte([p], ['visite_metier']))).not.toContain('data-affecter');
         expect(cellule('2031-03-03', { ...ctx, impression: true })).not.toContain('data-affecter');
-        // Hors période : emplacement invisible, même hauteur que la voie dans les autres colonnes
-        expect(cellule('2031-03-01')).toContain('visibility:hidden');
+        // Hors de toute période : rien (des milliers de cases vides en vue jour sur plusieurs années)
+        expect(cellule('2031-03-01', { ...ctx, deploiements: [p] })).not.toContain('class="b');
         expect(cellule('2031-03-01')).not.toContain('data-affecter');
+    });
+
+    it('case avec une barre : les autres voies gardent leur emplacement ; case sans barre : aucun emplacement', () => {
+        const q = dep({
+            date_mise_en_service: '2031-03-06',
+            periods: {
+                visite_metier: [
+                    { start: '2031-03-03', end: '2031-03-03', needed: 0 },
+                    { start: '2031-03-05', end: '2031-03-05', needed: 0 }
+                ]
+            }
+        });
+        const de = (jour: string) =>
+            contenuCellule(
+                contexte([q]),
+                tri,
+                q,
+                cols.find(x => x.key === jour)!
+            );
+        expect(de('2031-03-03')).toContain('visibility:hidden');
+        expect(de('2031-03-04')).toBe('');
+        // À l'impression, emplacements conservés (hauteur des lignes mesurée sur la première page de colonnes)
+        expect(
+            contenuCellule(
+                { ...contexte([q]), impression: true },
+                tri,
+                q,
+                cols.find(x => x.key === '2031-03-04')!
+            )
+        ).toContain('visibility:hidden');
+        // Jalon seul : repère et hauteur minimale de la ligne, sans emplacement
+        expect(de('2031-03-06')).toContain('aff-mk');
+        expect(de('2031-03-06')).toContain('<div class="ph"></div><div class="st"></div>');
+        expect(de('2031-03-06')).not.toContain('visibility:hidden');
     });
 
     it('jalons et début du projet', () => {

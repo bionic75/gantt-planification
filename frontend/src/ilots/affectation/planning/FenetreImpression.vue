@@ -55,22 +55,26 @@ const ECHELLES: [Echelle, string][] = [
     ['year', 'Années']
 ];
 
-const { min, max } = periodeAffichee(magasin.deploiements, magasin.bornes);
 const deploiements = deploiementsTries(magasin.contexte, magasin.tri, magasin.retirees, true);
+const inclus = deploiements.filter(p => !magasin.retirees.has(p.id));
+/** Période d'après les SAMU inclus (ou les bornes choisies sur la grille) */
+const periodeDe = (liste: typeof deploiements) => periodeAffichee(liste, magasin.bornes);
+let proposee = periodeDe(inclus);
 const options = ref({
     title: 'Planning des déploiements des SAMU',
-    from: min,
-    to: max,
+    from: proposee.min,
+    to: proposee.max,
     zoom: magasin.zoom as Echelle,
     paper: 'A4' as 'A4' | 'A3',
     orient: 'landscape' as 'landscape' | 'portrait',
     fit: 'split' as 'split' | 'fit',
     keepMonths: false,
     legend: true,
+    bande: false,
     tpl: false,
     cover: false,
     end: false,
-    samu: new Set(deploiements.filter(p => !magasin.retirees.has(p.id)).map(p => p.id)),
+    samu: new Set(inclus.map(p => p.id)),
     hidden: new Set(RUBRIQUES.map(([k]) => k).filter(k => magasin.masquees.has(k)))
 });
 
@@ -80,6 +84,17 @@ function basculer<T>(ensemble: Set<T>, valeur: T, oui: boolean) {
     else s.delete(valeur);
     return s;
 }
+
+// Sélection modifiée : la période suit, sauf une date saisie à la main
+watch(
+    () => options.value.samu,
+    samu => {
+        const suivante = periodeDe(deploiements.filter(p => samu.has(p.id)));
+        if (options.value.from === proposee.min) options.value.from = suivante.min;
+        if (options.value.to === proposee.max) options.value.to = suivante.max;
+        proposee = suivante;
+    }
+);
 
 const avecModele = computed(() => options.value.tpl && modele.value.exists);
 
@@ -368,6 +383,13 @@ onMounted(() => void ouvrir());
                 <div class="g">
                     <label class="chk"
                         ><input id="prLegend" v-model="options.legend" type="checkbox" /> Afficher la légende</label
+                    >
+                </div>
+                <div class="g">
+                    <label
+                        class="chk"
+                        title="Phases et étapes à leurs dates sur une même ligne, l'étape par-dessus la phase ; sans trigrammes des experts"
+                        ><input id="prBande" v-model="options.bande" type="checkbox" /> Une seule bande par SAMU</label
                     >
                 </div>
                 <div class="g">

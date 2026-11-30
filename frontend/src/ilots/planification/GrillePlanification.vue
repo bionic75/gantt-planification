@@ -664,8 +664,10 @@ const classeTotal = (j: JourGrille) => [
 .gp-grille__identite {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     flex: 1;
+    /* Colonne de largeur fixe : le texte passe à la ligne au lieu de repousser les boutons hors de la case */
+    min-width: 0;
 }
 .gp-grille__photo-cadre {
     position: relative;
@@ -674,8 +676,10 @@ const classeTotal = (j: JourGrille) => [
     flex-shrink: 0;
 }
 .gp-grille__photo {
-    width: 40px;
-    height: 40px;
+    /* Suit son cadre, réduit ou agrandi par le zoom */
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
     border: 2px solid #1d70b7;
     background-color: #7f8c8d;
@@ -716,6 +720,8 @@ const classeTotal = (j: JourGrille) => [
 }
 .gp-grille__infos {
     text-align: left;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .gp-grille__mad {
     font-size: 10px;
@@ -728,7 +734,8 @@ const classeTotal = (j: JourGrille) => [
     display: flex;
     flex-direction: column;
     gap: 5px;
-    margin-left: 10px;
+    margin-left: 4px;
+    flex-shrink: 0;
 }
 .gp-grille__imprimer,
 .gp-grille__envoyer {

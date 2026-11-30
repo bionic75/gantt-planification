@@ -98,8 +98,11 @@ export function styleZoom(niveau: number): string {
     height: ${r(38)}px !important;
 }
 #ganttWrapper .gantt-table tbody td.resource-header button {
-    padding: ${Math.max(2, r(4))}px ${Math.max(4, r(8))}px !important;
+    padding: ${Math.max(2, r(4))}px ${Math.max(3, r(5))}px !important;
     font-size: ${Math.max(8, r(10))}px !important;
+}
+#ganttWrapper .gantt-table .gp-grille__trigramme {
+    font-size: ${Math.min(14, r(12))}px !important;
 }
 #ganttWrapper .gantt-table .total-cell {
     min-width: ${cellule}px !important;
