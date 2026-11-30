@@ -70,6 +70,7 @@ const options = ref({
     fit: 'split' as 'split' | 'fit',
     keepMonths: false,
     legend: true,
+    bande: false,
     tpl: false,
     cover: false,
     end: false,
@@ -382,6 +383,13 @@ onMounted(() => void ouvrir());
                 <div class="g">
                     <label class="chk"
                         ><input id="prLegend" v-model="options.legend" type="checkbox" /> Afficher la légende</label
+                    >
+                </div>
+                <div class="g">
+                    <label
+                        class="chk"
+                        title="Phases et étapes à leurs dates sur une même ligne, l'étape par-dessus la phase ; sans trigrammes des experts"
+                        ><input id="prBande" v-model="options.bande" type="checkbox" /> Une seule bande par SAMU</label
                     >
                 </div>
                 <div class="g">

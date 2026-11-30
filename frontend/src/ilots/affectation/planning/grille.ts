@@ -34,6 +34,8 @@ export interface ContexteGrille {
     masquees: Set<string>;
     /** Rendu d'impression : barres non cliquables */
     impression?: boolean;
+    /** Impression : une seule bande par SAMU, phases et étapes à leurs dates sur la même ligne */
+    bande?: boolean;
     /** Congés scolaires et jours fériés (administration), pour la ligne fine de chaque SAMU */
     repos?: Repos;
 }
@@ -173,6 +175,14 @@ export function contenuCellule(ctx: ContexteGrille, tri: Trigrammes, p: Deploiem
         const span = (utcMs(c.to) - utcMs(c.from)) / 86400000 + 1;
         const o1 = (utcMs(x.start < c.from ? c.from : x.start) - utcMs(c.from)) / 86400000;
         const o2 = (utcMs(x.end > c.to ? c.to : x.end) - utcMs(c.from)) / 86400000 + 1;
+        // Bande unique : barre nue, placée à ses dates ; ni trigrammes ni compteur, faute de place
+        if (ctx.bande) {
+            const place = `left:${((o1 / span) * 100).toFixed(2)}%;width:max(${(((o2 - o1) / span) * 100).toFixed(2)}%,3px);`;
+            const bouts = ['b', tete ? 'hd' : '', queue ? 'tl' : '', k === 'gel' ? 'gel' : '']
+                .filter(Boolean)
+                .join(' ');
+            return `<div class="${bouts}" style="${fondEtape(ctx, k)}${place}" title="${esc(infobulle)}"></div>`;
+        }
         const pos =
             span > 1
                 ? `margin-left:${((o1 / span) * 100).toFixed(2)}%;width:max(${(((o2 - o1) / span) * 100).toFixed(2)}%,24px);flex:0 0 auto;`
@@ -208,10 +218,11 @@ export function contenuCellule(ctx: ContexteGrille, tri: Trigrammes, p: Deploiem
     // représentaient la plupart des éléments de la page et la figeaient. La hauteur de la ligne vient des cases avec
     // barres. À l'impression ils restent : la hauteur des lignes est mesurée sur la première page de colonnes
     const sansBarre =
-        !ctx.impression &&
-        ![...PHASES, ...ETAPES].some(
-            k => !masque.has(k) && (p.periods?.[k] ?? []).some(x => x.start <= c.to && x.end >= c.from)
-        );
+        ctx.bande ||
+        (!ctx.impression &&
+            ![...PHASES, ...ETAPES].some(
+                k => !masque.has(k) && (p.periods?.[k] ?? []).some(x => x.start <= c.to && x.end >= c.from)
+            ));
     // Une voie fixe par période du projet : une barre garde la même hauteur d'une colonne à l'autre
     const voies = (cles: string[], etape: boolean) =>
         cles
@@ -252,6 +263,13 @@ export function contenuCellule(ctx: ContexteGrille, tri: Trigrammes, p: Deploiem
     if (p.date_debut >= c.from && p.date_debut <= c.to)
         jalons += `<span class="aff-mk start" style="left:${position(p.date_debut).toFixed(2)}%" title="Début du projet : ${jourFr(p.date_debut)}"><i style="background:#263238"></i></span>`;
     const repos = ctx.repos ? ligneRepos(ctx.repos, p, c, masque) : '';
+    if (ctx.bande) {
+        // Ordre du document : les étapes, écrites après les phases, sont dessinées par-dessus
+        const barres = [...PHASES, ...ETAPES]
+            .flatMap(k => (p.periods?.[k] ?? []).map((x, i) => barre(k, x, i, ETAPES.includes(k))))
+            .join('');
+        return barres || jalons ? `${repos}${jalons}<div class="aff-pc bande">${barres}</div>` : repos;
+    }
     return ph || st || jalons
         ? `${repos}${jalons}<div class="aff-pc"><div class="ph">${ph}</div><div class="st">${st}</div></div>`
         : repos;

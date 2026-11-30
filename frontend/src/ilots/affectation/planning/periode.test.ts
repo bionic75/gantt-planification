@@ -108,4 +108,11 @@ describe('période du planning : SAMU affichés seulement', () => {
         expect((fenetre.get('#prFrom').element as HTMLInputElement).value).toBe('2030-01-01');
         expect((fenetre.get('#prTo').element as HTMLInputElement).value).toBe('2031-04-08');
     });
+
+    it('impression : « une seule bande par SAMU », décochée par défaut', async () => {
+        const { pinia } = await preparer();
+        const fenetre = mount(FenetreImpression, { global: { plugins: [pinia], stubs } });
+        await flushPromises();
+        expect((fenetre.get('#prBande').element as HTMLInputElement).checked).toBe(false);
+    });
 });

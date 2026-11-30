@@ -36,6 +36,7 @@ function pages(deploiements: Deploiement[], options: Partial<OptionsImpression> 
         fit: 'split',
         keepMonths: false,
         legend: false,
+        bande: false,
         tpl: false,
         cover: false,
         end: false,
@@ -94,5 +95,48 @@ describe('impression : SAMU sans activité sur la période de la page', () => {
         });
         expect(resultat[0]).not.toContain('SAMU 25');
         expect(resultat[0]).not.toContain('SAMU 90');
+    });
+});
+
+describe('impression : une seule bande par SAMU', () => {
+    const p = dep(10, 'SAMU 86', {
+        date_mise_en_service: '2031-01-06',
+        periods: {
+            visite_metier: [{ start: '2031-01-06', end: '2031-01-06', needed: 2 }],
+            cadrage: [{ start: '2031-01-01', end: '2031-02-28' }]
+        },
+        assignment_days: { visite_metier: { '2031-01-06': [7] } }
+    });
+    const options = { to: '2031-06-30' };
+
+    it('activités sur la même ligne, étape par-dessus la phase, jalons conservés', () => {
+        const [page] = pages([p], { ...options, bande: true });
+        const hote = document.createElement('div');
+        hote.innerHTML = page!;
+        const janvier = hote.querySelector('tbody td')!;
+        const barres = [...janvier.querySelectorAll('.aff-pc.bande > .b')];
+        // Dans l'ordre du document : la dernière est dessinée par-dessus
+        expect(barres.map(b => b.getAttribute('title')!.split(' : ')[0])).toEqual(['cadrage', 'visite_metier']);
+        expect(janvier.querySelector('.ph, .st')).toBeNull();
+        expect(janvier.querySelector('.aff-mk')).not.toBeNull();
+    });
+
+    it('barres placées à leurs dates, sans trigramme ni compteur ni emplacement vide', () => {
+        const [page] = pages([p], { ...options, bande: true });
+        const hote = document.createElement('div');
+        hote.innerHTML = page!;
+        const visiteMetier = hote.querySelector('[title^="visite_metier"]') as HTMLElement;
+        const style = visiteMetier.getAttribute('style') ?? visiteMetier.getAttribute('data-style') ?? '';
+        // 6 janvier dans un mois de 31 jours : décalage 5/31
+        expect(style).toContain('left:16.13%');
+        expect(visiteMetier.textContent).toBe('');
+        expect(page).not.toContain('visibility:hidden');
+        expect(page).not.toContain('class="b tri');
+    });
+
+    it('option décochée : voies séparées comme avant', () => {
+        const [page] = pages([p], options);
+        expect(page).toContain('class="ph"');
+        expect(page).not.toContain('aff-pc bande');
     });
 });
