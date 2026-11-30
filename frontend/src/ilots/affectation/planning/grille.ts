@@ -204,6 +204,14 @@ export function contenuCellule(ctx: ContexteGrille, tri: Trigrammes, p: Deploiem
             : '';
         return `<div class="${classes}" style="${avecTri ? `--tl:${voies};` : ''}${fondEtape(ctx, k)}${pos}" title="${esc(infobulle)}"${attributs}>${libelle}</div>`;
     };
+    // À l'écran, une case sans barre n'a pas d'emplacements de voies : en vue jour sur plusieurs années, ils
+    // représentaient la plupart des éléments de la page et la figeaient. La hauteur de la ligne vient des cases avec
+    // barres. À l'impression ils restent : la hauteur des lignes est mesurée sur la première page de colonnes
+    const sansBarre =
+        !ctx.impression &&
+        ![...PHASES, ...ETAPES].some(
+            k => !masque.has(k) && (p.periods?.[k] ?? []).some(x => x.start <= c.to && x.end >= c.from)
+        );
     // Une voie fixe par période du projet : une barre garde la même hauteur d'une colonne à l'autre
     const voies = (cles: string[], etape: boolean) =>
         cles
@@ -222,8 +230,8 @@ export function contenuCellule(ctx: ContexteGrille, tri: Trigrammes, p: Deploiem
                           .join('')
             )
             .join('');
-    let ph = voies(PHASES, false);
-    let st = voies(ETAPES, true);
+    let ph = sansBarre ? '' : voies(PHASES, false);
+    let st = sansBarre ? '' : voies(ETAPES, true);
     // Un groupe de voies n'est retiré que si la ligne n'a aucune période de ce groupe
     const aDes = (cles: string[]) => cles.some(k => !masque.has(k) && (p.periods?.[k] ?? []).length);
     if (!aDes(PHASES)) ph = '';
