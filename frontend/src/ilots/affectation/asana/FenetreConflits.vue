@@ -1,7 +1,7 @@
 <!-- Conflits avec Asana : rubriques modifiées dans l'application ET dans Asana depuis la dernière reprise, jamais écrasées
      sans accord ; choix, rubrique par rubrique, de conserver la valeur de l'application ou de reprendre celle d'Asana -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { apiAsana, type ConflitsDeploiement } from '@/api/asana';
 import AppModal from '@/composants/AppModal.vue';
 import IconeAff from '../administration/IconeAff.vue';
@@ -12,8 +12,15 @@ const emit = defineEmits<{ fermer: [] }>();
 
 const magasin = useAsanaStore();
 /** Choix par déploiement (indice) et rubrique ; l'application par défaut */
-const choix = ref<Record<string, 'app' | 'asana'>[]>(
-    props.conflits.map(d => Object.fromEntries(d.rows.map(r => [r.key, 'app' as const])))
+const choix = ref<Record<string, 'app' | 'asana'>[]>([]);
+// Liste remplacée fenêtre ouverte : choix réalignés sur les nouveaux indices, ceux déjà faits conservés
+watch(
+    () => props.conflits,
+    (liste, ancienne) => {
+        const faits = new Map(ancienne?.map((d, i) => [d.id, choix.value[i]]));
+        choix.value = liste.map(d => Object.fromEntries(d.rows.map(r => [r.key, faits.get(d.id)?.[r.key] ?? 'app'])));
+    },
+    { immediate: true }
 );
 const nombre = computed(() => props.conflits.reduce((n, d) => n + d.rows.length, 0));
 const erreur = ref('');
