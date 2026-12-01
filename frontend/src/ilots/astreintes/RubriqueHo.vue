@@ -68,16 +68,33 @@ const LEGENDE = [
     { classes: null, libelle: 'Semaine en cours' }
 ];
 
-async function charger() {
+/** Dernier mois demandé : les flèches s'y appliquent même si ses données n'ont pas encore remplacé la grille */
+const moisDemande = ref(mois.value);
+/** Chargement en cours d'un autre mois : la grille affichée est encore celle du mois du libellé */
+const enChargement = ref(false);
+let dernierChargement = 0;
+
+/** Charge le mois demandé ; le libellé du mois et la grille changent ensemble, à l'arrivée des données */
+async function charger(cible = mois.value) {
+    const rang = ++dernierChargement;
+    moisDemande.value = cible;
+    enChargement.value = cible !== mois.value;
     try {
-        donnees.value = await apiAstreintesHo.mois(mois.value);
+        const resultat = await apiAstreintesHo.mois(cible);
+        if (rang !== dernierChargement) return;
+        donnees.value = resultat;
+        mois.value = cible;
         erreurChargement.value = '';
     } catch (e) {
+        if (rang !== dernierChargement) return;
+        moisDemande.value = mois.value;
         erreurChargement.value = `Planning indisponible : ${(e as Error).message}`;
+    } finally {
+        if (rang === dernierChargement) enChargement.value = false;
     }
 }
-onMounted(charger);
-surReouverture(charger);
+onMounted(() => charger());
+surReouverture(() => charger());
 
 // Modifications non enregistrées : avertissement en quittant la page
 function avantDeQuitter(e: BeforeUnloadEvent) {
@@ -96,7 +113,7 @@ function abandonner() {
 
 /** Changement de mois ; les modifications non enregistrées sont abandonnées après confirmation */
 async function allerA(cible: string) {
-    if (cible === mois.value) return;
+    if (cible === moisDemande.value) return;
     if (
         nombre.value &&
         !(await confirmer(
@@ -108,8 +125,7 @@ async function allerA(cible: string) {
         return;
     abandonner();
     message.value = null;
-    mois.value = cible;
-    await charger();
+    await charger(cible);
 }
 
 // ---------- Grille ----------
@@ -180,7 +196,7 @@ const semaines = computed(() => {
 /** Clic sur une demi-journée : choix des experts (administrateur) ou inscription / retrait de l'expert HO */
 function clicDemiJournee(e: Event, date: string, periode: PeriodeHo) {
     const d = donnees.value!;
-    if (!d.me.canEdit) return;
+    if (!d.me.canEdit || enChargement.value) return;
     message.value = null;
     if (!d.me.isAdmin) {
         const refus = basculer(d, attente.value, date, periode, d.me.resourceId!);
@@ -193,7 +209,7 @@ function clicDemiJournee(e: Event, date: string, periode: PeriodeHo) {
 /** Clic sur un jour HO ANS : choix des utilisateurs (administrateur) ou ajout / retrait de l'utilisateur ANS */
 function clicAns(e: Event, date: string) {
     const d = donnees.value!;
-    if (!jourAnsModifiable(d, date)) return;
+    if (!jourAnsModifiable(d, date) || enChargement.value) return;
     message.value = null;
     if (!d.ans.me.isAdmin) {
         basculerAns(d, attenteAns.value, date);
@@ -313,9 +329,13 @@ async function enregistrer() {
     </div>
 
     <div class="rubrique-ho__barre">
-        <button type="button" class="ho-btn" title="Mois précédent" @click="allerA(decalerMois(mois, -1))">◀</button>
+        <button type="button" class="ho-btn" title="Mois précédent" @click="allerA(decalerMois(moisDemande, -1))">
+            ◀
+        </button>
         <strong id="hoMonthLabel" class="rubrique-ho__mois">{{ donnees ? libelleMois(mois) : '' }}</strong>
-        <button type="button" class="ho-btn" title="Mois suivant" @click="allerA(decalerMois(mois, 1))">▶</button>
+        <button type="button" class="ho-btn" title="Mois suivant" @click="allerA(decalerMois(moisDemande, 1))">
+            ▶
+        </button>
         <button type="button" class="ho-btn" @click="allerA(moisCourant())">Aujourd'hui</button>
         <span class="rubrique-ho__espace"></span>
         <button v-if="nombre" id="hoCancelBtn" type="button" class="ho-btn" @click="annulerModifications">
