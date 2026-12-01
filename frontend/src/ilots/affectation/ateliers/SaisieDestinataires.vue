@@ -4,7 +4,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import type { UtilisateurAteliers } from '@/api/ateliers';
-import { ajouterPastille, estCourriel, pastilleLibre, propositions, type Pastille } from './ateliers';
+import { ajouterPastille, estCourriel, pastilleLibre, propositions, sansSeparateurs, type Pastille } from './ateliers';
 
 const props = defineProps<{
     id: string;
@@ -24,9 +24,12 @@ const options = computed(() => propositions(props.utilisateurs, choisies.value, 
 
 async function ajouter(p: Pastille | undefined) {
     if (!p) return;
-    const avant = choisies.value.length;
-    choisies.value = ajouterPastille(choisies.value, p);
-    if (choisies.value.length !== avant) saisie.value = '';
+    // Comparaison avant affectation : sous v-model, la valeur lue ne change qu'au rendu du parent
+    const suite = ajouterPastille(choisies.value, p);
+    if (suite !== choisies.value) {
+        choisies.value = suite;
+        saisie.value = '';
+    }
     await nextTick();
     champ.value?.focus();
 }
@@ -59,7 +62,7 @@ function touche(e: KeyboardEvent) {
 }
 
 function sortie() {
-    const texte = saisie.value.trim();
+    const texte = sansSeparateurs(saisie.value);
     setTimeout(() => {
         ouverte.value = false;
         if (props.libre && estCourriel(texte)) void ajouter(pastilleLibre(texte));
