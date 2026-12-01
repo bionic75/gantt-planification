@@ -233,7 +233,9 @@ export const normaliserTexte = (v: unknown) =>
         .normalize('NFD')
         .replace(/[̀-ͯ]/g, '')
         .toLowerCase();
-export const estCourriel = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+export const estCourriel = (v: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v);
+/** Saisie sans les espaces, virgules et points-virgules qui l'entourent (séparateurs d'une adresse collée) */
+export const sansSeparateurs = (v: string) => v.replace(/^[\s,;]+|[\s,;]+$/g, '');
 export const nomPersonne = (u: Pick<UtilisateurAteliers, 'nom' | 'prenom'>) =>
     `${u.prenom || ''} ${(u.nom || '').toUpperCase()}`.trim();
 
@@ -273,7 +275,7 @@ export function propositions(
     saisie: string,
     libre: boolean
 ) {
-    const texte = saisie.trim();
+    const texte = sansSeparateurs(saisie);
     const q = normaliserTexte(texte);
     const liste = q
         ? utilisateurs
