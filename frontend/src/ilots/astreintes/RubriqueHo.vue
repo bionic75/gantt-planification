@@ -68,13 +68,16 @@ const LEGENDE = [
     { classes: null, libelle: 'Semaine en cours' }
 ];
 
-/** Chargement en cours d'un autre mois : la grille affichée est encore celle du mois courant de l'écran */
+/** Dernier mois demandé : les flèches s'y appliquent même si ses données n'ont pas encore remplacé la grille */
+const moisDemande = ref(mois.value);
+/** Chargement en cours d'un autre mois : la grille affichée est encore celle du mois du libellé */
 const enChargement = ref(false);
 let dernierChargement = 0;
 
 /** Charge le mois demandé ; le libellé du mois et la grille changent ensemble, à l'arrivée des données */
 async function charger(cible = mois.value) {
     const rang = ++dernierChargement;
+    moisDemande.value = cible;
     enChargement.value = cible !== mois.value;
     try {
         const resultat = await apiAstreintesHo.mois(cible);
@@ -84,6 +87,7 @@ async function charger(cible = mois.value) {
         erreurChargement.value = '';
     } catch (e) {
         if (rang !== dernierChargement) return;
+        moisDemande.value = mois.value;
         erreurChargement.value = `Planning indisponible : ${(e as Error).message}`;
     } finally {
         if (rang === dernierChargement) enChargement.value = false;
@@ -109,7 +113,7 @@ function abandonner() {
 
 /** Changement de mois ; les modifications non enregistrées sont abandonnées après confirmation */
 async function allerA(cible: string) {
-    if (cible === mois.value) return;
+    if (cible === moisDemande.value) return;
     if (
         nombre.value &&
         !(await confirmer(
@@ -325,9 +329,13 @@ async function enregistrer() {
     </div>
 
     <div class="rubrique-ho__barre">
-        <button type="button" class="ho-btn" title="Mois précédent" @click="allerA(decalerMois(mois, -1))">◀</button>
+        <button type="button" class="ho-btn" title="Mois précédent" @click="allerA(decalerMois(moisDemande, -1))">
+            ◀
+        </button>
         <strong id="hoMonthLabel" class="rubrique-ho__mois">{{ donnees ? libelleMois(mois) : '' }}</strong>
-        <button type="button" class="ho-btn" title="Mois suivant" @click="allerA(decalerMois(mois, 1))">▶</button>
+        <button type="button" class="ho-btn" title="Mois suivant" @click="allerA(decalerMois(moisDemande, 1))">
+            ▶
+        </button>
         <button type="button" class="ho-btn" @click="allerA(moisCourant())">Aujourd'hui</button>
         <span class="rubrique-ho__espace"></span>
         <button v-if="nombre" id="hoCancelBtn" type="button" class="ho-btn" @click="annulerModifications">

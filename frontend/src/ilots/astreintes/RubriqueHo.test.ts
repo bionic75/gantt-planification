@@ -62,6 +62,36 @@ describe('changement de mois', () => {
         expect(w.find('#hoSaveBtn').exists()).toBe(false);
     });
 
+    it('retour au mois courant puis mois précédent sans attendre : on arrive au mois précédent le mois courant', async () => {
+        const livraisons: Array<(m: MoisHo) => void> = [];
+        vi.mocked(apiAstreintesHo.mois)
+            .mockResolvedValueOnce(decembre())
+            .mockResolvedValueOnce(novembre())
+            .mockResolvedValueOnce(mois('2026-10', ['2026-09-28', '2026-10-05']))
+            .mockImplementation(() => new Promise(r => livraisons.push(r)));
+        const w = mount(RubriqueHo);
+        await flushPromises();
+        await w.find('[title="Mois précédent"]').trigger('click');
+        await flushPromises();
+        await w.find('[title="Mois précédent"]').trigger('click');
+        await flushPromises();
+        expect(w.find('#hoMonthLabel').text()).toBe('Octobre 2026');
+        await w
+            .findAll('button')
+            .find(b => /^Aujourd.hui$/.test(b.text()))!
+            .trigger('click');
+        await w.find('[title="Mois précédent"]').trigger('click');
+        await flushPromises();
+        expect(apiAstreintesHo.mois).toHaveBeenLastCalledWith('2026-11');
+        livraisons[0]!(decembre());
+        livraisons[1]!(novembre());
+        await flushPromises();
+        expect(w.find('#hoMonthLabel').text()).toBe('Novembre 2026');
+        await premiereCase(w).trigger('click');
+        expect(premiereCase(w).attributes('title')).toContain('lundi 26/10/2026');
+        expect(w.find('#hoSaveBtn').exists()).toBe(false);
+    });
+
     it('navigations rapprochées : le dernier mois demandé l’emporte', async () => {
         const livraisons: Array<(m: MoisHo) => void> = [];
         vi.mocked(apiAstreintesHo.mois)
@@ -70,14 +100,14 @@ describe('changement de mois', () => {
         const w = mount(RubriqueHo);
         await flushPromises();
         await w.find('[title="Mois précédent"]').trigger('click');
-        await w.find('[title="Mois suivant"]').trigger('click');
+        await w.find('[title="Mois précédent"]').trigger('click');
         await flushPromises();
-        expect(apiAstreintesHo.mois).toHaveBeenLastCalledWith('2027-01');
-        livraisons[1]!(mois('2027-01', ['2026-12-28', '2027-01-04']));
+        expect(apiAstreintesHo.mois).toHaveBeenLastCalledWith('2026-10');
+        livraisons[1]!(mois('2026-10', ['2026-09-28', '2026-10-05']));
         livraisons[0]!(novembre());
         await flushPromises();
-        expect(w.find('#hoMonthLabel').text()).toBe('Janvier 2027');
-        expect(premiereCase(w).attributes('title')).toContain('lundi 28/12/2026');
+        expect(w.find('#hoMonthLabel').text()).toBe('Octobre 2026');
+        expect(premiereCase(w).attributes('title')).toContain('lundi 28/09/2026');
     });
 
     it('échec du chargement : message d’erreur, le mois précédent reste demandable', async () => {
