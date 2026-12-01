@@ -44,7 +44,8 @@
   },
   "overrides": {
     "image-size": "^2.0.4",
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "cross-spawn": "^7.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
