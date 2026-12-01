@@ -17,7 +17,10 @@ FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6
 
 # Chromium + libs requises par Puppeteer ; LibreOffice (conversion PowerPoint → PDF de l'export du planning avec modèle)
 # et polices pour la mise en page des documents convertis
-RUN apk add --no-cache chromium nss freetype freetype-dev harfbuzz ca-certificates ttf-freefont \
+# OpenSSL (libcrypto3, libssl3) mis à jour : l'image de base épinglée peut embarquer une version antérieure au correctif
+# signalé par Trivy (CVE-2026-124709)
+RUN apk upgrade --no-cache libcrypto3 libssl3 \
+    && apk add --no-cache chromium nss freetype freetype-dev harfbuzz ca-certificates ttf-freefont \
         libreoffice font-liberation ttf-dejavu
 
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
