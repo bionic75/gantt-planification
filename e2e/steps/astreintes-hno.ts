@@ -1,6 +1,6 @@
 // Astreintes › rubrique HNO (écran) : volontaires, disponibilités (règles FPH), génération du planning, planning actuel
 import { expect } from '@playwright/test';
-import { adminApi, creerRessource, lireRessource } from '../support/donnees.ts';
+import { adminApi, aujourdhuiParis, creerRessource, lireRessource } from '../support/donnees.ts';
 import { Given, Then, When } from '../support/fixtures.ts';
 import { confirmer, telecharger } from '../support/interface.ts';
 
@@ -122,7 +122,9 @@ Then("la ressource n'est plus volontaire au dispositif d'astreinte", async ({ mo
 });
 
 Then("la ligne de la ressource dans les volontaires indique la date d'activation du jour", async ({ monde }) => {
-    await expect(ligneVolontaire(monde)).toContainText(new Date().toLocaleDateString('fr-FR'));
+    // Date affichée par le navigateur du test (fuseau de Paris) : le fuseau du poste (UTC en CI) donne la veille entre
+    // minuit et 1 h ou 2 h à Paris
+    await expect(ligneVolontaire(monde)).toContainText(aujourdhuiParis().split('-').reverse().join('/'));
 });
 
 const optionExpert = (monde: Monde) =>
