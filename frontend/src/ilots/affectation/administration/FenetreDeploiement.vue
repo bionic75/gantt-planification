@@ -294,6 +294,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                 :class="mauvais(`date:${k}`)"
                                 :value="f.dates[k]"
                                 :min="debutMin(k)"
+                                :data-depart="f.date_debut || undefined"
                                 :aria-label="def(k).label"
                                 @input="f.dates[k] = val($event)"
                             />
@@ -307,6 +308,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                 :class="mauvais(`jalon:${k}`)"
                                 :value="f.jalons[k]"
                                 :min="debutMin(k)"
+                                :data-depart="f.date_debut || undefined"
                                 :aria-label="def(k).label"
                                 @input="f.jalons[k] = val($event)"
                             />
@@ -335,6 +337,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                     :class="mauvais(`${k}:${i}:start`)"
                                     :value="l.start"
                                     :min="debutMin(k)"
+                                    :data-depart="f.date_debut || undefined"
                                     :aria-label="`Début ${def(k).label}`"
                                     @input="debut(l, $event)"
                                     @change="debutModifie(l)"
@@ -350,6 +353,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                     :class="mauvais(`${k}:${i}:end`)"
                                     :value="l.end"
                                     :min="l.start || debutMin(k)"
+                                    :data-depart="f.date_debut || undefined"
                                     :aria-label="`Fin ${def(k).label}`"
                                     @input="l.end = val($event)"
                                     @change="finModifiee(l)"

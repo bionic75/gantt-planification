@@ -159,6 +159,8 @@ async function rafraichir() {
     const n = ++jeton;
     info.value = 'Mise en page…';
     await new Promise(r => setTimeout(r, 30));
+    // Fenêtre fermée ou environnement détruit pendant la pause : plus rien à mettre en page
+    if (typeof document === 'undefined') return;
     const hote = document.getElementById('affectationContainer') ?? document.body;
     let lay: MiseEnPage;
     try {
