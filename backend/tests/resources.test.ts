@@ -351,3 +351,60 @@ describe('ressources', () => {
         expect((await admin.get('/api/schedule')).data).not.toHaveProperty(`${res.id}_available_2025-05-05_AM`);
     });
 });
+
+describe('carte CPx', () => {
+    const corps = (res: any, carte: Record<string, unknown>) => ({
+        nom: res.nom,
+        prenom: res.prenom,
+        trigramme: res.trigramme,
+        taux: 50,
+        samu: 'SAMU 75',
+        ...carte
+    });
+
+    it('numéro et date de validité enregistrés à la création, modifiables, effaçables', async () => {
+        const res = await createResource(admin, { carte_cpx_numero: ' 8012345678 ', carte_cpx_validite: '2028-06-30' });
+        expect(await findResource(admin, res.id)).toMatchObject({
+            carte_cpx_numero: '8012345678',
+            carte_cpx_validite: '2028-06-30'
+        });
+        const maj = await admin.put(
+            `/api/resources/${res.id}`,
+            corps(res, { carte_cpx_numero: '8099999999', carte_cpx_validite: '2029-01-31' })
+        );
+        expect(maj.status, JSON.stringify(maj.data)).toBe(200);
+        expect(await findResource(admin, res.id)).toMatchObject({
+            carte_cpx_numero: '8099999999',
+            carte_cpx_validite: '2029-01-31'
+        });
+        expect((await admin.put(`/api/resources/${res.id}`, corps(res, { carte_cpx_numero: '' }))).status).toBe(200);
+        expect(await findResource(admin, res.id)).toMatchObject({ carte_cpx_numero: null, carte_cpx_validite: null });
+    });
+
+    it('une modification sans ces champs conserve la carte', async () => {
+        const res = await createResource(admin, { carte_cpx_numero: '8012345678', carte_cpx_validite: '2028-06-30' });
+        expect((await admin.put(`/api/resources/${res.id}`, corps(res, { taux: 60 }))).status).toBe(200);
+        expect(await findResource(admin, res.id)).toMatchObject({ carte_cpx_numero: '8012345678' });
+    });
+
+    it('date de validité invalide ou numéro trop long : refusés', async () => {
+        const res = await createResource(admin);
+        for (const carte of [
+            { carte_cpx_numero: '1', carte_cpx_validite: '31/12/2028' },
+            { carte_cpx_numero: '1', carte_cpx_validite: '2028-02-30' },
+            { carte_cpx_numero: 'x'.repeat(41), carte_cpx_validite: '2028-01-01' }
+        ]) {
+            expect((await admin.put(`/api/resources/${res.id}`, corps(res, carte))).status).toBe(400);
+            expect((await admin.post('/api/resources', corps(res, { trigramme: 'ZZZ', ...carte }))).status).toBe(400);
+        }
+    });
+
+    it('carte masquée aux profils autres que l’administrateur', async () => {
+        const res = await createResource(admin, { carte_cpx_numero: '8012345678', carte_cpx_validite: '2028-06-30' });
+        const client = await loginAs(server, await createUser(admin, { is_user: 1 }), 'user');
+        const vue = await findResource(client, res.id);
+        expect(vue).toBeDefined();
+        expect(vue).not.toHaveProperty('carte_cpx_numero');
+        expect(vue).not.toHaveProperty('carte_cpx_validite');
+    });
+});

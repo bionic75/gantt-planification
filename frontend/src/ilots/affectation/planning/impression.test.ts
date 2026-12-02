@@ -140,3 +140,90 @@ describe('impression : une seule bande par SAMU', () => {
         expect(page).not.toContain('aff-pc bande');
     });
 });
+
+describe('impression : tri des SAMU et une page par année', () => {
+    const a = dep(20, 'SAMU 90', {
+        ...visite('2031-03-03'),
+        chef_projet_nom: 'ZED',
+        date_mise_en_service: '2031-05-01'
+    });
+    const b = dep(21, 'SAMU 12', {
+        ...visite('2031-03-03'),
+        chef_projet_nom: 'ALPHA',
+        date_mise_en_service: '2031-09-01'
+    });
+    const c = dep(22, 'SAMU 55', { ...visite('2031-03-03'), chef_projet_nom: 'MOI', date_mise_en_service: null });
+    const ordre = (page: string) => [...page.matchAll(/SAMU \d+/g)].map(m => m[0]);
+
+    it('par nom de SAMU, par chef de projet, par mise en service (sans date en dernier)', () => {
+        const opt = { to: '2031-06-30', zoom: 'month' as const };
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'samu' })[0]!)).toEqual(['SAMU 12', 'SAMU 55', 'SAMU 90']);
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'chef' })[0]!)).toEqual(['SAMU 12', 'SAMU 55', 'SAMU 90']);
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'mes' })[0]!)).toEqual(['SAMU 90', 'SAMU 12', 'SAMU 55']);
+    });
+
+    const s2031 = dep(30, 'SAMU 31', visite('2031-11-03'));
+    const s2032 = dep(31, 'SAMU 32', visite('2032-03-03'));
+    it('une page par année : aucune page ne mêle deux années', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const, parAnnee: true };
+        const resultat = pages([s2031, s2032], opt);
+        expect(resultat).toHaveLength(2);
+        expect(resultat[0]).toContain('2031');
+        expect(resultat[0]).not.toContain('2032');
+        expect(resultat[1]).toContain('2032');
+    });
+
+    it('sans l’option, les deux années tiennent sur une même page', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const };
+        expect(pages([s2031, s2032], opt)).toHaveLength(1);
+    });
+
+    const s2033 = dep(32, 'SAMU 33', visite('2033-03-03'));
+    it('années choisies non consécutives : l’année intermédiaire n’est pas imprimée', () => {
+        const opt = { from: '2031-01-01', to: '2033-12-31', zoom: 'month' as const, annees: [2031, 2033] };
+        const resultat = pages([s2031, s2032, s2033], opt);
+        expect(resultat).toHaveLength(2);
+        expect(resultat.join('')).not.toContain('SAMU 32');
+        expect(resultat[0]).toContain('SAMU 31');
+        expect(resultat[1]).toContain('SAMU 33');
+    });
+
+    it('années choisies consécutives sans « une page par année » : même page', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const, annees: [2031, 2032] };
+        expect(pages([s2031, s2032], opt)).toHaveLength(1);
+    });
+
+    it('années choisies consécutives avec « une page par année » : une page chacune', () => {
+        const opt = {
+            from: '2031-10-01',
+            to: '2032-03-31',
+            zoom: 'month' as const,
+            annees: [2031, 2032],
+            parAnnee: true
+        };
+        expect(pages([s2031, s2032], opt)).toHaveLength(2);
+    });
+});
+
+describe('impression : légende des jours de repos', () => {
+    const p = dep(11, 'SAMU 25', visite('2031-03-03'));
+    const legende = (hidden: string[]) => {
+        const hote = document.createElement('div');
+        hote.innerHTML = pages([p], { legend: true, hidden: new Set(hidden), to: '2031-06-30' })[0]!;
+        return hote.querySelector('.pg-leg')!;
+    };
+
+    it('congés scolaires (zones A, B, C) et jours fériés', () => {
+        const l = legende([]);
+        expect(l.textContent).toContain('Congés scolaires');
+        expect(l.textContent).toContain('Jours fériés');
+        expect(l.querySelectorAll('.pg-zones i')).toHaveLength(3);
+        expect(l.querySelector('i.pg-ferie')).not.toBeNull();
+    });
+
+    it('rubrique masquée : absente de la légende', () => {
+        const l = legende(['_conges', '_feries']);
+        expect(l.textContent).not.toContain('Congés scolaires');
+        expect(l.textContent).not.toContain('Jours fériés');
+    });
+});

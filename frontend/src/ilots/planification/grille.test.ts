@@ -7,6 +7,8 @@ import {
     astreintesDeLaCellule,
     couleurAffectation,
     dateAccessible,
+    filtrerTypes,
+    typesEvenements,
     joursAttendus,
     joursDisponibles,
     joursDuMois,
@@ -191,5 +193,33 @@ describe('astreintes / HNO', () => {
         expect(
             pastilleAstreinte(astreintesDeLaCellule([astreinte({ type: 'activite_courante' })], 1, '2027-02-01', 'PM'))
         ).toBeNull();
+    });
+});
+
+describe('types d’événements', () => {
+    const evenement = (date: string, config: Record<string, unknown>) => ({ date, config });
+    const dates = [
+        evenement('2031-03-03', { eventId: 1, typeId: 4, typeLong: 'Visite OB' }),
+        evenement('2031-04-03', { eventId: 2, typeId: 2, typeLong: 'Formation' }),
+        evenement('2031-05-03', { eventId: 3, typeId: 4, typeLong: 'Visite OB' }),
+        evenement('2031-05-04', { eventId: 4, label: 'Libre' }),
+        // Date d'un fichier importé (jour férié) : ni événement ni type
+        evenement('2031-05-08', { label: 'Férié' })
+    ];
+
+    it('un choix par type présent, par libellé, puis « Autres événements »', () => {
+        expect(typesEvenements(dates)).toEqual([
+            { cle: '2', libelle: 'Formation' },
+            { cle: '4', libelle: 'Visite OB' },
+            { cle: 'autres', libelle: 'Autres événements' }
+        ]);
+        expect(typesEvenements([dates[4]!])).toEqual([]);
+    });
+
+    it('types décochés retirés ; fichiers importés toujours gardés ; type non mémorisé affiché', () => {
+        const jours = (masques: string[]) => filtrerTypes(dates, new Set(masques)).map(d => d.date);
+        expect(jours(['4'])).toEqual(['2031-04-03', '2031-05-04', '2031-05-08']);
+        expect(jours(['2', '4', 'autres'])).toEqual(['2031-05-08']);
+        expect(jours(['99'])).toHaveLength(5);
     });
 });

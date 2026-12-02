@@ -75,6 +75,9 @@ const options = ref({
     cover: false,
     end: false,
     samu: new Set(inclus.map(p => p.id)),
+    tri: (magasin.tri.key === 'mep' ? 'samu' : magasin.tri.key) as 'samu' | 'chef' | 'mes',
+    parAnnee: false,
+    annees: [] as number[],
     hidden: new Set(RUBRIQUES.map(([k]) => k).filter(k => magasin.masquees.has(k)))
 });
 
@@ -94,6 +97,33 @@ watch(
         if (options.value.to === proposee.max) options.value.to = suivante.max;
         proposee = suivante;
     }
+);
+
+/** Années civiles proposées ; cochées : seules ces années sont imprimées, la période couvre de la première à la dernière */
+const ANNEES = [2026, 2027, 2028, 2029, 2030];
+function basculerAnnee(annee: number, cochee: boolean) {
+    const choisies = new Set(options.value.annees);
+    if (cochee) choisies.add(annee);
+    else choisies.delete(annee);
+    const liste = [...choisies].sort();
+    options.value.annees = liste;
+    if (liste.length) {
+        options.value.from = `${liste[0]}-01-01`;
+        options.value.to = `${liste[liste.length - 1]}-12-31`;
+    }
+}
+// Dates modifiées à la main : les années cochées ne correspondent plus, la sélection est abandonnée
+watch(
+    () => [options.value.from, options.value.to],
+    ([du, au]) => {
+        const liste = options.value.annees;
+        if (liste.length && (du !== `${liste[0]}-01-01` || au !== `${liste[liste.length - 1]}-12-31`))
+            options.value.annees = [];
+    }
+);
+/** SAMU proposés à l'inclusion, dans l'ordre d'impression choisi */
+const listeSamu = computed(() =>
+    deploiementsTries(magasin.contexte, { key: options.value.tri, dir: 1 }, magasin.retirees, true)
 );
 
 const avecModele = computed(() => options.value.tpl && modele.value.exists);
@@ -129,6 +159,8 @@ async function rafraichir() {
     const n = ++jeton;
     info.value = 'Mise en page…';
     await new Promise(r => setTimeout(r, 30));
+    // Fenêtre fermée ou environnement détruit pendant la pause : plus rien à mettre en page
+    if (typeof document === 'undefined') return;
     const hote = document.getElementById('affectationContainer') ?? document.body;
     let lay: MiseEnPage;
     try {
@@ -360,6 +392,33 @@ onMounted(() => void ouvrir());
                     </div>
                 </div>
                 <div class="g">
+                    <span class="lbl">Années (une ou plusieurs)</span>
+                    <div id="prAnnee" class="aff-impression__annees">
+                        <label v-for="a in ANNEES" :key="a" class="chk"
+                            ><input
+                                type="checkbox"
+                                :value="a"
+                                :checked="options.annees.includes(a)"
+                                @change="basculerAnnee(a, ($event.target as HTMLInputElement).checked)"
+                            />
+                            {{ a }}</label
+                        >
+                    </div>
+                </div>
+                <div class="g">
+                    <label class="lbl" for="prTri">Trier les SAMU par</label>
+                    <select id="prTri" v-model="options.tri">
+                        <option value="mes">Date de mise en service</option>
+                        <option value="chef">Chef de projet</option>
+                        <option value="samu">Nom du SAMU</option>
+                    </select>
+                </div>
+                <div class="g">
+                    <label class="chk"
+                        ><input id="prParAnnee" v-model="options.parAnnee" type="checkbox" /> Une page par année</label
+                    >
+                </div>
+                <div class="g">
                     <label class="lbl" for="prZoom">Échelle de temps</label>
                     <select id="prZoom" v-model="options.zoom">
                         <option v-for="[z, nom] in ECHELLES" :key="z" :value="z">{{ nom }}</option>
@@ -427,7 +486,7 @@ onMounted(() => void ouvrir());
                         ></span
                     >
                     <div id="prSamu" class="box aff-impression__samu">
-                        <label v-for="p in deploiements" :key="p.id" class="chk"
+                        <label v-for="p in listeSamu" :key="p.id" class="chk"
                             ><input
                                 type="checkbox"
                                 :value="p.id"
@@ -501,6 +560,11 @@ onMounted(() => void ouvrir());
     height: 94vh;
     display: flex;
     flex-direction: column;
+}
+.aff-impression__annees {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
 }
 .aff-impression__corps {
     display: flex;

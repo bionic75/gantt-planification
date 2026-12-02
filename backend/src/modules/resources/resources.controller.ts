@@ -9,7 +9,13 @@ const userId = (req: Request) => req.session.userId as number;
 // ---------- Ressources ----------
 
 export async function list(req: Request, res: Response) {
-    res.json(await service.listResources());
+    // Carte CPx : réservée à l'administrateur
+    const liste = await service.listResources();
+    res.json(
+        req.session.activeProfile === 'admin'
+            ? liste
+            : liste.map(({ carte_cpx_numero: _n, carte_cpx_validite: _v, ...autres }) => autres)
+    );
 }
 
 export async function expertsMap(req: Request, res: Response) {

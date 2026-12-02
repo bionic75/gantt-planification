@@ -165,6 +165,55 @@ describe('événements', () => {
         expect(invite).toMatch(/BEGIN:VCALENDAR/);
     });
 
+    it('modification depuis la planification : les personnes sollicitées reçoivent la demande de mobilisation', async () => {
+        const r = await admin.post('/api/my-custom-events', { startDate: '2025-08-04', label: unique('Atelier') });
+        expect(r.status, JSON.stringify(r.data)).toBe(200);
+        const sollicite = await createUser(admin);
+        const maj = await admin.put(`/api/my-custom-events/${r.data.eventId}`, {
+            startDate: '2025-08-05',
+            label: 'Atelier décalé',
+            needs_resources: true,
+            resources_count: 3,
+            notify_user_ids: [sollicite.id]
+        });
+        expect(maj.status, JSON.stringify(maj.data)).toBe(200);
+        expect(await findEvent(r.data.eventId)).toMatchObject({ needs_resources: 1, resources_count: 3 });
+        const invite = await smtp.waitFor(
+            new RegExp(`To: ${sollicite.email.replace('.', '\\.')}[\\s\\S]*Atelier décalé`),
+            15000
+        );
+        expect(invite).toMatch(/BEGIN:VCALENDAR/);
+        expect(invite).toMatch(/mise à jour/);
+    });
+
+    it('modification sans « Besoin de ressources » : aucune sollicitation', async () => {
+        const r = await admin.post('/api/my-custom-events', { startDate: '2025-08-04', label: unique('Calme') });
+        const personne = await createUser(admin);
+        const avant = smtp.messages.length;
+        const maj = await admin.put(`/api/my-custom-events/${r.data.eventId}`, {
+            startDate: '2025-08-04',
+            label: 'Calme bis',
+            needs_resources: false,
+            notify_user_ids: [personne.id]
+        });
+        expect(maj.status).toBe(200);
+        await new Promise(res => setTimeout(res, 1500));
+        expect(smtp.messages.slice(avant).some(m => m.includes(personne.email))).toBe(false);
+    });
+
+    it('modification par l’administration (créateur changé) : sollicitation envoyée aussi', async () => {
+        const r = await admin.post('/api/my-custom-events', { startDate: '2025-08-04', label: unique('Admin') });
+        const sollicite = await createUser(admin);
+        const maj = await admin.put(`/api/custom-events/${r.data.eventId}`, {
+            startDate: '2025-08-04',
+            label: 'Admin modifié',
+            needs_resources: true,
+            notify_user_ids: [sollicite.id]
+        });
+        expect(maj.status).toBe(200);
+        await smtp.waitFor(new RegExp(`To: ${sollicite.email.replace('.', '\\.')}[\\s\\S]*Admin modifié`), 15000);
+    });
+
     it('liste des événements vue par un utilisateur (is_creator)', async () => {
         const user = await createUser(admin, { is_user: 1 });
         const client = await loginAs(server, user, 'user');

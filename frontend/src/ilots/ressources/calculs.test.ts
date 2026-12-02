@@ -170,3 +170,17 @@ describe('liste', () => {
         expect(trierParTexte(['b', 'A', 'c'], d => d, false)).toEqual(['c', 'b', 'A']);
     });
 });
+
+describe('carte CPx à l’ajout', () => {
+    it('numéro et date envoyés ; sans numéro, rien', () => {
+        const f = { ...formulaireVide(), nom: 'N', prenom: 'P', trigramme: 'npp', samu: 'SAMU 75', taux: '50' };
+        expect(corpsAjout({ ...f, carteCpx: ' 801 ', carteCpxValidite: '2028-06-30' })).toMatchObject({
+            carte_cpx_numero: '801',
+            carte_cpx_validite: '2028-06-30'
+        });
+        expect(corpsAjout({ ...f, carteCpxValidite: '2028-06-30' })).toMatchObject({
+            carte_cpx_numero: null,
+            carte_cpx_validite: null
+        });
+    });
+});

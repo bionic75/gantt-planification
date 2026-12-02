@@ -5,7 +5,16 @@ import { apiAccueil } from '@/api/accueil';
 import type { Evenement } from '@/api/evenements';
 import { accesAccueil, type AccesAccueil } from '@/ilots/navigation/navigation';
 import { useSessionStore } from '@/stores/session';
-import { debutMoisDecale, friseMois, lignesDeploiements, type Deploiement } from './deploiements';
+import {
+    debutMoisDecale,
+    friseMois,
+    lignesDeploiements,
+    trierLignes,
+    type CritereTri,
+    type Deploiement,
+    type SensTri
+} from './deploiements';
+import { ressourcesAPourvoir } from './ressources-a-pourvoir';
 import {
     ajouterJours,
     astreinteAnsDuJour,
@@ -49,9 +58,21 @@ export const useAccueilStore = defineStore('accueil', () => {
     const peutSInscrireHo = computed(() => astreintesHo.value?.me?.canEdit === true && !astreintesHo.value.me.isAdmin);
 
     const frise = computed(() => friseMois(debutMoisDecale(aujourdhui.value, decalageMois.value), MOIS_AFFICHES));
+    /** Tri de la frise ; sans critère : première date puis nom */
+    const tri = ref<{ critere: CritereTri | null; sens: SensTri }>({ critere: null, sens: 'asc' });
     const lignesFrise = computed(() =>
-        lignesDeploiements(deploiements.value, frise.value, aujourdhui.value, couleursEtapes.value)
+        trierLignes(
+            lignesDeploiements(deploiements.value, frise.value, aujourdhui.value, couleursEtapes.value),
+            tri.value.critere,
+            tri.value.sens
+        )
     );
+    /** Choisir un tri ; le choisir une seconde fois revient à l'ordre par défaut */
+    function definirTri(critere: CritereTri, sens: SensTri) {
+        const actif = tri.value.critere === critere && tri.value.sens === sens;
+        tri.value = actif ? { critere: null, sens: 'asc' } : { critere, sens };
+    }
+    const aPourvoir = computed(() => ressourcesAPourvoir(deploiements.value, aujourdhui.value));
 
     /** Décalage de la frise par trimestre ; 0 : retour au mois en cours */
     function changerFrise(delta: number) {
@@ -131,6 +152,9 @@ export const useAccueilStore = defineStore('accueil', () => {
         changerSemaine,
         frise,
         lignesFrise,
+        tri,
+        definirTri,
+        aPourvoir,
         decalageMois,
         estSemaineEnCours,
         semaine

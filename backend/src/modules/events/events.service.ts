@@ -661,7 +661,11 @@ export async function updateEvent(id: unknown, body: any, { allowCreator }: { al
             period: finalPeriod(body),
             location_id: toInt(location_id) || null,
             grist: flag(grist),
-            type_id: ty.typeId
+            type_id: ty.typeId,
+            // « Besoin de ressources » : modifié seulement si le corps le précise
+            ...(body.needs_resources !== undefined
+                ? { needs_resources: flag(body.needs_resources), resources_count: toInt(body.resources_count) || 1 }
+                : {})
         }
     });
     if (participants !== undefined) {

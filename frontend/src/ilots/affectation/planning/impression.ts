@@ -35,6 +35,12 @@ export interface OptionsImpression {
     cover: boolean;
     end: boolean;
     samu: Set<number>;
+    /** Tri des SAMU imprimés (à défaut : tri de la grille) */
+    tri?: 'samu' | 'chef' | 'mes';
+    /** Chaque année civile sur ses propres pages */
+    parAnnee?: boolean;
+    /** Années imprimées (les autres de la période sont écartées) ; vide : toute la période */
+    annees?: number[];
     /** Rubriques masquées (étapes, « _tri ») */
     hidden: Set<string>;
 }
@@ -110,26 +116,52 @@ export function mettreEnPage(
         const plusLarge = Math.max(...groupes.map(g => g.len));
         if (plusLarge > Math.floor((contentW - samW) / colWBase)) colWUse = Math.max(6, (contentW - samW) / plusLarge);
     }
-    const parPage = o.fit === 'fit' ? n : Math.max(1, Math.floor((contentW - samW) / colWUse));
+    // Une page par année, ou seulement certaines années : les colonnes sont découpées par année civile (celle du début
+    // de la colonne). Années choisies : les autres ne sont pas imprimées ; deux années consécutives restent sur les mêmes
+    // pages sauf « une page par année »
+    const anneeDe = (i: number) => String(base.cols[i]!.from).slice(0, 4);
+    const choisies = new Set((o.annees ?? []).map(String));
+    const parAn = !!o.parAnnee || choisies.size > 0;
+    let plages: [number, number][] = [];
+    let debutPlage = 0;
+    for (let i = 1; i <= n; i++)
+        if (i === n || (parAn && anneeDe(i) !== anneeDe(debutPlage))) {
+            if (!choisies.size || choisies.has(anneeDe(debutPlage))) plages.push([debutPlage, i]);
+            debutPlage = i;
+        }
+    if (!plages.length) plages = [[0, n]];
+    if (!o.parAnnee)
+        plages = plages.reduce<[number, number][]>((acc, p) => {
+            const dernier = acc[acc.length - 1];
+            if (dernier && dernier[1] === p[0]) dernier[1] = p[1];
+            else acc.push([...p]);
+            return acc;
+        }, []);
+    const nMax = Math.max(...plages.map(([a, b]) => b - a));
+    const parPage = o.fit === 'fit' ? nMax : Math.max(1, Math.floor((contentW - samW) / colWUse));
     // « Tout sur une page » comprime ; en mode réparti, un planning plus étroit que la page est étalé sur toute la largeur
-    const colW = o.fit === 'fit' || n <= parPage ? Math.max(1, (contentW - samW) / n) : colWUse;
+    const colW = o.fit === 'fit' || nMax <= parPage ? Math.max(1, (contentW - samW) / nMax) : colWUse;
     const fs = Math.max(5.5, Math.min(10, colW * 0.4));
     // Trigrammes des experts : lignes communes à toute la voie, calculées sur l'ensemble des colonnes imprimées
     const trig = new Trigrammes(base.cols, o.zoom, colW);
-    const tranches: [number, number][] = [];
-    if (groupes) {
-        let from = 0;
-        let count = 0;
-        for (const g of groupes) {
-            if (count && count + g.len > parPage) {
-                tranches.push([from, from + count]);
-                from += count;
-                count = 0;
+    const decouper = (a: number, b: number): [number, number][] => {
+        const res: [number, number][] = [];
+        if (groupes) {
+            let from = a;
+            let count = 0;
+            for (const g of groupes.filter(g => g.start >= a && g.start < b)) {
+                if (count && count + g.len > parPage) {
+                    res.push([from, from + count]);
+                    from += count;
+                    count = 0;
+                }
+                count += g.len;
             }
-            count += g.len;
-        }
-        if (count) tranches.push([from, from + count]);
-    } else for (let a = 0; a < n; a += parPage) tranches.push([a, Math.min(n, a + parPage)]);
+            if (count) res.push([from, from + count]);
+        } else for (let i = a; i < b; i += parPage) res.push([i, Math.min(b, i + parPage)]);
+        return res;
+    };
+    const tranches = plages.flatMap(([a, b]) => decouper(a, b));
     const pagesColonnes = tranches.map(([a, b]) => {
         const tranche = base.cols.slice(a, b);
         return construireColonnes(o.zoom, tranche[0]!.from, tranche[tranche.length - 1]!.to, {
@@ -137,7 +169,8 @@ export function mettreEnPage(
             noToday: true
         });
     });
-    const deploiements = deploiementsTries(ctx, tri, retirees, true).filter(p => o.samu.has(p.id));
+    const triImprime: TriGrille = o.tri ? { key: o.tri, dir: 1 } : tri;
+    const deploiements = deploiementsTries(ctx, triImprime, retirees, true).filter(p => o.samu.has(p.id));
     const tableau = (sub: ReturnType<typeof construireColonnes>, liste: Deploiement[]) => {
         const w = samW + sub.cols.length * colW;
         const tete = sub.rows
@@ -152,9 +185,19 @@ export function mettreEnPage(
         return `<table class="aff-plan-table pt" style="--pfs:${fs.toFixed(1)}px;--samw:${samW}px;width:${w.toFixed(1)}px;"><colgroup><col style="width:${samW}px">${sub.cols.map(() => `<col style="width:${colW.toFixed(2)}px">`).join('')}</colgroup><thead>${tete}</thead><tbody>${corps}</tbody></table>`;
     };
     const cles = CLES_LEGENDE.filter(k => !o.hidden.has(k));
-    const legende = o.legend
-        ? `<div class="pg-leg">${cles.map(k => `<span><i class="${k === 'mise_en_service' || k === 'mise_en_production' || JALONS.includes(k) ? 'dot' : ''}" style="${fondEtape(ctx, k)}"></i>${esc(definitionEtape(ctx, k).label)}</span>`).join('')}</div>`
-        : '';
+    const jalon = (k: string) => k === 'mise_en_service' || k === 'mise_en_production' || JALONS.includes(k);
+    const rubriques = [
+        ...cles.map(
+            k =>
+                `<span><i class="${jalon(k) ? 'dot' : ''}" style="${fondEtape(ctx, k)}"></i>${esc(definitionEtape(ctx, k).label)}</span>`
+        ),
+        // Lignes fines des jours de repos, aux couleurs de la grille
+        o.hidden.has('_conges')
+            ? ''
+            : '<span><b class="pg-zones"><i class="zone-A"></i><i class="zone-B"></i><i class="zone-C"></i></b>Congés scolaires (zones A, B, C)</span>',
+        o.hidden.has('_feries') ? '' : '<span><i class="pg-ferie"></i>Jours fériés</span>'
+    ].join('');
+    const legende = o.legend ? `<div class="pg-leg">${rubriques}</div>` : '';
     // Mesure : hauteur de chaque ligne, de l'en-tête de tableau et des blocs fixes de la page
     const mesure = document.createElement('div');
     mesure.className = 'aff-print-root';
@@ -204,7 +247,16 @@ export function mettreEnPage(
     // Rien à montrer : une page unique avec le message
     if (!sections.length) sections.push({ cp: pagesColonnes[0]!, lots: [[]] });
     const total = sections.reduce((somme, x) => somme + x.lots.length, 0);
-    const sousTitre = `${jourFr(o.from)} → ${jourFr(o.to)} · échelle : ${LIBELLE_ECHELLE[o.zoom]} · édité le ${jourFr(aujourdhui())}`;
+    // Une page par année : période de la page (bornes choisies comprises) plutôt que toute la période
+    const bornes = (cp: { cols: { from: string; to: string }[] }) =>
+        parAn
+            ? ([
+                  String(cp.cols[0]!.from) < o.from ? o.from : String(cp.cols[0]!.from),
+                  String(cp.cols[cp.cols.length - 1]!.to) > o.to ? o.to : String(cp.cols[cp.cols.length - 1]!.to)
+              ] as const)
+            : ([o.from, o.to] as const);
+    const sousTitre = (cp: { cols: { from: string; to: string }[] }) =>
+        `${jourFr(bornes(cp)[0])} → ${jourFr(bornes(cp)[1])} · échelle : ${LIBELLE_ECHELLE[o.zoom]} · édité le ${jourFr(aujourdhui())}`;
     const pages: string[] = [];
     const subtitles: string[] = [];
     const aucun = `<p style="color:#778;font-size:11px;">${deploiements.length ? 'Aucune activité sur la période pour les SAMU sélectionnés.' : 'Aucun SAMU sélectionné.'}</p>`;
@@ -215,14 +267,14 @@ export function mettreEnPage(
                 (sections.length > 1 ? ` · colonnes ${ci + 1}/${sections.length}` : '') +
                 (lots.length > 1 ? ` · SAMU ${ri + 1}/${lots.length}` : '');
             if (T) {
-                subtitles.push(`${jourFr(o.from)} → ${jourFr(o.to)}`);
+                subtitles.push(`${jourFr(bornes(cp)[0])} → ${jourFr(bornes(cp)[1])}`);
                 pages.push(
                     `<div class="pg tplpg" style="width:${pxW.toFixed(2)}px;height:${pxH.toFixed(2)}px;padding:${padY.toFixed(1)}px ${padX.toFixed(1)}px;background:transparent;justify-content:flex-start;align-items:flex-start;">${legende}${rp.length ? tableau(cp, rp) : aucun}</div>`
                 );
                 return;
             }
             pages.push(
-                `<div class="pg" style="width:${pxW.toFixed(2)}px;height:${pxH.toFixed(2)}px;padding:${padY.toFixed(1)}px ${padX.toFixed(1)}px;"><div class="pg-head"><b>${esc(o.title)}</b><span>${esc(sousTitre)}</span></div>${legende}${rp.length ? tableau(cp, rp) : aucun}<div class="pg-foot"><span>${esc(partie.replace(/^ · /, ''))}</span><span>Page ${k} / ${total}</span></div></div>`
+                `<div class="pg" style="width:${pxW.toFixed(2)}px;height:${pxH.toFixed(2)}px;padding:${padY.toFixed(1)}px ${padX.toFixed(1)}px;"><div class="pg-head"><b>${esc(o.title)}</b><span>${esc(sousTitre(cp))}</span></div>${legende}${rp.length ? tableau(cp, rp) : aucun}<div class="pg-foot"><span>${esc(partie.replace(/^ · /, ''))}</span><span>Page ${k} / ${total}</span></div></div>`
             );
         })
     );

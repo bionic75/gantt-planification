@@ -10,6 +10,8 @@ import { ouvrirApplication, ouvrirOnglet } from '@/ilots/navigation/navigation';
 import { dateFr, dateLongue, memeMission, type JourPersonne, type Mission } from './calculs';
 import FriseDeploiements from './FriseDeploiements.vue';
 import LigneEvenement from './LigneEvenement.vue';
+import RessourcesAPourvoir from './RessourcesAPourvoir.vue';
+import RubriqueAccueil from './RubriqueAccueil.vue';
 import { useAccueilStore } from './magasin';
 import './accueil.css';
 
@@ -140,8 +142,7 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
 
         <AppAlert v-if="accueil.erreur" type="error" :description="accueil.erreur" />
 
-        <section v-if="raccourcis.length" class="ac-carte" aria-labelledby="ac-raccourcis">
-            <h3 id="ac-raccourcis" class="ac-carte__titre">Accès rapides</h3>
+        <RubriqueAccueil v-if="raccourcis.length" id="raccourcis" titre="Accès rapides">
             <div class="ac-raccourcis">
                 <button
                     v-for="r in raccourcis"
@@ -158,12 +159,12 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                     </span>
                 </button>
             </div>
-        </section>
+        </RubriqueAccueil>
+
+        <RessourcesAPourvoir v-if="accueil.acces?.deploiements" />
 
         <div class="ac-colonnes">
-            <section class="ac-carte" aria-labelledby="ac-jour">
-                <h3 id="ac-jour" class="ac-carte__titre">Aujourd’hui</h3>
-
+            <RubriqueAccueil id="jour" titre="Aujourd’hui">
                 <h4 class="ac-sous-titre"><AppIcone name="users" /> Qui travaille aujourd’hui</h4>
                 <p v-if="!accueil.charge" class="ac-vide">Chargement…</p>
                 <p v-else-if="!accueil.presentsAujourdhui.length" class="ac-vide" data-testid="accueil-jour-vide">
@@ -212,13 +213,14 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                 <ul v-else class="ac-liste" data-testid="accueil-jour-evenements">
                     <LigneEvenement v-for="e in accueil.evenementsAujourdhui" :key="e.id" :evenement="e" />
                 </ul>
-            </section>
+            </RubriqueAccueil>
 
-            <section class="ac-carte ac-carte--large" aria-labelledby="ac-semaine">
-                <div class="ac-semaine-entete">
-                    <h3 id="ac-semaine" class="ac-carte__titre">
-                        {{ accueil.estSemaineEnCours ? 'Semaine en cours' : 'Semaine du ' + dateFr(premierJour) }}
-                    </h3>
+            <RubriqueAccueil
+                id="semaine"
+                :titre="accueil.estSemaineEnCours ? 'Semaine en cours' : 'Semaine du ' + dateFr(premierJour)"
+                large
+            >
+                <template #actions>
                     <div class="ac-nav" role="group" aria-label="Changer de semaine">
                         <button
                             type="button"
@@ -262,7 +264,7 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                             Semaine en cours
                         </button>
                     </div>
-                </div>
+                </template>
 
                 <h4 class="ac-sous-titre"><AppIcone name="users" /> Qui travaille {{ libelleSemaine }}</h4>
                 <p v-if="!accueil.charge" class="ac-vide">Chargement…</p>
@@ -316,7 +318,7 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                 <ul v-else class="ac-liste" data-testid="accueil-semaine-evenements">
                     <LigneEvenement v-for="e in accueil.evenementsSemaine" :key="e.id" :evenement="e" />
                 </ul>
-            </section>
+            </RubriqueAccueil>
         </div>
 
         <FriseDeploiements v-if="accueil.acces?.deploiements" />

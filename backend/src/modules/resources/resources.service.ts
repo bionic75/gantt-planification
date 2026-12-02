@@ -55,6 +55,26 @@ export async function listExpertsMap() {
     );
 }
 
+/** Date AAAA-MM-JJ existante */
+const dateValide = (v: string) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
+
+/**
+ * Carte CPx : numéro (40 caractères au plus) et date de validité. Sans numéro, les deux sont effacés ; champs absents :
+ * carte inchangée (objet vide).
+ */
+function carteCpx(data: Record<string, any>) {
+    if (data.carte_cpx_numero === undefined && data.carte_cpx_validite === undefined) return {};
+    const numero = String(data.carte_cpx_numero ?? '').trim();
+    const validite = String(data.carte_cpx_validite ?? '').trim();
+    if (!numero) return { carte_cpx_numero: null, carte_cpx_validite: null };
+    if (numero.length > 40) throw badRequest('Numéro de carte CPx trop long (40 caractères au plus)');
+    if (validite && !dateValide(validite)) throw badRequest('Date de validité de la carte CPx invalide');
+    return { carte_cpx_numero: numero, carte_cpx_validite: validite || null };
+}
+
 export async function createResource(data: Record<string, any>, createdBy: number) {
     const { nom, prenom, trigramme, email, telephone, taux, samu, date_debut, date_fin, es_rattachement, fonction } =
         data;
@@ -67,6 +87,7 @@ export async function createResource(data: Record<string, any>, createdBy: numbe
         throw badRequest('Date de fin et jours max obligatoires pour une MAD volante');
     }
     checkEmail(email);
+    const carte = carteCpx(data);
     const tauxValue = is_mad_volante ? 0 : parseFloat(taux);
     if (!Number.isFinite(tauxValue)) throw badRequest('Taux invalide');
 
@@ -89,7 +110,8 @@ export async function createResource(data: Record<string, any>, createdBy: numbe
             astreinte_date_activation: optional(astreinte_date_activation),
             is_mad_volante: flag(is_mad_volante),
             date_fin_mad: optional(date_fin_mad),
-            jours_max_mad: toInt(jours_max_mad)
+            jours_max_mad: toInt(jours_max_mad),
+            ...carte
         }
     });
 
@@ -144,6 +166,7 @@ export async function updateResource(id: string | number, data: Record<string, a
     const resourceId = idParam(id);
     checkEmail(email);
     const contactsRh = checkContactsRh(contacts_rh);
+    const carte = carteCpx(data);
 
     await prisma.resource.updateMany({
         where: { id: resourceId },
@@ -166,7 +189,8 @@ export async function updateResource(id: string | number, data: Record<string, a
             astreinte_date_activation: optional(astreinte_date_activation),
             is_mad_volante: flag(is_mad_volante),
             date_fin_mad: optional(date_fin_mad),
-            jours_max_mad: toInt(jours_max_mad)
+            jours_max_mad: toInt(jours_max_mad),
+            ...carte
         }
     });
     await appliquerFicheALaPeriode(resourceId, data);

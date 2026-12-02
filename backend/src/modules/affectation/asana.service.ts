@@ -7,6 +7,7 @@ import { samuNumber as affSamuNumber } from '../../lib/samu.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import {
+    AFF_AVANT_DEBUT,
     AFF_PERIOD_KEYS,
     AFF_STAGES,
     affDiff,
@@ -522,6 +523,9 @@ export async function asanaMatch(samuNo: any, forcedId: any) {
     return { loc, existing };
 }
 
+/** Ressources par défaut d'une étape créée par l'import (1 pour les autres) */
+const ASANA_RESSOURCES: Record<string, number> = { vft: 3, formation_utilisateurs: 3, accompagnement: 3 };
+
 /** Jalons : une seule tâche Asana donne leur date */
 export const ASANA_MILESTONES = ['reunion_lancement', 'visite_ob'];
 
@@ -632,20 +636,18 @@ export async function asanaApplyCore(req: any, c: any, wantList: any, forcedId: 
         const def = AFF_STAGES.find(s => s.key === k)!;
         const old = base.periods[k] && base.periods[k][0];
         const item: { start: string; end: string; needed?: number } = { start: c.found[k].start, end: c.found[k].end };
-        if (def.resources) item.needed = (old && old.needed) || 1; // nombre de ressources : conservé, à défaut 1 (à ajuster)
+        // Nombre de ressources : conservé, à défaut la valeur usuelle de l'étape (à ajuster)
+        if (def.resources) item.needed = (old && old.needed) || ASANA_RESSOURCES[k] || 1;
         base.periods[k] = [item];
     });
-    // Le début du projet ne peut pas être postérieur à une autre date : on le ramène à la plus ancienne
-    const dates = [
-        base.date_debut,
-        base.date_mise_en_service,
-        base.date_mise_en_production,
-        ...Object.values(base.periods)
-            .flat()
-            .map((p: any) => p.start)
-    ]
+    // Le début du projet ne peut pas être postérieur à une autre date (hors AFF_AVANT_DEBUT) : on le ramène à la plus
+    // ancienne. Sans aucune autre date, il est repris de l'une des rubriques qui peuvent le précéder.
+    const debuts = (cles: string[]) => cles.flatMap(k => (base.periods[k] || []).map((p: any) => p.start));
+    const autres = Object.keys(base.periods).filter(k => !AFF_AVANT_DEBUT.includes(k));
+    let dates = [base.date_debut, base.date_mise_en_service, base.date_mise_en_production, ...debuts(autres)]
         .filter(Boolean)
         .sort();
+    if (!dates.length) dates = debuts(AFF_AVANT_DEBUT).filter(Boolean).sort();
     if (!dates.length) throw new HttpError(400, 'Aucune date exploitable');
     const debutAvant = base.date_debut;
     base.date_debut = dates[0];

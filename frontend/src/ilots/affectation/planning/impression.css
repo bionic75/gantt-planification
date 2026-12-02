@@ -54,6 +54,26 @@
 .aff-print-root .pg-leg i.dot {
     border-radius: 50%;
 }
+/* Jours de repos : couleurs des lignes fines de la grille (grille.css) */
+.aff-print-root .pg-leg .pg-zones i {
+    width: 7px;
+    margin-right: 1px;
+}
+.aff-print-root .pg-leg .pg-zones {
+    margin-right: 2px;
+}
+.aff-print-root .pg-leg i.zone-A {
+    background: #e91e63;
+}
+.aff-print-root .pg-leg i.zone-B {
+    background: #2196f3;
+}
+.aff-print-root .pg-leg i.zone-C {
+    background: #ff9800;
+}
+.aff-print-root .pg-leg i.pg-ferie {
+    background: #2e7d32;
+}
 .aff-print-root .tplpg .pg-leg {
     justify-content: flex-start;
     font-size: 9px;

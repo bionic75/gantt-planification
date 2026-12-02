@@ -2,6 +2,7 @@
 // ressources, totaux, pastilles des astreintes / HNO
 import type { AstreintePlanning, ParticulariteMad, PeriodeMadGrille, Planning } from '@/api/planification';
 import type { Ressource } from '@/api/ressources';
+import type { DateParticuliere } from '@/evenements';
 import { cleDate, cleDateLocale, semaineIso } from '@/ilots/consultation/calendrier';
 
 export { NOMS_MOIS, titreMois } from '@/ilots/consultation/calendrier';
@@ -70,6 +71,29 @@ export function semainesDuMois(annee: number, mois: number): { numero: number; j
     }
     return semaines;
 }
+
+/** Choix « type d'événement » : événements sans type, ou de type « Autre » */
+const AUTRES = 'autres';
+/** Type d'une date particulière ; null : date d'un fichier importé (toujours affichée) */
+const cleType = ({ config }: DateParticuliere) => (config?.eventId ? String(config.typeId ?? AUTRES) : null);
+
+/** Types d'événements présents, par libellé, « Autres événements » en dernier */
+export function typesEvenements(dates: DateParticuliere[]) {
+    const types = new Map<string, string>();
+    for (const d of dates) {
+        const cle = cleType(d);
+        if (cle) types.set(cle, cle === AUTRES ? 'Autres événements' : (d.config?.typeLong ?? cle));
+    }
+    return [...types]
+        .map(([cle, libelle]) => ({ cle, libelle }))
+        .sort(
+            (a, b) => Number(a.cle === AUTRES) - Number(b.cle === AUTRES) || a.libelle.localeCompare(b.libelle, 'fr')
+        );
+}
+
+/** Dates affichées : celles des fichiers importés et les événements d'un type non masqué */
+export const filtrerTypes = <T extends DateParticuliere>(dates: T[], masques: Set<string>) =>
+    dates.filter(d => !masques.has(cleType(d) ?? ''));
 
 /** Ressources de la grille : actives, restreintes au filtre des ressources (« » : toutes) et des fonctions */
 export function ressourcesAffichees(ressources: Ressource[], filtre: string[], fonctions: string[]): Ressource[] {

@@ -54,6 +54,26 @@ export const usePlanificationStore = defineStore('planification', () => {
     /** Identifiants des ressources choisies (« » : toutes) */
     const filtreRessources = ref<string[]>([]);
     const filtreFonctions = ref<string[]>([]);
+    /** Types d'événements décochés (mémorisés dans le navigateur : un nouveau type apparaît donc affiché) */
+    const CLE_TYPES = 'gp_types_evenements_masques';
+    const lireTypes = (): string[] => {
+        try {
+            return JSON.parse(localStorage.getItem(CLE_TYPES) || '[]');
+        } catch {
+            return [];
+        }
+    };
+    const typesMasques = ref(new Set<string>(lireTypes()));
+    function basculerType(cle: string) {
+        const s = new Set(typesMasques.value);
+        if (!s.delete(cle)) s.add(cle);
+        typesMasques.value = s;
+        try {
+            localStorage.setItem(CLE_TYPES, JSON.stringify([...s]));
+        } catch {
+            // Stockage indisponible
+        }
+    }
     /** Mois courant et filtre de l'expert proposés au premier affichage de la session seulement */
     const affichageInitialise = ref(false);
     /** Message d'échec d'enregistrement, à afficher puis vider par l'onglet */
@@ -300,6 +320,8 @@ export const usePlanificationStore = defineStore('planification', () => {
         mois,
         filtreRessources,
         filtreFonctions,
+        typesMasques,
+        basculerType,
         affichageInitialise,
         echec,
         enAttente,

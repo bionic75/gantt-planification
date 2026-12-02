@@ -58,7 +58,12 @@ async function ouvrir(input: HTMLInputElement) {
     champ.value = input;
     // Ouvert sur la date déjà choisie ; à défaut, sur la borne basse de la période
     const debut = input.closest('.pr')?.querySelector<HTMLInputElement>('input[data-pf="start"]');
-    const base = input.value || (input.dataset.pf === 'end' && debut?.value) || input.min || aujourdhui();
+    const base =
+        input.value ||
+        (input.dataset.pf === 'end' && debut?.value) ||
+        input.min ||
+        input.dataset.depart ||
+        aujourdhui();
     annee.value = +base.slice(0, 4);
     mois.value = +base.slice(5, 7) - 1;
     place.value = false;

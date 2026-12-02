@@ -1,6 +1,6 @@
 {
   "name": "gantt-planification",
-  "version": "3.7.8",
+  "version": "3.7.9",
   "description": "Gestionnaire de ressources et planification GANTT",
   "private": true,
   "type": "module",

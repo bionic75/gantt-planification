@@ -211,6 +211,65 @@ describe('replanification puis annulation', () => {
     });
 });
 
+describe('organisateur en copie', () => {
+    const copie = (mail: string) => /^Cc: (.*)$/m.exec(mail)?.[1] ?? '';
+    const organisateur = async () => {
+        const u = await createUser(admin, {
+            is_user: 1,
+            email: `orga${Math.random().toString(36).slice(2)}@example.test`
+        });
+        const id = (await admin.get('/api/users')).data.find((x: any) => x.username === u.username).id;
+        return { id: id as number, email: u.email as string };
+    };
+
+    it('en copie du courriel et participant ; pas de doublon s’il est destinataire', async () => {
+        const { url } = await retro('SAMU-SAS 51');
+        const o = await organisateur();
+        let n = smtp.messages.length;
+        await admin.post(url('a1'), { emails: ['d@example.test'], organisateur_id: o.id });
+        const mail = depuis(n)[0]!;
+        expect(copie(mail)).toContain(o.email);
+        expect(mail).toContain(`mailto:${o.email}`);
+        expect(mail).toMatch(new RegExp(`ATTENDEE[^\r\n]*mailto:${o.email}`));
+
+        n = smtp.messages.length;
+        await admin.post(url('a4'), { emails: [o.email.toUpperCase()], organisateur_id: o.id });
+        expect(copie(depuis(n)[0]!)).toBe('');
+    });
+
+    it('destinataire retiré : annulation sans copie ; organisateur remplacé : annulé lui aussi', async () => {
+        const { url } = await retro('SAMU-SAS 52');
+        const ancien = await organisateur();
+        const nouveau = await organisateur();
+        await admin.post(url('a1'), { emails: ['g@example.test', 'r@example.test'], organisateur_id: ancien.id });
+
+        let n = smtp.messages.length;
+        await admin.put(url('a1'), { emails: ['g@example.test'], organisateur_id: ancien.id, jour: '2031-04-14' });
+        const [maj, retrait] = depuis(n);
+        expect(copie(maj!)).toContain(ancien.email);
+        expect(retrait).toContain('METHOD:CANCEL');
+        expect(retrait).not.toContain(ancien.email.toUpperCase());
+        expect(copie(retrait!)).toBe('');
+        expect(pour([retrait!], ancien.email)).toHaveLength(0);
+
+        n = smtp.messages.length;
+        const r = await admin.put(url('a1'), {
+            emails: ['g@example.test'],
+            organisateur_id: nouveau.id,
+            jour: '2031-04-15'
+        });
+        expect(r.data).toMatchObject({ sent: 1, annules: 1 });
+        const [maj2, retrait2] = depuis(n);
+        expect(copie(maj2!)).toContain(nouveau.email);
+        expect(retrait2).toContain('METHOD:CANCEL');
+        expect(pour([retrait2!], ancien.email)).toHaveLength(1);
+
+        n = smtp.messages.length;
+        await admin.post(`${url('a1')}/annulation`, {});
+        expect(copie(depuis(n)[0]!)).toContain(nouveau.email);
+    });
+});
+
 /** Invitation envoyée par une version antérieure : seuls la date d'envoi et les destinataires du SAMU sont connus */
 describe.skipIf(!isSqlite)('invitation envoyée avant cette version', () => {
     function vieillir(id: number, changer: (lignes: any) => void) {
@@ -236,7 +295,27 @@ describe.skipIf(!isSqlite)('invitation envoyée avant cette version', () => {
         const mail = depuis(n)[0]!;
         expect(mail).toContain(`UID:atelier-${id}-a1@planning-ans`);
         expect(mail).toContain('SEQUENCE:1');
+        // La personne qui annule n'avait rien reçu : pas de copie
+        expect(mail).not.toMatch(/^Cc:/m);
         expect(pour(depuis(n), 'ancien@example.test')).toHaveLength(1);
+    });
+
+    it('replanifiée avec un autre organisateur : rien à la personne qui n’avait rien reçu', async () => {
+        const { id, url } = await retro('SAMU-SAS 53');
+        vieillir(id, l => {
+            l.invites = { a1: '2030-01-01 10:00:00' };
+            l.destinataires = { userIds: [], emails: ['ancien@example.test'] };
+        });
+        const u = await createUser(admin, { is_user: 1, email: 'orga53@example.test' });
+        const orga = (await admin.get('/api/users')).data.find((x: any) => x.username === u.username).id;
+        const n = smtp.messages.length;
+        const r = await admin.put(url('a1'), {
+            emails: ['ancien@example.test'],
+            organisateur_id: orga,
+            jour: '2031-04-14'
+        });
+        expect(r.data).toMatchObject({ annules: 0 });
+        expect(depuis(n)).toHaveLength(1);
     });
 
     it('date effacée après l’envoi : toujours annulable', async () => {

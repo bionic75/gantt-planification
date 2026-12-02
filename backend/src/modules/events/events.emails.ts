@@ -32,11 +32,11 @@ export const participantAddedEmail = (ev: EventEmail) =>
     });
 
 /** Demande de mobilisation (inscription libre) */
-export const mobilisationEmail = (ev: EventEmail) =>
+export const mobilisationEmail = (ev: EventEmail, modification = false) =>
     gabaritMail({
         icone: 'calendrier-grand',
         titre: 'Demande de mobilisation',
-        corps: `<p style="margin:0;text-align:center;">Bonjour <strong>${e(ev.attendeeName)}</strong>,<br>un événement a été créé sur la Plateforme de Planification ANS et nous souhaiterions savoir si vous êtes disponible pour y participer.</p>`,
+        corps: `<p style="margin:0;text-align:center;">Bonjour <strong>${e(ev.attendeeName)}</strong>,<br>un événement a été ${modification ? 'modifié' : 'créé'} sur la Plateforme de Planification ANS et nous souhaiterions savoir si vous êtes disponible pour y participer.</p>`,
         infos: infosEvenement(ev, 'Non précisée'),
         fin: `<p style="margin:0 0 14px;">Si vous êtes disponible et souhaitez participer, merci de vous connecter à la plateforme et <strong>d'inscrire votre nom dans la liste des participants</strong> de cet événement.</p><p style="margin:0 0 14px;color:#6b7a8d;font-size:13px;">Cette demande est faite à titre informatif. Votre inscription est libre et sans obligation.</p><p style="margin:0;">${signature(ev.creatorFullName)}</p>`
     });

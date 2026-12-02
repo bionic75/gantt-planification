@@ -18,6 +18,9 @@ import {
     finModifiee,
     fondEtape,
     formulaireDe,
+    AVANT_DEBUT,
+    cadrageLie,
+    debutProjetModifie,
     joursModifies,
     lignePeriode,
     PHASES_PROJET,
@@ -35,8 +38,12 @@ const emit = defineEmits<{ fermer: []; enregistre: []; annonce: [texte: string] 
 const magasin = useAdministrationAffectationStore();
 const config = magasin.config!;
 const f = reactive(formulaireDe(config, props.deploiement));
+/** Cadrage lié au début du projet : décidé à l'ouverture (la saisie passe par des dates intermédiaires) */
+const lie = cadrageLie(f);
+/** Première date acceptée par un champ (aucune pour les rubriques qui peuvent précéder le début) */
+const debutMin = (k: string) => (AVANT_DEBUT.includes(k) ? undefined : f.date_debut || undefined);
 const corps = ref<HTMLElement | null>(null);
-/** Projet repris d'Asana : nom et dates ne se modifient pas ici (seuls chef de projet, gel et ressources) */
+/** Projet repris d'Asana : nom et dates reprises ne se modifient pas ici, sauf le début du projet */
 const LOGO_ASANA = '/img/asana-logo.png';
 const verrou = !!props.deploiement?.from_asana;
 /** Champs renseignés à l'ouverture et repris d'Asana : seuls ceux-là sont verrouillés (un champ vide reste saisissable) */
@@ -253,20 +260,20 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                         id="affDebut"
                         type="date"
                         data-champ="debut"
-                        :disabled="verrou"
                         :class="mauvais('debut')"
                         :value="f.date_debut"
-                        @input="f.date_debut = val($event)"
+                        @input="debutProjetModifie(f, val($event), lie)"
                     />
                 </div>
             </div>
             <p v-if="verrou" class="aff-muted aff-note-debut">
                 <img :src="LOGO_ASANA" alt="" class="aff-asana-logo" /> Projet repris d'Asana : le nom et les dates
-                viennent d'Asana et ne se modifient pas ici. Restent modifiables : le chef de projet, les périodes de
-                gel et le nombre de ressources.
+                viennent d'Asana et ne se modifient pas ici. Restent modifiables : le début du projet (le cadrage qui
+                commence le même jour le suit), le chef de projet, les périodes de gel et le nombre de ressources.
             </p>
             <p v-else class="aff-muted aff-note-debut">
-                Toutes les autres dates doivent être postérieures ou égales à la date de début du projet.
+                Les autres dates doivent être postérieures ou égales à la date de début du projet, sauf la réunion de
+                lancement stratégique, la visite métier et la visite OB.
             </p>
             <template v-for="groupe in lignes" :key="groupe.titre">
                 <div class="aff-section-title">{{ groupe.titre }}</div>
@@ -286,7 +293,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                 :data-champ="`date:${k}`"
                                 :class="mauvais(`date:${k}`)"
                                 :value="f.dates[k]"
-                                :min="f.date_debut || undefined"
+                                :min="debutMin(k)"
+                                :data-depart="f.date_debut || undefined"
                                 :aria-label="def(k).label"
                                 @input="f.dates[k] = val($event)"
                             />
@@ -299,7 +307,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                 :data-champ="`jalon:${k}`"
                                 :class="mauvais(`jalon:${k}`)"
                                 :value="f.jalons[k]"
-                                :min="f.date_debut || undefined"
+                                :min="debutMin(k)"
+                                :data-depart="f.date_debut || undefined"
                                 :aria-label="def(k).label"
                                 @input="f.jalons[k] = val($event)"
                             />
@@ -327,7 +336,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                     :data-champ="`${k}:${i}:start`"
                                     :class="mauvais(`${k}:${i}:start`)"
                                     :value="l.start"
-                                    :min="f.date_debut || undefined"
+                                    :min="debutMin(k)"
+                                    :data-depart="f.date_debut || undefined"
                                     :aria-label="`Début ${def(k).label}`"
                                     @input="debut(l, $event)"
                                     @change="debutModifie(l)"
@@ -342,7 +352,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                                     :data-champ="`${k}:${i}:end`"
                                     :class="mauvais(`${k}:${i}:end`)"
                                     :value="l.end"
-                                    :min="l.start || f.date_debut || undefined"
+                                    :min="l.start || debutMin(k)"
+                                    :data-depart="f.date_debut || undefined"
                                     :aria-label="`Fin ${def(k).label}`"
                                     @input="l.end = val($event)"
                                     @change="finModifiee(l)"
