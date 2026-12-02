@@ -56,6 +56,8 @@ export interface Envoi {
     subject: string;
     message: string;
     sent_at: string;
+    /** Organisateur mis en copie à l'envoi (absent : envoi antérieur, ou organisateur parmi les destinataires) */
+    copie?: string | null;
 }
 
 const nouvelUid = (retroId: number, ligne: string) => `atelier-${retroId}-${ligne}-${crypto.randomUUID()}@planning-ans`;
@@ -97,6 +99,15 @@ async function adresses(userIds: unknown, emails: unknown) {
     ];
     return { userIds: ids, emails: extra, to };
 }
+
+/** Adresse à mettre en copie : celle de l'organisateur, s'il n'est pas déjà destinataire */
+const copieOrganisateur = ({ organisateur, to }: Pick<Envoi, 'organisateur' | 'to'>) => {
+    const a = organisateur.email;
+    return a && isEmail(a) && !to.some(d => d.toLowerCase() === a.toLowerCase()) ? a : null;
+};
+
+/** Toutes les adresses ayant reçu un rendez-vous : destinataires et organisateur en copie */
+const audience = (e: Pick<Envoi, 'to' | 'copie'>) => (e.copie ? [...e.to, e.copie] : e.to);
 
 /** Jalons dont un courriel est en cours d'envoi (un seul processus serveur) */
 const enCours = new Set<string>();
@@ -161,7 +172,7 @@ async function saisie(
     moi: Personne,
     jour: string,
     heure: string | null
-): Promise<Omit<Envoi, 'uid' | 'sequence' | 'sent_at'>> {
+): Promise<Omit<Envoi, 'uid' | 'sequence' | 'sent_at' | 'copie'>> {
     const destinataires = await adresses(body.userIds, body.emails);
     if (!destinataires.to.length) throw badRequest('Choisissez au moins un destinataire');
     const teams = cleanTeamsLink(body.teams);
@@ -197,7 +208,8 @@ async function courriel(
     e: Envoi,
     to: string[],
     type: 'invitation' | 'mise_a_jour' | 'annulation',
-    mot = e.message
+    mot = e.message,
+    copie: string | null = null
 ) {
     const annulation = type === 'annulation';
     const method = annulation ? 'CANCEL' : 'REQUEST';
@@ -241,12 +253,13 @@ async function courriel(
         teams: annulation ? '' : teams,
         // Organisateur = adresse d'envoi (comme l'expéditeur du mail) : le client de messagerie affiche alors les boutons Accepter / Refuser
         organizer: { name: org.name, email: emailConfig.user || replyTo || '' },
-        attendees: to,
+        attendees: copie ? [...to, copie] : to,
         method,
         sequence: e.sequence
     });
     // Partie text/calendar que Outlook et Gmail reconnaissent, avec le fichier .ics en pièce jointe
     await sendEmail(to.join(', '), subject, html, [], {
+        cc: copie || undefined,
         replyTo,
         fromName: org.name,
         icalEvent: {
@@ -295,13 +308,15 @@ async function envoyerJalon(id: unknown, ligne: string, body: any, moi: Personne
     if (estInvite(lignes, ligne))
         throw badRequest('Une invitation est déjà envoyée pour ce jalon : replanifiez-la ou annulez-la');
     const heure = validTime(lignes.heures?.[ligne]) ? lignes.heures[ligne] : null;
+    const nouveau = await saisie(ctx, ligne, body, moi, j.planifiee, heure);
     const envoi: Envoi = {
-        ...(await saisie(ctx, ligne, body, moi, j.planifiee, heure)),
+        ...nouveau,
+        copie: copieOrganisateur(nouveau),
         uid: nouvelUid(row.id, ligne),
         sequence: 0,
         sent_at: sqlTimestamp()
     };
-    await courriel(ctx, ligne, envoi, envoi.to, 'invitation');
+    await courriel(ctx, ligne, envoi, envoi.to, 'invitation', envoi.message, envoi.copie);
     await inscrire(row.id, ligne, envoi);
     return { sent: envoi.to.length, samu_name: row.samu_name, jalon: j.jalon };
 }
@@ -321,9 +336,16 @@ async function replanifierJalon(id: unknown, ligne: string, body: any, moi: Pers
     if (heure && body.heure_fin && !(validTime(body.heure_fin) && body.heure_fin > heure))
         throw badRequest('L’heure de fin doit suivre l’heure de début');
     const nouveau = await saisie(ctx, ligne, body, moi, jour, heure || null);
-    const plan = planReplanification(MODE_REPLANIFICATION, ancien, nouveau.to, nouvelUid(row.id, ligne));
-    const envoi: Envoi = { ...nouveau, uid: plan.uid, sequence: plan.sequence, sent_at: sqlTimestamp() };
-    await courriel(ctx, ligne, envoi, envoi.to, plan.uid === ancien.uid ? 'mise_a_jour' : 'invitation');
+    const copie = copieOrganisateur(nouveau);
+    const plan = planReplanification(
+        MODE_REPLANIFICATION,
+        { ...ancien, to: audience(ancien) },
+        audience({ to: nouveau.to, copie }),
+        nouvelUid(row.id, ligne)
+    );
+    const envoi: Envoi = { ...nouveau, copie, uid: plan.uid, sequence: plan.sequence, sent_at: sqlTimestamp() };
+    const type = plan.uid === ancien.uid ? 'mise_a_jour' : 'invitation';
+    await courriel(ctx, ligne, envoi, envoi.to, type, envoi.message, copie);
     await inscrire(row.id, ligne, envoi);
     let nonPrevenus: string[] = [];
     if (plan.annules.length) {
@@ -354,7 +376,10 @@ async function annulerJalon(id: unknown, ligne: string, body: any, moi: Personne
             'Aucun destinataire connu pour cette invitation : utilisez « Replanifier » pour les saisir, puis annulez'
         );
     const annule = { ...ancien, sequence: ancien.sequence + 1 };
-    await courriel(ctx, ligne, annule, ancien.to, 'annulation', String(body.message || '').trim());
+    const mot = String(body.message || '').trim();
+    // Invitation d'avant le suivi des envois : son organisateur est inconnu, personne n'est mis en copie
+    const copie = ctx.lignes.envois?.[ligne] ? copieOrganisateur(ancien) : null;
+    await courriel(ctx, ligne, annule, ancien.to, 'annulation', mot, copie);
     await inscrire(row.id, ligne, null);
     return { sent: ancien.to.length, samu_name: row.samu_name, jalon: j.jalon };
 }

@@ -157,6 +157,9 @@ function annulerRendezVous() {
                 <option value="">— Choisir —</option>
                 <option v-for="u in utilisateurs" :key="u.id" :value="String(u.id)">{{ nomPersonne(u) }}</option>
             </select>
+            <p v-if="etape === 'saisie'" class="aff-muted at-fenetre__precision">
+                L’organisateur reçoit une copie de l’invitation.
+            </p>
             <label
                 >Destinataires
                 <span v-if="!envoye" class="aff-muted at-fenetre__precision">{{

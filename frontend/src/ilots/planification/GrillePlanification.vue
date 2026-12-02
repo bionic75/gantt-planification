@@ -15,6 +15,7 @@ import {
     couleurAffectation,
     couleurDispo,
     couleurMadVolante,
+    filtrerTypes,
     dansPeriode,
     infobulleRessource,
     joursAttendus,
@@ -83,7 +84,7 @@ const avecConges = computed(() => !!(p.conges.zoneA?.length || p.conges.zoneB?.l
 const congesEtEvenements = computed(() =>
     jours.value.map(j => {
         const zones = zonesEnConges(p.conges, j.date);
-        const dates = avecConfig(datesDuJour(p.datesParticulieres, j.date));
+        const dates = avecConfig(filtrerTypes(datesDuJour(p.datesParticulieres, j.date), p.typesMasques));
         const demi = (periode: Periode) => {
             const pastilles = dates
                 .filter(sd => (sd.period || 'FULL') === 'FULL' || sd.period === periode)
