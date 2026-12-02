@@ -77,6 +77,7 @@ const options = ref({
     samu: new Set(inclus.map(p => p.id)),
     tri: (magasin.tri.key === 'mep' ? 'samu' : magasin.tri.key) as 'samu' | 'chef' | 'mes',
     parAnnee: false,
+    annees: [] as number[],
     hidden: new Set(RUBRIQUES.map(([k]) => k).filter(k => magasin.masquees.has(k)))
 });
 
@@ -98,16 +99,28 @@ watch(
     }
 );
 
-/** Année civile couvrant exactement la période choisie (liste déroulante), sinon aucune */
+/** Années civiles proposées ; cochées : seules ces années sont imprimées, la période couvre de la première à la dernière */
 const ANNEES = [2026, 2027, 2028, 2029, 2030];
-const anneeChoisie = computed(
-    () => ANNEES.find(a => options.value.from === `${a}-01-01` && options.value.to === `${a}-12-31`) ?? ''
-);
-function choisirAnnee(valeur: string) {
-    if (!valeur) return;
-    options.value.from = `${valeur}-01-01`;
-    options.value.to = `${valeur}-12-31`;
+function basculerAnnee(annee: number, cochee: boolean) {
+    const choisies = new Set(options.value.annees);
+    if (cochee) choisies.add(annee);
+    else choisies.delete(annee);
+    const liste = [...choisies].sort();
+    options.value.annees = liste;
+    if (liste.length) {
+        options.value.from = `${liste[0]}-01-01`;
+        options.value.to = `${liste[liste.length - 1]}-12-31`;
+    }
 }
+// Dates modifiées à la main : les années cochées ne correspondent plus, la sélection est abandonnée
+watch(
+    () => [options.value.from, options.value.to],
+    ([du, au]) => {
+        const liste = options.value.annees;
+        if (liste.length && (du !== `${liste[0]}-01-01` || au !== `${liste[liste.length - 1]}-12-31`))
+            options.value.annees = [];
+    }
+);
 /** SAMU proposés à l'inclusion, dans l'ordre d'impression choisi */
 const listeSamu = computed(() =>
     deploiementsTries(magasin.contexte, { key: options.value.tri, dir: 1 }, magasin.retirees, true)
@@ -376,26 +389,27 @@ onMounted(() => void ouvrir());
                         ><input id="prTo" v-model="options.to" type="date" min="2000-01-01" max="2100-12-31" />
                     </div>
                 </div>
-                <div class="g two">
-                    <div>
-                        <label class="lbl" for="prAnnee">Année</label>
-                        <select
-                            id="prAnnee"
-                            :value="anneeChoisie"
-                            @change="choisirAnnee(($event.target as HTMLSelectElement).value)"
+                <div class="g">
+                    <span class="lbl">Années (une ou plusieurs)</span>
+                    <div id="prAnnee" class="aff-impression__annees">
+                        <label v-for="a in ANNEES" :key="a" class="chk"
+                            ><input
+                                type="checkbox"
+                                :value="a"
+                                :checked="options.annees.includes(a)"
+                                @change="basculerAnnee(a, ($event.target as HTMLInputElement).checked)"
+                            />
+                            {{ a }}</label
                         >
-                            <option value="">Période choisie</option>
-                            <option v-for="a in ANNEES" :key="a" :value="a">{{ a }}</option>
-                        </select>
                     </div>
-                    <div>
-                        <label class="lbl" for="prTri">Trier les SAMU par</label>
-                        <select id="prTri" v-model="options.tri">
-                            <option value="mes">Date de mise en service</option>
-                            <option value="chef">Chef de projet</option>
-                            <option value="samu">Nom du SAMU</option>
-                        </select>
-                    </div>
+                </div>
+                <div class="g">
+                    <label class="lbl" for="prTri">Trier les SAMU par</label>
+                    <select id="prTri" v-model="options.tri">
+                        <option value="mes">Date de mise en service</option>
+                        <option value="chef">Chef de projet</option>
+                        <option value="samu">Nom du SAMU</option>
+                    </select>
                 </div>
                 <div class="g">
                     <label class="chk"
@@ -544,6 +558,11 @@ onMounted(() => void ouvrir());
     height: 94vh;
     display: flex;
     flex-direction: column;
+}
+.aff-impression__annees {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
 }
 .aff-impression__corps {
     display: flex;

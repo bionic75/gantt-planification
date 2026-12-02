@@ -39,6 +39,8 @@ export interface OptionsImpression {
     tri?: 'samu' | 'chef' | 'mes';
     /** Chaque année civile sur ses propres pages */
     parAnnee?: boolean;
+    /** Années imprimées (les autres de la période sont écartées) ; vide : toute la période */
+    annees?: number[];
     /** Rubriques masquées (étapes, « _tri ») */
     hidden: Set<string>;
 }
@@ -114,15 +116,27 @@ export function mettreEnPage(
         const plusLarge = Math.max(...groupes.map(g => g.len));
         if (plusLarge > Math.floor((contentW - samW) / colWBase)) colWUse = Math.max(6, (contentW - samW) / plusLarge);
     }
-    // Une page par année : les colonnes sont découpées par année civile (celle du début de la colonne)
+    // Une page par année, ou seulement certaines années : les colonnes sont découpées par année civile (celle du début
+    // de la colonne). Années choisies : les autres ne sont pas imprimées ; deux années consécutives restent sur les mêmes
+    // pages sauf « une page par année »
     const anneeDe = (i: number) => String(base.cols[i]!.from).slice(0, 4);
-    const plages: [number, number][] = [];
+    const choisies = new Set((o.annees ?? []).map(String));
+    const parAn = !!o.parAnnee || choisies.size > 0;
+    let plages: [number, number][] = [];
     let debutPlage = 0;
     for (let i = 1; i <= n; i++)
-        if (i === n || (o.parAnnee && anneeDe(i) !== anneeDe(debutPlage))) {
-            plages.push([debutPlage, i]);
+        if (i === n || (parAn && anneeDe(i) !== anneeDe(debutPlage))) {
+            if (!choisies.size || choisies.has(anneeDe(debutPlage))) plages.push([debutPlage, i]);
             debutPlage = i;
         }
+    if (!plages.length) plages = [[0, n]];
+    if (!o.parAnnee)
+        plages = plages.reduce<[number, number][]>((acc, p) => {
+            const dernier = acc[acc.length - 1];
+            if (dernier && dernier[1] === p[0]) dernier[1] = p[1];
+            else acc.push([...p]);
+            return acc;
+        }, []);
     const nMax = Math.max(...plages.map(([a, b]) => b - a));
     const parPage = o.fit === 'fit' ? nMax : Math.max(1, Math.floor((contentW - samW) / colWUse));
     // « Tout sur une page » comprime ; en mode réparti, un planning plus étroit que la page est étalé sur toute la largeur
@@ -235,7 +249,7 @@ export function mettreEnPage(
     const total = sections.reduce((somme, x) => somme + x.lots.length, 0);
     // Une page par année : période de la page (bornes choisies comprises) plutôt que toute la période
     const bornes = (cp: { cols: { from: string; to: string }[] }) =>
-        o.parAnnee
+        parAn
             ? ([
                   String(cp.cols[0]!.from) < o.from ? o.from : String(cp.cols[0]!.from),
                   String(cp.cols[cp.cols.length - 1]!.to) > o.to ? o.to : String(cp.cols[cp.cols.length - 1]!.to)

@@ -176,6 +176,34 @@ describe('impression : tri des SAMU et une page par année', () => {
     it('sans l’option, les deux années tiennent sur une même page', () => {
         const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const };
         expect(pages([s2031, s2032], opt)).toHaveLength(1);
+    });
+
+    const s2033 = dep(32, 'SAMU 33', visite('2033-03-03'));
+    it('années choisies non consécutives : l’année intermédiaire n’est pas imprimée', () => {
+        const opt = { from: '2031-01-01', to: '2033-12-31', zoom: 'month' as const, annees: [2031, 2033] };
+        const resultat = pages([s2031, s2032, s2033], opt);
+        expect(resultat).toHaveLength(2);
+        expect(resultat.join('')).not.toContain('SAMU 32');
+        expect(resultat[0]).toContain('SAMU 31');
+        expect(resultat[1]).toContain('SAMU 33');
+    });
+
+    it('années choisies consécutives sans « une page par année » : même page', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const, annees: [2031, 2032] };
+        expect(pages([s2031, s2032], opt)).toHaveLength(1);
+    });
+
+    it('années choisies consécutives avec « une page par année » : une page chacune', () => {
+        const opt = {
+            from: '2031-10-01',
+            to: '2032-03-31',
+            zoom: 'month' as const,
+            annees: [2031, 2032],
+            parAnnee: true
+        };
+        expect(pages([s2031, s2032], opt)).toHaveLength(2);
+    });
+});
 
 describe('impression : légende des jours de repos', () => {
     const p = dep(11, 'SAMU 25', visite('2031-03-03'));
