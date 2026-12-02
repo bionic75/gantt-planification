@@ -165,6 +165,10 @@ When("j'affiche le mois de {string} dans les astreintes HO", async ({ monde }, m
 
 When('je reviens au mois courant dans les astreintes HO', async ({ monde }) => {
     await monde.page.locator('#astreintesGestion').getByRole('button', { name: "Aujourd'hui", exact: true }).click();
+    // Le libellé et la grille changent ensemble à l'arrivée des données : attendre le mois courant avant de poursuivre,
+    // sinon l'étape suivante relève le libellé de l'ancien mois et agit sur la mauvaise grille
+    const d = new Date();
+    await expect(etiquetteMois(monde)).toHaveText(`${majuscule(MOIS[d.getMonth()])} ${d.getFullYear()}`);
 });
 
 When('je passe au mois précédent dans les astreintes HO', async ({ monde }) => {
