@@ -125,6 +125,8 @@ export interface ConfigDateParticuliere {
     label?: string;
     shown?: string;
     eventId?: number;
+    /** Type d'événement (absent : sans type, ou « Autre ») */
+    typeId?: number;
     locationLibelleCourt?: string;
     typeLong?: string;
     typeIcon?: string;

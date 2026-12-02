@@ -86,7 +86,9 @@ async function appliquer() {
                 (r.debutAjuste && r.date_debut
                     ? `\nLe début du projet a été ramené au ${jourFr(r.date_debut)} pour rester antérieur aux autres dates.`
                     : '') +
-                (r.created ? '\nPensez à indiquer le nombre de ressources par étape (1 par défaut).' : '')
+                (r.created
+                    ? '\nPensez à vérifier le nombre de ressources par étape (3 par défaut pour la VFT, la formation et l’accompagnement, 1 sinon).'
+                    : '')
         );
     } catch (err) {
         erreur.value = (err as Error).message;
@@ -124,8 +126,8 @@ onMounted(() => {
                         périodes de gel et le nombre de ressources sont conservés).</span
                     >
                     <span v-else class="aff-muted"
-                        >Aucun déploiement pour ce SAMU : il sera <b>créé</b> (nombre de ressources à 1 par défaut, à
-                        ajuster ensuite).</span
+                        >Aucun déploiement pour ce SAMU : il sera <b>créé</b> (ressources par défaut : 3 pour la VFT, la
+                        formation et l’accompagnement, 1 sinon ; à ajuster ensuite).</span
                     >
                     <template v-if="!apercu.locationFound"
                         ><br /><span class="aff-error"

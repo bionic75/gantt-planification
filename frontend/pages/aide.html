@@ -227,6 +227,7 @@
   <h3>Navigation</h3>
   <p>Utilisez les chevrons <strong>◀ ▶</strong> pour naviguer d'un mois à l'autre. Le bouton <strong>Aujourd'hui</strong> revient au mois courant.</p>
 
+  <p><strong>Types d'événements affichés</strong> (Options d'affichage) : décochez un type pour le retirer de la ligne des congés et événements, à l'écran et à l'impression A4. Congés scolaires, jours fériés et dates importées restent visibles. Le choix est mémorisé dans le navigateur.</p>
   <h3>Événements personnalisés</h3>
   <p>Les événements (déplacements, formations, réunions…) sont créés via le bouton <strong>📅 Mes événements</strong>. Ils apparaissent dans le Gantt sous forme de bandeaux colorés.</p>
 
@@ -534,7 +535,7 @@
     <tbody>
       <tr><td><strong>Nom du SAMU</strong></td><td>Saisie assistée : tapez quelques lettres, la liste des entités se filtre (défilement et navigation au clavier ↑ ↓ Entrée)</td></tr>
       <tr><td><strong>Chef de projet</strong></td><td>Liste déroulante des utilisateurs</td></tr>
-      <tr><td><strong>Date de début du projet</strong></td><td>Toutes les autres dates doivent lui être postérieures ou égales</td></tr>
+      <tr><td><strong>Date de début du projet</strong></td><td>Toutes les autres dates doivent lui être postérieures ou égales, sauf la réunion de lancement stratégique, la visite métier et la visite OB. Reste modifiable sur un projet repris d'Asana (le cadrage qui commence le même jour le suit)</td></tr>
       <tr><td><strong>Phases</strong></td><td>Cadrage, Déploiement opérationnel, Période(s) de gel (optionnelle, plusieurs périodes possibles)</td></tr>
       <tr><td><strong>Étapes de mise en œuvre</strong></td><td>Mise en service, Mise en production, <strong>Réunion de lancement stratégique</strong> et <strong>Visite OB</strong> (jalons : une seule date, sans ressources expertes, affichés en points dans le planning), Visite métier, Test des prérequis, VFT, Formation « Utilisateurs », Accompagnement</td></tr>
     </tbody>
@@ -586,8 +587,8 @@
     <li>Le <strong>SAMU</strong> est lu dans le nom du projet (« [SAMU 25] ») et rapproché de l'entité « SAMU-SAS 25 ».</li>
     <li>Une tâche parente sans date propre prend la <strong>plus petite et la plus grande date de ses sous-tâches</strong>.</li>
     <li>Une donnée <strong>absente ou non datée</strong> dans Asana n'est <strong>jamais effacée</strong> : elle reste telle quelle et se complète à la main dans le déploiement.</li>
-    <li>Sont <strong>conservés</strong> à la mise à jour : le chef de projet, les périodes de gel (saisies uniquement dans l'application) et le nombre de ressources. Pour un nouveau déploiement, le nombre de ressources vaut 1 par défaut, à ajuster.</li>
-    <li>Le début du projet est ramené à la plus ancienne date si une autre date le précède.</li>
+    <li>Sont <strong>conservés</strong> à la mise à jour : le chef de projet, les périodes de gel (saisies uniquement dans l'application) et le nombre de ressources. Pour une étape créée par l'import, le nombre de ressources vaut par défaut 3 pour la VFT, la formation et l'accompagnement, 1 sinon ; à ajuster.</li>
+    <li>Le début du projet est ramené à la plus ancienne date si une autre date le précède, sauf pour la réunion de lancement stratégique, la visite métier et la visite OB.</li>
   </ul>
 
   <div class="note">Dans l'onglet Administration, chaque <strong>rubrique est repliable</strong> : un clic sur son en-tête la replie ou la déplie, et le choix est mémorisé.</div>
@@ -712,6 +713,8 @@
     <li><strong>Simulation</strong> : choix du SAMU (parmi les déploiements), date de MEP (reprise du déploiement), nombre d'ateliers (3 à 7) et zone de vacances scolaires (A, B ou C, proposée selon le département du SAMU et corrigeable) . Tableau des jalons — <em>visite métier + démo bandeau, ateliers 1 à N, livrables prêts, MEP</em> — avec le contenu, la <strong>date cible théorique</strong>, la <strong>date proposée</strong>, la <strong>date réellement planifiée</strong> (saisie manuelle) et le <strong>statut</strong>. Les jalons et contenus des ateliers se choisissent dans des listes.</li>
     <li><strong>Rétroplanning</strong> : une ligne par SAMU enregistré, avec les icônes <em>modifier</em>, <em>supprimer</em> et <em>diffuser le calendrier par e-mail</em> (tableau et fichier .ics, un événement par jalon).</li>
   </ul>
+  <p>L'<strong>organisateur</strong> choisi reçoit une copie de l'invitation, de ses mises à jour et de son annulation : le rendez-vous figure dans son agenda.</p>
+
   <h3>Règles de calcul</h3>
   <ul>
     <li>La MEP est <strong>ferme</strong>. Le dernier atelier est visé à <strong>MEP − 28 jours</strong> ; chaque atelier précédent <strong>14 jours</strong> avant le suivant, sauf l'atelier 1 placé <strong>7 jours</strong> avant l'atelier 2 (écarts modifiables dans le Paramétrage).</li>

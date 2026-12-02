@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CandidatsActivite, ConfigAffectation, DeploiementAdmin } from '@/api/affectation';
 import {
     bornesDeploiement,
+    cadrageLie,
+    debutProjetModifie,
     choixRegle,
     controler,
     corpsDuFormulaire,
@@ -196,7 +198,6 @@ describe('formulaire', () => {
         f.jalons.visite_ob = '2031-01-01';
         expect(controler(f, CONFIG).map(o => o.message)).toEqual([
             'Mise en service : la date (01/01/2030) précède le début du projet.',
-            'Visite OB : la date (01/01/2031) précède le début du projet.',
             'Visite métier : la date de fin précède la date de début.',
             'Visite métier : nombre de ressources nécessaires à renseigner.',
             'VFT : date de début à renseigner.',
@@ -247,5 +248,41 @@ describe('événements, modèle, correspondance', () => {
         expect(choixRegle('', connues)).toBe('');
         expect(choixRegle('5.1', connues)).toBe('5.1');
         expect(choixRegle('title:Autre tâche', connues)).toBe('__custom');
+    });
+});
+
+describe('début du projet', () => {
+    it('réunion de lancement, visite OB et visite métier peuvent le précéder, pas les autres dates', () => {
+        const f = formulaireDe(CONFIG, null);
+        Object.assign(f, { samu_name: 'SAMU 31', date_debut: '2031-03-01' });
+        f.jalons.reunion_lancement = '2031-01-10';
+        f.jalons.visite_ob = '2031-02-10';
+        f.periodes.visite_metier = [lignePeriode({ start: '2031-02-15', end: '2031-02-16', needed: 1 })];
+        expect(controler(f, CONFIG)).toEqual([]);
+        f.periodes.vft = [lignePeriode({ start: '2031-02-15', end: '2031-02-16', needed: 1 })];
+        expect(controler(f, CONFIG).map(o => o.champ)).toEqual(['vft:0:start']);
+    });
+
+    it('le cadrage qui commençait le même jour suit le début ; sinon il ne bouge pas', () => {
+        const lie = formulaireDe(CONFIG, {
+            ...DEPLOIEMENT,
+            periods: { cadrage: [{ start: '2031-01-06', end: '2031-02-28' }] }
+        });
+        expect(cadrageLie(lie)).toBe(true);
+        debutProjetModifie(lie, '2031-01-13', true);
+        expect(lie.date_debut).toBe('2031-01-13');
+        expect(lie.periodes.cadrage![0]).toMatchObject({ start: '2031-01-13', end: '2031-02-28', jours: '47' });
+        // Saisie en cours (date incomplète) : le cadrage garde la dernière date complète
+        debutProjetModifie(lie, '', true);
+        expect(lie.periodes.cadrage![0]!.start).toBe('2031-01-13');
+
+        const libre = formulaireDe(CONFIG, {
+            ...DEPLOIEMENT,
+            periods: { cadrage: [{ start: '2031-01-20', end: '2031-02-28' }] }
+        });
+        expect(cadrageLie(libre)).toBe(false);
+        debutProjetModifie(libre, '2031-01-13', false);
+        expect(libre.periodes.cadrage![0]!.start).toBe('2031-01-20');
+        expect(cadrageLie(formulaireDe(CONFIG, null))).toBe(false);
     });
 });

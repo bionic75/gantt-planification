@@ -34,7 +34,8 @@ import {
     moisVoisin,
     ressourcesAffichees,
     type JourGrille,
-    type Periode
+    type Periode,
+    typesEvenements
 } from './grille';
 import { usePlanificationStore } from './magasin';
 import {
@@ -150,6 +151,9 @@ function toutAfficher() {
     ecrireMasquees(new Set());
     listeMasquees.value = false;
 }
+
+/** Types d'événements des dates chargées, proposés au filtre */
+const typesPresents = computed(() => typesEvenements(p.datesParticulieres));
 
 const avecLigneConges = computed(
     () =>
@@ -464,6 +468,19 @@ surReouverture(() => {
                     </select>
                     <small class="gp-planif__aide">Ctrl+clic pour sélection multiple</small>
                 </div>
+                <fieldset v-if="typesPresents.length" class="control-group gp-planif__types">
+                    <legend>Types d'événements affichés</legend>
+                    <div class="gp-planif__types-liste">
+                        <label v-for="t in typesPresents" :key="t.cle">
+                            <input
+                                type="checkbox"
+                                :checked="!p.typesMasques.has(t.cle)"
+                                @change="p.basculerType(t.cle)"
+                            />
+                            {{ t.libelle }}
+                        </label>
+                    </div>
+                </fieldset>
                 <div class="gp-planif__boutons-options">
                     <button type="button" @click="surbrillance = false">Afficher</button>
                     <button type="button" class="export-btn" @click="telechargement = true">📥 Télécharger</button>
@@ -952,6 +969,36 @@ surReouverture(() => {
     font-size: 10px;
     margin-top: 3px;
     display: block;
+}
+.gp-planif__types {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+.gp-planif__types legend {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 5px;
+}
+.gp-planif__types-liste {
+    max-height: 130px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+.gp-planif__types-liste label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: normal;
+    margin: 0;
+    white-space: nowrap;
+}
+.gp-planif__types-liste input {
+    width: auto;
+    margin: 0;
 }
 .gp-planif__boutons-options {
     display: flex;

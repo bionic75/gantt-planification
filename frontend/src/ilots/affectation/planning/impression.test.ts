@@ -140,3 +140,26 @@ describe('impression : une seule bande par SAMU', () => {
         expect(page).not.toContain('aff-pc bande');
     });
 });
+
+describe('impression : légende des jours de repos', () => {
+    const p = dep(11, 'SAMU 25', visite('2031-03-03'));
+    const legende = (hidden: string[]) => {
+        const hote = document.createElement('div');
+        hote.innerHTML = pages([p], { legend: true, hidden: new Set(hidden), to: '2031-06-30' })[0]!;
+        return hote.querySelector('.pg-leg')!;
+    };
+
+    it('congés scolaires (zones A, B, C) et jours fériés', () => {
+        const l = legende([]);
+        expect(l.textContent).toContain('Congés scolaires');
+        expect(l.textContent).toContain('Jours fériés');
+        expect(l.querySelectorAll('.pg-zones i')).toHaveLength(3);
+        expect(l.querySelector('i.pg-ferie')).not.toBeNull();
+    });
+
+    it('rubrique masquée : absente de la légende', () => {
+        const l = legende(['_conges', '_feries']);
+        expect(l.textContent).not.toContain('Congés scolaires');
+        expect(l.textContent).not.toContain('Jours fériés');
+    });
+});

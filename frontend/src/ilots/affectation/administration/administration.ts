@@ -268,6 +268,22 @@ export function corpsDuFormulaire(f: Formulaire, entites: { id: number; libelle_
     };
 }
 
+/** Rubriques dont les dates peuvent précéder le début du projet (même règle que le serveur) */
+export const AVANT_DEBUT = ['reunion_lancement', 'visite_metier', 'visite_ob'];
+
+/** Cadrage commençant le jour du début du projet : il suit les changements de ce début */
+export const cadrageLie = (f: Formulaire) => !!f.date_debut && f.periodes.cadrage?.[0]?.start === f.date_debut;
+
+/** Début du projet saisi ; lié, le cadrage commence le même jour (sa fin ne bouge pas) */
+export function debutProjetModifie(f: Formulaire, date: string, lie: boolean) {
+    f.date_debut = date;
+    const l = f.periodes.cadrage?.[0];
+    if (lie && date && l) {
+        l.start = date;
+        finModifiee(l);
+    }
+}
+
 /** Oubli du formulaire : message et champ à corriger (samu, debut, date:clé, jalon:clé, clé:ligne:start|end|needed) */
 export interface Oubli {
     message: string;
@@ -287,11 +303,6 @@ export function controler(f: Formulaire, config: ConfigAffectation): Oubli[] {
         if (d && debut && d < debut)
             ajouter(`${libelle(k)} : la date (${fr(d)}) précède le début du projet.`, `date:${k}`);
     }
-    for (const k of ['reunion_lancement', 'visite_ob']) {
-        const d = f.jalons[k];
-        if (d && debut && d < debut)
-            ajouter(`${libelle(k)} : la date (${fr(d)}) précède le début du projet.`, `jalon:${k}`);
-    }
     for (const k of [...PHASES_PROJET, ...ETAPES_MISE_EN_OEUVRE]) {
         const def = definition(config, k);
         (f.periodes[k] || []).forEach((l, i) => {
@@ -301,7 +312,7 @@ export function controler(f: Formulaire, config: ConfigAffectation): Oubli[] {
             if (!l.end) ajouter(`${def.label} : date de fin à renseigner.`, champ('end'));
             if (l.start && l.end && l.end < l.start)
                 ajouter(`${def.label} : la date de fin précède la date de début.`, champ('end'));
-            if (l.start && debut && l.start < debut)
+            if (l.start && debut && l.start < debut && !AVANT_DEBUT.includes(k))
                 ajouter(`${def.label} : commence avant le début du projet.`, champ('start'));
             if (def.resources && !l.needed)
                 ajouter(`${def.label} : nombre de ressources nécessaires à renseigner.`, champ('needed'));

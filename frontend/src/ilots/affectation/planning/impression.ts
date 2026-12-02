@@ -152,9 +152,19 @@ export function mettreEnPage(
         return `<table class="aff-plan-table pt" style="--pfs:${fs.toFixed(1)}px;--samw:${samW}px;width:${w.toFixed(1)}px;"><colgroup><col style="width:${samW}px">${sub.cols.map(() => `<col style="width:${colW.toFixed(2)}px">`).join('')}</colgroup><thead>${tete}</thead><tbody>${corps}</tbody></table>`;
     };
     const cles = CLES_LEGENDE.filter(k => !o.hidden.has(k));
-    const legende = o.legend
-        ? `<div class="pg-leg">${cles.map(k => `<span><i class="${k === 'mise_en_service' || k === 'mise_en_production' || JALONS.includes(k) ? 'dot' : ''}" style="${fondEtape(ctx, k)}"></i>${esc(definitionEtape(ctx, k).label)}</span>`).join('')}</div>`
-        : '';
+    const jalon = (k: string) => k === 'mise_en_service' || k === 'mise_en_production' || JALONS.includes(k);
+    const rubriques = [
+        ...cles.map(
+            k =>
+                `<span><i class="${jalon(k) ? 'dot' : ''}" style="${fondEtape(ctx, k)}"></i>${esc(definitionEtape(ctx, k).label)}</span>`
+        ),
+        // Lignes fines des jours de repos, aux couleurs de la grille
+        o.hidden.has('_conges')
+            ? ''
+            : '<span><b class="pg-zones"><i class="zone-A"></i><i class="zone-B"></i><i class="zone-C"></i></b>Congés scolaires (zones A, B, C)</span>',
+        o.hidden.has('_feries') ? '' : '<span><i class="pg-ferie"></i>Jours fériés</span>'
+    ].join('');
+    const legende = o.legend ? `<div class="pg-leg">${rubriques}</div>` : '';
     // Mesure : hauteur de chaque ligne, de l'en-tête de tableau et des blocs fixes de la page
     const mesure = document.createElement('div');
     mesure.className = 'aff-print-root';

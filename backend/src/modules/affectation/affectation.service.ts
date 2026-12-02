@@ -35,6 +35,9 @@ export const AFF_STAGES = [
 
 export const AFF_PERIOD_KEYS = AFF_STAGES.filter(s => s.kind !== 'date').map(s => s.key);
 
+/** Rubriques dont les dates peuvent précéder le début du projet */
+export const AFF_AVANT_DEBUT = ['reunion_lancement', 'visite_metier', 'visite_ob'];
+
 /** Libellé d'une étape */
 export const stageLabel = (key: string) => (AFF_STAGES.find(s => s.key === key) as any).label;
 
@@ -105,7 +108,7 @@ export async function saveColors(body: any) {
 
 // ---------- Déploiements ----------
 
-/** Validation : toutes les dates doivent être postérieures ou égales à la date de début du projet */
+/** Validation : dates postérieures ou égales au début du projet, sauf les rubriques AFF_AVANT_DEBUT */
 export function sanitizeAffProject(b: any) {
     if (!b || typeof b !== 'object') return { error: 'Données invalides' };
     const samu = String(b.samu_name || '').trim();
@@ -162,7 +165,7 @@ export function sanitizeAffProject(b: any) {
                 return { error: `${def.label} : renseignez la date de début et la date de fin` };
             }
             if (p.end < p.start) return { error: `${def.label} : la date de fin précède la date de début` };
-            const e = after(p.start, def.label);
+            const e = AFF_AVANT_DEBUT.includes(key) ? null : after(p.start, def.label);
             if (e) return { error: e };
             const item: { start: string; end: string; needed?: number } = { start: p.start, end: p.end };
             if (def.resources) {
