@@ -2,7 +2,7 @@
 
 ## Intention
 
-Cinq demandes d'usage, indépendantes, livrées ensemble en 3.7.8. Aucune migration de base, aucune modification
+Cinq demandes d'usage, indépendantes, livrées ensemble en 3.7.9. Aucune migration de base, aucune modification
 automatique des données existantes.
 
 ## 1. Organisateur en copie des invitations d'atelier
