@@ -75,6 +75,8 @@ const options = ref({
     cover: false,
     end: false,
     samu: new Set(inclus.map(p => p.id)),
+    tri: (magasin.tri.key === 'mep' ? 'samu' : magasin.tri.key) as 'samu' | 'chef' | 'mes',
+    parAnnee: false,
     hidden: new Set(RUBRIQUES.map(([k]) => k).filter(k => magasin.masquees.has(k)))
 });
 
@@ -94,6 +96,21 @@ watch(
         if (options.value.to === proposee.max) options.value.to = suivante.max;
         proposee = suivante;
     }
+);
+
+/** Année civile couvrant exactement la période choisie (liste déroulante), sinon aucune */
+const ANNEES = [2026, 2027, 2028, 2029, 2030];
+const anneeChoisie = computed(
+    () => ANNEES.find(a => options.value.from === `${a}-01-01` && options.value.to === `${a}-12-31`) ?? ''
+);
+function choisirAnnee(valeur: string) {
+    if (!valeur) return;
+    options.value.from = `${valeur}-01-01`;
+    options.value.to = `${valeur}-12-31`;
+}
+/** SAMU proposés à l'inclusion, dans l'ordre d'impression choisi */
+const listeSamu = computed(() =>
+    deploiementsTries(magasin.contexte, { key: options.value.tri, dir: 1 }, magasin.retirees, true)
 );
 
 const avecModele = computed(() => options.value.tpl && modele.value.exists);
@@ -359,6 +376,32 @@ onMounted(() => void ouvrir());
                         ><input id="prTo" v-model="options.to" type="date" min="2000-01-01" max="2100-12-31" />
                     </div>
                 </div>
+                <div class="g two">
+                    <div>
+                        <label class="lbl" for="prAnnee">Année</label>
+                        <select
+                            id="prAnnee"
+                            :value="anneeChoisie"
+                            @change="choisirAnnee(($event.target as HTMLSelectElement).value)"
+                        >
+                            <option value="">Période choisie</option>
+                            <option v-for="a in ANNEES" :key="a" :value="a">{{ a }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl" for="prTri">Trier les SAMU par</label>
+                        <select id="prTri" v-model="options.tri">
+                            <option value="mes">Date de mise en service</option>
+                            <option value="chef">Chef de projet</option>
+                            <option value="samu">Nom du SAMU</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="g">
+                    <label class="chk"
+                        ><input id="prParAnnee" v-model="options.parAnnee" type="checkbox" /> Une page par année</label
+                    >
+                </div>
                 <div class="g">
                     <label class="lbl" for="prZoom">Échelle de temps</label>
                     <select id="prZoom" v-model="options.zoom">
@@ -427,7 +470,7 @@ onMounted(() => void ouvrir());
                         ></span
                     >
                     <div id="prSamu" class="box aff-impression__samu">
-                        <label v-for="p in deploiements" :key="p.id" class="chk"
+                        <label v-for="p in listeSamu" :key="p.id" class="chk"
                             ><input
                                 type="checkbox"
                                 :value="p.id"

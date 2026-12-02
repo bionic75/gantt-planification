@@ -146,6 +146,21 @@ const ligneAstreinte = (actif: number, libelle: string) => ({ actif: !!actif, li
                     <input id="editFonction" v-model="f.fonction" type="text" placeholder="Ex: Médecin..." />
                 </div>
             </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="editCarteCpx">Carte CPx — numéro</label>
+                    <input id="editCarteCpx" v-model="f.carteCpx" type="text" maxlength="40" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                    <label for="editCarteCpxValidite">Carte CPx — validité</label>
+                    <input
+                        id="editCarteCpxValidite"
+                        v-model="f.carteCpxValidite"
+                        type="date"
+                        :disabled="!f.carteCpx.trim()"
+                    />
+                </div>
+            </div>
             <div class="form-group">
                 <label for="editEsRattachement">ES de rattachement</label>
                 <input

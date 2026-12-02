@@ -40,6 +40,8 @@ export interface FormulaireFiche {
     trigramme: string;
     samu: string;
     fonction: string;
+    carteCpx: string;
+    carteCpxValidite: string;
     es: string;
     madVolante: boolean;
     /** Dates, quota et taux de la période de MAD concernée */
@@ -69,6 +71,8 @@ export function formulaireFiche(
         trigramme: r.trigramme || '',
         samu: samus.includes(r.samu) ? r.samu : '',
         fonction: r.fonction || '',
+        carteCpx: r.carte_cpx_numero || '',
+        carteCpxValidite: r.carte_cpx_validite || '',
         es: r.es_rattachement || '',
         ...champsMad(r, periode),
         principal: [...(affectation?.principal ?? [])],
@@ -167,6 +171,8 @@ export function corpsFiche(f: FormulaireFiche, r: Ressource, periodeId: number |
         date_fin: r.date_fin || null,
         es_rattachement: f.es || null,
         fonction: f.fonction || null,
+        carte_cpx_numero: f.carteCpx.trim() || null,
+        carte_cpx_validite: f.carteCpx.trim() ? f.carteCpxValidite || null : null,
         contacts_rh: lignesEmail(f.contacts).valides.join('\n') || null,
         astreinte_volontaire: f.astreinteHno,
         astreinte_ho: f.astreinteHo,

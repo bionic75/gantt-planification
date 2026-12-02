@@ -23,6 +23,9 @@ export interface Ressource {
     date_fin_mad: string | null;
     jours_max_mad: number | null;
     contacts_rh: string | null;
+    /** Carte CPx (administrateur seulement) : numéro et date de validité AAAA-MM-JJ */
+    carte_cpx_numero?: string | null;
+    carte_cpx_validite?: string | null;
     user_id: number | null;
     /** E-mail du compte expert rattaché, à défaut celui de la ressource */
     email?: string | null;
@@ -71,6 +74,8 @@ export interface CorpsRessource {
     is_mad_volante: 0 | 1;
     date_fin_mad: string | null;
     jours_max_mad: number | null;
+    carte_cpx_numero: string | null;
+    carte_cpx_validite: string | null;
 }
 
 /** Particularité d'une période de MAD : variation temporaire du taux */
@@ -103,6 +108,8 @@ export interface CorpsFiche {
     is_mad_volante: 0 | 1;
     date_fin_mad: string | null;
     jours_max_mad: number | null;
+    carte_cpx_numero: string | null;
+    carte_cpx_validite: string | null;
     /** Période de MAD visée par les champs de MAD de la fiche, et ses dates */
     periode_id?: number;
     periode_debut?: string;

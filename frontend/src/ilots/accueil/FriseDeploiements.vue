@@ -10,11 +10,20 @@ import {
     LIBELLES_ETAPES,
     pourcent,
     type Barre,
-    type Point
+    type CritereTri,
+    type Point,
+    type SensTri
 } from './deploiements';
 import { useAccueilStore } from './magasin';
+import RubriqueAccueil from './RubriqueAccueil.vue';
 
 const accueil = useAccueilStore();
+
+const SENS: Array<{ sens: SensTri; fleche: string; texte: string }> = [
+    { sens: 'asc', fleche: '▲', texte: 'croissant' },
+    { sens: 'desc', fleche: '▼', texte: 'décroissant' }
+];
+const actif = (critere: CritereTri, sens: SensTri) => accueil.tri.critere === critere && accueil.tri.sens === sens;
 
 const couleur = (cle: string) => accueil.couleursEtapes[cle] || COULEURS_DEFAUT[cle] || '#888888';
 /** Repère du jour dans la frise, absent hors de la période affichée */
@@ -32,9 +41,8 @@ const infoPoint = (p: Point) => `${p.libelle} : ${dateFr(p.date)}${p.fin ? ' →
 </script>
 
 <template>
-    <section class="ac-carte" aria-labelledby="ac-deploiements" data-testid="accueil-deploiements">
-        <div class="ac-semaine-entete">
-            <h3 id="ac-deploiements" class="ac-carte__titre">Déploiements en cours</h3>
+    <RubriqueAccueil id="deploiements" titre="Déploiements en cours">
+        <template #actions>
             <div class="ac-nav" role="group" aria-label="Changer de période">
                 <button
                     type="button"
@@ -74,6 +82,27 @@ const infoPoint = (p: Point) => `${p.libelle} : ${dateFr(p.date)}${p.fin ? ' →
                     Mois en cours
                 </button>
             </div>
+        </template>
+
+        <div class="ac-tri" role="group" aria-label="Trier la frise" data-testid="accueil-frise-tri">
+            <span class="ac-tri__libelle">Trier par</span>
+            <span class="ac-tri__critere">
+                Mise en service
+                <button
+                    v-for="s in SENS"
+                    :key="s.sens"
+                    type="button"
+                    class="ac-tri__fleche"
+                    :class="{ 'ac-tri__fleche--actif': actif('mise_en_service', s.sens) }"
+                    :aria-pressed="actif('mise_en_service', s.sens)"
+                    :title="`Mise en service ${s.texte}`"
+                    :aria-label="`Trier par date de mise en service ${s.texte}`"
+                    :data-testid="`accueil-tri-mes-${s.sens}`"
+                    @click="accueil.definirTri('mise_en_service', s.sens)"
+                >
+                    {{ s.fleche }}
+                </button>
+            </span>
         </div>
 
         <ul class="ac-legende" aria-label="Légende">
@@ -91,7 +120,23 @@ const infoPoint = (p: Point) => `${p.libelle} : ${dateFr(p.date)}${p.fin ? ' →
         <div v-else class="ac-defile">
             <div class="ac-frise" data-testid="accueil-frise">
                 <div class="ac-frise__ligne ac-frise__ligne--tete">
-                    <div class="ac-frise__nom">SAMU</div>
+                    <div class="ac-frise__nom ac-frise__nom--tete">
+                        SAMU
+                        <button
+                            v-for="s in SENS"
+                            :key="s.sens"
+                            type="button"
+                            class="ac-tri__fleche"
+                            :class="{ 'ac-tri__fleche--actif': actif('samu', s.sens) }"
+                            :aria-pressed="actif('samu', s.sens)"
+                            :title="`SAMU ${s.texte}`"
+                            :aria-label="`Trier par nom de SAMU ${s.texte}`"
+                            :data-testid="`accueil-tri-samu-${s.sens}`"
+                            @click="accueil.definirTri('samu', s.sens)"
+                        >
+                            {{ s.fleche }}
+                        </button>
+                    </div>
                     <div class="ac-frise__piste ac-frise__piste--tete">
                         <span
                             v-for="m in accueil.frise.mois"
@@ -145,5 +190,5 @@ const infoPoint = (p: Point) => `${p.libelle} : ${dateFr(p.date)}${p.fin ? ' →
                 </div>
             </div>
         </div>
-    </section>
+    </RubriqueAccueil>
 </template>

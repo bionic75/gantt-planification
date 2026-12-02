@@ -3,7 +3,7 @@ import { logUserAction } from '../../services/action-log.ts';
 import { samuNumber } from '../../lib/samu.ts';
 import * as affectation from '../affectation/affectation.service.ts';
 import { sendTeamsNotificationFromServer } from '../notifications/notifications.service.ts';
-import { notifyEventCreated } from './events.notifications.ts';
+import { notifyEventCreated, notifyMobilisation } from './events.notifications.ts';
 import * as duplicates from './events.duplicates.ts';
 import * as service from './events.service.ts';
 
@@ -192,12 +192,14 @@ export async function leave(req: Request, res: Response) {
 /** Modification depuis l'administration (le créateur peut être changé) */
 export async function adminUpdate(req: Request, res: Response) {
     await service.updateEvent(req.params.id, req.body, { allowCreator: true });
+    await notifyMobilisation(req.body, userId(req), { modification: true });
     res.json({ success: true });
 }
 
 /** Modification depuis la planification (ouverte à tous les utilisateurs connectés) */
 export async function update(req: Request, res: Response) {
     await service.updateEvent(req.params.id, req.body, { allowCreator: false });
+    await notifyMobilisation(req.body, userId(req), { modification: true });
     res.json({ success: true });
 }
 

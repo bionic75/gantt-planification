@@ -237,3 +237,23 @@ describe('périodes et particularités', () => {
         expect(particulariteIncomplete('2026-01-01', '2026-01-01', '0')).toBeNull();
     });
 });
+
+describe('carte CPx', () => {
+    it('la fiche reprend le numéro et la date de validité, et les renvoie modifiés', () => {
+        const r = ressource({ carte_cpx_numero: '8012345678', carte_cpx_validite: '2028-06-30' });
+        const f = formulaireFiche(r, undefined, ['SAMU 75']);
+        expect(f).toMatchObject({ carteCpx: '8012345678', carteCpxValidite: '2028-06-30' });
+        f.carteCpx = ' 8099999999 ';
+        f.carteCpxValidite = '2029-01-31';
+        expect(corpsFiche(f, r, null)).toMatchObject({
+            carte_cpx_numero: '8099999999',
+            carte_cpx_validite: '2029-01-31'
+        });
+    });
+
+    it('sans numéro, la date est effacée avec lui', () => {
+        const f = formulaireFiche(ressource({ carte_cpx_validite: '2028-06-30' }), undefined, []);
+        f.carteCpxValidite = '2028-06-30';
+        expect(corpsFiche(f, ressource(), null)).toMatchObject({ carte_cpx_numero: null, carte_cpx_validite: null });
+    });
+});

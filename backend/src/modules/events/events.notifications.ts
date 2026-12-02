@@ -18,7 +18,7 @@ export async function notifyEventCreated(
     },
     createdBy: number
 ) {
-    const { startDate, endDate, label, location_id, participants, needs_resources, notify_user_ids } = body;
+    const { startDate, endDate, label, location_id, participants } = body;
     const { locLabel, creator } = await notificationContext(location_id, createdBy);
     const creatorFullName = creator ? `${creator.prenom} ${creator.nom}` : 'Plateforme ANS';
     const creatorMail = creator?.email || '';
@@ -45,37 +45,65 @@ export async function notifyEventCreated(
         }
     }
 
-    // Mobilisation : sollicitation avec invitation ICS
-    if (needs_resources && Array.isArray(notify_user_ids) && notify_user_ids.length > 0) {
-        const batchId = generateICSUid();
-        for (const user of await activeUsersWithEmail(notify_user_ids)) {
-            const attendeeName = `${user.prenom} ${user.nom}`;
-            const icsContent = buildICS({
-                uid: generateICSUid(),
-                summary: label,
-                description: `Demande de mobilisation\nOrganisateur: ${creatorFullName}\nLieu: ${locLabel || 'Non précisée'}`,
-                location: locLabel || 'Non précisée',
-                dtstart: formatDateICS(startDate, 8, 0),
-                dtend: formatDateICS(endDate || startDate, 18, 0),
-                organizer: creatorMail,
-                organizerName: creatorFullName,
-                attendee: user.email,
-                attendeeName,
-                method: 'REQUEST'
-            });
-            await enqueueEmail({
-                batchId,
-                recipientEmail: user.email,
-                recipientName: attendeeName,
-                senderName: creatorFullName,
-                senderEmail: creatorMail,
-                subject: `${label} - sollicitation`,
-                htmlBody: mobilisationEmail({ label, attendeeName, dateRangeLabel, locLabel, creatorFullName }),
-                icsContent,
-                icsMethod: 'REQUEST',
-                icsFilename: 'invitation.ics',
-                actionType: 'mobilisation'
-            });
-        }
+    await notifyMobilisation(body, createdBy);
+}
+
+/**
+ * Mobilisation : sollicitation avec invitation ICS des personnes choisies, quand « Besoin de ressources » est coché.
+ * Envoyée à la création et à chaque modification (mise à jour : objet et texte l'indiquent).
+ */
+export async function notifyMobilisation(
+    body: {
+        startDate: string;
+        endDate?: string;
+        label: string;
+        location_id?: unknown;
+        needs_resources?: unknown;
+        notify_user_ids?: unknown;
+    },
+    byUserId: number,
+    { modification = false }: { modification?: boolean } = {}
+) {
+    const { startDate, endDate, label, location_id, needs_resources, notify_user_ids } = body;
+    if (!(needs_resources && Array.isArray(notify_user_ids) && notify_user_ids.length > 0)) return;
+    const { locLabel, creator } = await notificationContext(location_id, byUserId);
+    const creatorFullName = creator ? `${creator.prenom} ${creator.nom}` : 'Plateforme ANS';
+    const creatorMail = creator?.email || '';
+    const dateRangeLabel =
+        startDate === (endDate || startDate)
+            ? formatDateFR(startDate)
+            : `du ${formatDateFR(startDate)} au ${formatDateFR(endDate || startDate)}`;
+    const batchId = generateICSUid();
+    for (const user of await activeUsersWithEmail(notify_user_ids)) {
+        const attendeeName = `${user.prenom} ${user.nom}`;
+        const icsContent = buildICS({
+            uid: generateICSUid(),
+            summary: label,
+            description: `Demande de mobilisation${modification ? ' (mise à jour)' : ''}\nOrganisateur: ${creatorFullName}\nLieu: ${locLabel || 'Non précisée'}`,
+            location: locLabel || 'Non précisée',
+            dtstart: formatDateICS(startDate, 8, 0),
+            dtend: formatDateICS(endDate || startDate, 18, 0),
+            organizer: creatorMail,
+            organizerName: creatorFullName,
+            attendee: user.email,
+            attendeeName,
+            method: 'REQUEST'
+        });
+        await enqueueEmail({
+            batchId,
+            recipientEmail: user.email,
+            recipientName: attendeeName,
+            senderName: creatorFullName,
+            senderEmail: creatorMail,
+            subject: `${label} - sollicitation${modification ? ' (mise à jour)' : ''}`,
+            htmlBody: mobilisationEmail(
+                { label, attendeeName, dateRangeLabel, locLabel, creatorFullName },
+                modification
+            ),
+            icsContent,
+            icsMethod: 'REQUEST',
+            icsFilename: 'invitation.ics',
+            actionType: 'mobilisation'
+        });
     }
 }

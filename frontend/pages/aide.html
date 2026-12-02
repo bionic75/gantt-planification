@@ -128,7 +128,18 @@
     <li><strong>En barre</strong> : le cadrage et le déploiement opérationnel.</li>
     <li><strong>En point</strong> : la visite métier, la mise en service, la mise en production, la VFT et la formation (survolez un point pour voir sa date). Les couleurs sont celles choisies dans l'Aide à l'affectation.</li>
     <li>Un trait rouge repère aujourd'hui. Les boutons <strong>‹ ›</strong> décalent la frise de trois mois ; « Mois en cours » revient à la période d'origine. Les déploiements terminés avant le mois en cours ne sont pas affichés.</li>
+    <li><strong>Tri</strong> : les flèches <strong>▲ ▼</strong> de l'en-tête « SAMU » trient par nom de SAMU ; celles de « Mise en service » par date de mise en service (un déploiement sans date reste en dernier). Un second clic sur la flèche active revient à l'ordre habituel.</li>
   </ul>
+
+  <h3>Ressources à pourvoir</h3>
+  <p>Entre les accès rapides et les rubriques « Aujourd'hui » et « Semaine en cours », une rubrique liste, pour les <strong>trois prochains mois</strong>, les activités à ressources (visite métier, test des prérequis, VFT, formation « Utilisateurs », accompagnement post démarrage) pour lesquelles il manque des ressources :</p>
+  <ul>
+    <li>Le compteur est celui du planning des déploiements : « 1/4 » signifie une ressource affectée sur quatre nécessaires, soit <strong>3 manquantes</strong> ; « 0/4 » : aucune ressource identifiée.</li>
+    <li>Les activités complètes n'apparaissent pas ; un clic sur une ligne ouvre l'Aide à l'affectation (si vous y avez accès).</li>
+  </ul>
+
+  <h3>Replier une rubrique</h3>
+  <p>Chaque rubrique de l'accueil a un en-tête en bandeau coloré : un clic dessus la <strong>replie</strong> ou la <strong>déplie</strong>. Votre choix est mémorisé par navigateur.</p>
 
   <h3>Accès rapides</h3>
   <p>Des boutons renvoient vers la fonction voulue ; seuls ceux auxquels votre profil donne droit sont affichés :</p>
@@ -157,6 +168,7 @@
     <li><strong>Taux de MAD</strong> — pourcentage de mise à disposition (0–100%)</li>
     <li><strong>Date de début</strong> — date d'entrée dans le dispositif</li>
     <li><strong>Fonction / Expertise</strong> — rôle métier</li>
+    <li><strong>Carte CPx</strong> — numéro (facultatif) et date de validité ; modifiables ensuite dans la fiche. Visibles de l'administrateur uniquement.</li>
   </ul>
 
   <h3>Modifier une ressource</h3>
@@ -619,7 +631,9 @@
   <h3>Imprimer et exporter le planning</h3>
   <p>Le bouton <strong>Imprimer / Exporter</strong> de la barre du planning ouvre une fenêtre de mise en page avec un <strong>aperçu fidèle</strong> (ce que vous voyez est ce qui sera imprimé ou exporté) :</p>
   <ul>
-    <li><strong>Période</strong> : date de début et de fin.</li>
+    <li><strong>Période</strong> : date de début et de fin, ou <strong>Année</strong> (2026 à 2030) pour une année civile entière.</li>
+    <li><strong>Trier les SAMU par</strong> : date de mise en service, chef de projet ou nom du SAMU ; l'ordre vaut pour l'aperçu, l'impression et les exports.</li>
+    <li><strong>Une page par année</strong> : chaque année civile est imprimée sur ses propres pages, avec sa période en sous-titre.</li>
     <li><strong>Échelle de temps</strong> : jours, semaines, mois, trimestres ou années.</li>
     <li><strong>Format de page</strong> : en haut de la fenêtre, les boutons <strong>Portrait</strong> et <strong>Paysage</strong> (avec leur pictogramme) et <strong>A4</strong> / <strong>A3</strong> ; l'aperçu, l'impression, le PDF et le PowerPoint suivent ce choix.</li>
     <li><strong>Ne pas couper un mois sur deux pages</strong> (échelle jours ou semaines) : chaque page se termine en fin de mois ; si un mois est plus large qu'une page, les colonnes sont resserrées pour qu'il y tienne.</li>

@@ -753,6 +753,9 @@ model Resource {
   astreinte_date_activation String?
   astreinte_ho              Int?      @default(0)
   astreinte_apd             Int?      @default(0)
+  /// Carte CPx (carte de professionnel de santé) : numéro et date de validité (AAAA-MM-JJ)
+  carte_cpx_numero          String?
+  carte_cpx_validite        String?
 
   @@map("resources")
 }

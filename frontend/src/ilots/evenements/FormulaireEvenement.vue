@@ -113,6 +113,10 @@ function remplir(e: Evenement) {
     periode.value = e.start_date === e.end_date ? e.period || 'FULL' : 'FULL';
     localisation.value = e.location_id ? String(e.location_id) : '';
     grist.value = !!e.grist;
+    besoinRessources.value = !!e.needs_resources;
+    nombreRessources.value = String(e.resources_count || 1);
+    // Les personnes à solliciter ne sont pas conservées : elles sont choisies à chaque enregistrement
+    sollicites.value = [];
     participants.value = [
         ...(e.participants || []).map(p => ({ id: p.user_id, nom: p.nom, prenom: p.prenom, email: p.email })),
         ...(e.external_participants || []).map(p => ({ external: true, nom: p.nom, prenom: p.prenom, email: p.email }))
@@ -171,7 +175,12 @@ async function valider() {
             erreur.value = 'Date de début et libellé requis';
             return;
         }
-        c = corps();
+        c = {
+            ...corps(),
+            needs_resources: besoinRessources.value,
+            resources_count: parseInt(nombreRessources.value || '1'),
+            notify_user_ids: sollicites.value.map(Number)
+        };
         // Administrateur : créateur choisi (route de l'administration)
         if (ev.profil === 'admin' && createur.value) c.createdBy = Number(createur.value);
     } else {
@@ -356,7 +365,8 @@ const styleType = computed(() =>
                             </option>
                         </select>
                         <p id="myEventNotifyUsersAide" class="ev-form__aide">
-                            Ctrl+clic pour sélectionner plusieurs personnes
+                            Ctrl+clic pour sélectionner plusieurs personnes. Elles reçoivent un courriel avec invitation
+                            à l’enregistrement, à l’ajout comme à la modification.
                         </p>
                     </div>
                 </div>

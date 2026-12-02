@@ -753,6 +753,9 @@ model Resource {
   astreinte_date_activation String? @db.LongText
   astreinte_ho              Int?      @default(0)
   astreinte_apd             Int?      @default(0)
+  /// Carte CPx (carte de professionnel de santé) : numéro et date de validité (AAAA-MM-JJ)
+  carte_cpx_numero          String? @db.LongText
+  carte_cpx_validite        String? @db.LongText
 
   @@map("resources")
 }

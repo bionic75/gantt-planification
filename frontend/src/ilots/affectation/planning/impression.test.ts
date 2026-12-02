@@ -140,3 +140,41 @@ describe('impression : une seule bande par SAMU', () => {
         expect(page).not.toContain('aff-pc bande');
     });
 });
+
+describe('impression : tri des SAMU et une page par année', () => {
+    const a = dep(20, 'SAMU 90', {
+        ...visite('2031-03-03'),
+        chef_projet_nom: 'ZED',
+        date_mise_en_service: '2031-05-01'
+    });
+    const b = dep(21, 'SAMU 12', {
+        ...visite('2031-03-03'),
+        chef_projet_nom: 'ALPHA',
+        date_mise_en_service: '2031-09-01'
+    });
+    const c = dep(22, 'SAMU 55', { ...visite('2031-03-03'), chef_projet_nom: 'MOI', date_mise_en_service: null });
+    const ordre = (page: string) => [...page.matchAll(/SAMU \d+/g)].map(m => m[0]);
+
+    it('par nom de SAMU, par chef de projet, par mise en service (sans date en dernier)', () => {
+        const opt = { to: '2031-06-30', zoom: 'month' as const };
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'samu' })[0]!)).toEqual(['SAMU 12', 'SAMU 55', 'SAMU 90']);
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'chef' })[0]!)).toEqual(['SAMU 12', 'SAMU 55', 'SAMU 90']);
+        expect(ordre(pages([a, b, c], { ...opt, tri: 'mes' })[0]!)).toEqual(['SAMU 90', 'SAMU 12', 'SAMU 55']);
+    });
+
+    const s2031 = dep(30, 'SAMU 31', visite('2031-11-03'));
+    const s2032 = dep(31, 'SAMU 32', visite('2032-03-03'));
+    it('une page par année : aucune page ne mêle deux années', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const, parAnnee: true };
+        const resultat = pages([s2031, s2032], opt);
+        expect(resultat).toHaveLength(2);
+        expect(resultat[0]).toContain('2031');
+        expect(resultat[0]).not.toContain('2032');
+        expect(resultat[1]).toContain('2032');
+    });
+
+    it('sans l’option, les deux années tiennent sur une même page', () => {
+        const opt = { from: '2031-10-01', to: '2032-03-31', zoom: 'month' as const };
+        expect(pages([s2031, s2032], opt)).toHaveLength(1);
+    });
+});

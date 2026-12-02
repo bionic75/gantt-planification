@@ -86,6 +86,8 @@ export interface FormulaireAjout {
     dateDebut: string;
     es: string;
     fonction: string;
+    carteCpx: string;
+    carteCpxValidite: string;
     astreinteHo: boolean;
     astreinteHno: boolean;
     astreinteApd: boolean;
@@ -104,6 +106,8 @@ export const formulaireVide = (): FormulaireAjout => ({
     dateDebut: '',
     es: '',
     fonction: '',
+    carteCpx: '',
+    carteCpxValidite: '',
     astreinteHo: false,
     astreinteHno: false,
     astreinteApd: false,
@@ -134,6 +138,8 @@ export const corpsAjout = (f: FormulaireAjout): CorpsRessource => ({
     date_fin: null,
     es_rattachement: f.es.trim() || null,
     fonction: f.fonction.trim() || null,
+    carte_cpx_numero: f.carteCpx.trim() || null,
+    carte_cpx_validite: f.carteCpx.trim() ? f.carteCpxValidite || null : null,
     astreinte_volontaire: f.astreinteHno ? 1 : 0,
     astreinte_ho: f.astreinteHo ? 1 : 0,
     astreinte_apd: f.astreinteApd ? 1 : 0,

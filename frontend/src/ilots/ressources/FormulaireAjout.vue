@@ -200,6 +200,21 @@ function exporter() {
                     <input id="fonction" v-model="f.fonction" type="text" placeholder="Ex: Médecin, Infirmier..." />
                 </div>
             </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="carteCpx">Carte CPx — numéro</label>
+                    <input id="carteCpx" v-model="f.carteCpx" type="text" maxlength="40" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                    <label for="carteCpxValidite">Carte CPx — validité</label>
+                    <input
+                        id="carteCpxValidite"
+                        v-model="f.carteCpxValidite"
+                        type="date"
+                        :disabled="!f.carteCpx.trim()"
+                    />
+                </div>
+            </div>
             <div class="form-row ajout__samus">
                 <SaisieSamu
                     v-model="principal"

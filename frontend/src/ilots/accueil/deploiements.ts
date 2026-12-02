@@ -5,6 +5,8 @@ import { ajouterJours } from './calculs';
 export interface PeriodeDeploiement {
     start: string;
     end: string;
+    /** Ressources nécessaires par jour (étapes à ressources) */
+    needed?: number;
 }
 
 /** Déploiement (GET /affectation/projects) */
@@ -15,6 +17,8 @@ export interface Deploiement {
     date_mise_en_service: string | null;
     date_mise_en_production: string | null;
     periods: Record<string, PeriodeDeploiement[]>;
+    /** Ressources affectées à chaque étape (identifiants) */
+    assignments?: Record<string, number[]>;
 }
 
 /** Couleurs choisies pour les étapes (GET /affectation/config) */
@@ -102,6 +106,8 @@ export interface LigneDeploiement {
     /** Première et dernière date connues du déploiement */
     premiere: string;
     derniere: string;
+    /** Date de mise en service, absente si non renseignée */
+    miseEnService: string | null;
 }
 
 const DEUX = (n: number) => String(n).padStart(2, '0');
@@ -214,10 +220,26 @@ export function lignesDeploiements(
             barres,
             points,
             premiere: [...toutes].sort()[0] ?? frise.debut,
-            derniere
+            derniere,
+            miseEnService: dateValide(d.date_mise_en_service) ? d.date_mise_en_service : null
         });
     }
     return lignes.sort(
         (a, b) => a.premiere.localeCompare(b.premiere) || a.nom.localeCompare(b.nom, 'fr', { numeric: true })
     );
+}
+
+export type CritereTri = 'samu' | 'mise_en_service';
+export type SensTri = 'asc' | 'desc';
+
+/** Tri choisi de la frise ; sans critère, l'ordre reçu est conservé. Une mise en service absente passe toujours en dernier. */
+export function trierLignes(lignes: LigneDeploiement[], critere: CritereTri | null, sens: SensTri): LigneDeploiement[] {
+    if (!critere) return lignes;
+    const signe = sens === 'asc' ? 1 : -1;
+    const parNom = (a: LigneDeploiement, b: LigneDeploiement) => a.nom.localeCompare(b.nom, 'fr', { numeric: true });
+    return [...lignes].sort((a, b) => {
+        if (critere === 'samu') return signe * parNom(a, b);
+        if (!a.miseEnService || !b.miseEnService) return a.miseEnService ? -1 : b.miseEnService ? 1 : parNom(a, b);
+        return signe * a.miseEnService.localeCompare(b.miseEnService) || parNom(a, b);
+    });
 }

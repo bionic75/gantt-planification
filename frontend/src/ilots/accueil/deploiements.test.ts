@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { debutMoisDecale, friseMois, joursEntre, lignesDeploiements, pourcent, type Deploiement } from './deploiements';
+import {
+    debutMoisDecale,
+    friseMois,
+    joursEntre,
+    lignesDeploiements,
+    pourcent,
+    trierLignes,
+    type Deploiement
+} from './deploiements';
 
 const dep = (champs: Partial<Deploiement>): Deploiement => ({
     id: 1,
@@ -99,5 +107,43 @@ describe('lignes de déploiements', () => {
     it('périodes invalides ignorées', () => {
         const d = dep({ periods: { cadrage: [{ start: 'x', end: '2026-12-01' }], vft: [] } as never });
         expect(lignesDeploiements([d], frise, '2026-11-15')).toEqual([]);
+    });
+});
+
+describe('tri des lignes de la frise', () => {
+    const lignes = (noms: Array<[string, string | null]>) =>
+        noms.map(([nom, mes], i) => ({
+            id: i,
+            nom,
+            barres: [],
+            points: [],
+            premiere: '2026-01-01',
+            derniere: '2026-12-31',
+            miseEnService: mes
+        }));
+    it('par SAMU, ordre naturel, dans les deux sens', () => {
+        const l = lignes([
+            ['SAMU-SAS 100', null],
+            ['SAMU-SAS 41', null],
+            ['SAMU-SAS 5', null]
+        ]);
+        expect(trierLignes(l, 'samu', 'asc').map(x => x.nom)).toEqual(['SAMU-SAS 5', 'SAMU-SAS 41', 'SAMU-SAS 100']);
+        expect(trierLignes(l, 'samu', 'desc').map(x => x.nom)).toEqual(['SAMU-SAS 100', 'SAMU-SAS 41', 'SAMU-SAS 5']);
+    });
+    it('par mise en service, sans date toujours en dernier', () => {
+        const l = lignes([
+            ['A', null],
+            ['B', '2027-03-01'],
+            ['C', '2027-01-01']
+        ]);
+        expect(trierLignes(l, 'mise_en_service', 'asc').map(x => x.nom)).toEqual(['C', 'B', 'A']);
+        expect(trierLignes(l, 'mise_en_service', 'desc').map(x => x.nom)).toEqual(['B', 'C', 'A']);
+    });
+    it('sans tri : ordre inchangé', () => {
+        const l = lignes([
+            ['B', null],
+            ['A', null]
+        ]);
+        expect(trierLignes(l, null, 'asc').map(x => x.nom)).toEqual(['B', 'A']);
     });
 });
