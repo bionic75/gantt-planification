@@ -115,9 +115,11 @@ onBeforeUnmount(() => origine?.focus());
     overflow: auto;
     padding: 30px var(--gp-espace-3);
 }
-/* Confirmation : au-dessus des autres fenêtres (ouverte depuis une fenêtre montée après elle) */
+/* Confirmation : au-dessus de toutes les fenêtres, y compris celles qui forcent leur propre niveau (invitations,
+   recherche avancée, profil…, jusqu'à 20000) : sinon la question s'ouvre dessous et la fenêtre qui l'a posée reste
+   bloquée */
 .gp-modale--alerte {
-    z-index: 3100;
+    z-index: 100010;
 }
 .gp-modale__boite {
     background: var(--gp-fond);
