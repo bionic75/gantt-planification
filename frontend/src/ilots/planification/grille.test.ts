@@ -7,6 +7,7 @@ import {
     astreintesDeLaCellule,
     couleurAffectation,
     dateAccessible,
+    estDispoAns,
     filtrerTypes,
     typesEvenements,
     joursAttendus,
@@ -17,6 +18,7 @@ import {
     moisVoisin,
     pastilleAstreinte,
     ressourcesAffichees,
+    ressourcesDispoAns,
     semainesDuMois
 } from './grille';
 
@@ -221,5 +223,48 @@ describe('types d’événements', () => {
         expect(jours(['4'])).toEqual(['2031-04-03', '2031-05-04', '2031-05-08']);
         expect(jours(['2', '4', 'autres'])).toEqual(['2031-05-08']);
         expect(jours(['99'])).toHaveLength(5);
+    });
+});
+
+describe('disponibles pour l’ANS (2 / 2)', () => {
+    const v = (dispo: string, affectation: string) => ({ dispo, affectation, localisation: '-', auteur: '' });
+    it('critère : disponibilité 2 et affectation 2, seulement', () => {
+        expect(estDispoAns(v('2', '2'))).toBe(true);
+        expect(estDispoAns(v('2', '1'))).toBe(false);
+        expect(estDispoAns(v('2', '3'))).toBe(false);
+        expect(estDispoAns(v('1', '2'))).toBe(false);
+        expect(estDispoAns(v('3', '2'))).toBe(false);
+    });
+
+    const a = ressource({ id: 1, date_debut: '2026-01-01' });
+    const b = ressource({ id: 2, date_debut: '2026-01-01' });
+    const c = ressource({ id: 3, date_debut: '2026-12-20' });
+    const jours = ['2026-12-01', '2026-12-02', '2026-12-03'];
+    const cellule = (rid: number, date: string, periode: string, dispo: string, activite: string) => ({
+        [`${rid}_available_${date}_${periode}`]: dispo,
+        [`${rid}_activity_${date}_${periode}`]: activite
+    });
+
+    it('garde les ressources ayant au moins une demi-journée 2 / 2 dans les jours donnés', () => {
+        const planning = {
+            ...cellule(1, '2026-12-02', 'PM', '2', '2'),
+            ...cellule(2, '2026-12-02', 'AM', '2', '5'),
+            ...cellule(2, '2026-12-03', 'AM', '1', '2')
+        };
+        expect(ressourcesDispoAns([a, b], planning, jours, {}).map(r => r.id)).toEqual([1]);
+    });
+
+    it('jour hors des jours donnés : ignoré', () => {
+        const planning = cellule(1, '2026-11-30', 'AM', '2', '2');
+        expect(ressourcesDispoAns([a], planning, jours, {})).toEqual([]);
+    });
+
+    it('demi-journée hors de la période d’accès de la ressource : ignorée', () => {
+        const planning = cellule(3, '2026-12-02', 'AM', '2', '2');
+        expect(ressourcesDispoAns([c], planning, jours, {})).toEqual([]);
+    });
+
+    it('sans donnée : cellule par défaut (1 / 1), donc aucune ressource', () => {
+        expect(ressourcesDispoAns([a, b], {}, jours, {})).toEqual([]);
     });
 });

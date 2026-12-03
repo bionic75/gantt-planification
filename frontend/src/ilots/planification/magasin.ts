@@ -54,6 +54,8 @@ export const usePlanificationStore = defineStore('planification', () => {
     /** Identifiants des ressources choisies (« » : toutes) */
     const filtreRessources = ref<string[]>([]);
     const filtreFonctions = ref<string[]>([]);
+    /** « Disponibles (2 / 2) uniquement » : seuls les experts et demi-journées disponibles pour l'ANS et en attente d'affectation */
+    const seulementDispoAns = ref(false);
     /** Types d'événements décochés (mémorisés dans le navigateur : un nouveau type apparaît donc affiché) */
     const CLE_TYPES = 'gp_types_evenements_masques';
     const lireTypes = (): string[] => {
@@ -320,6 +322,7 @@ export const usePlanificationStore = defineStore('planification', () => {
         mois,
         filtreRessources,
         filtreFonctions,
+        seulementDispoAns,
         typesMasques,
         basculerType,
         affichageInitialise,

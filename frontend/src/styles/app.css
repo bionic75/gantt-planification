@@ -961,6 +961,15 @@ input:checked + .slider:before {
 .gantt-table tbody td.resource-label {
     z-index: 29;
 }
+/* Bord de la dernière colonne figée : trait net et ombre légère, comme la colonne SAMU du planning des déploiements, pour
+   que les jours glissent visiblement dessous (une ombre suit la cellule figée, contrairement à une bordure en mode
+   border-collapse) */
+.gantt-table th.resource-label,
+.gantt-table td.resource-label {
+    box-shadow:
+        inset -2px 0 0 #cfd8e6,
+        6px 0 6px -4px rgba(0, 0, 0, 0.25);
+}
 .day-header {
     background-color: #1d70b7;
     color: white;
