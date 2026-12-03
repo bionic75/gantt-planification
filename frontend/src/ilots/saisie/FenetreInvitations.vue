@@ -18,6 +18,7 @@ import FenetreMessage from './FenetreMessage.vue';
 import {
     ICONES_TYPE,
     compter,
+    detailEnvoi,
     invitationsDe,
     jourCourt,
     messageFinEnvoi,
@@ -115,7 +116,7 @@ async function envoyer() {
             return;
         }
         retirer(ids);
-        if (r.batchId) suivreEnvoi(r.batchId, r.enqueued || total, invitations);
+        if (r.batchId) suivreEnvoi(r.batchId, r.enqueued || total, invitations, detailEnvoi(r));
     } catch (e) {
         // Dans tous les cas les affectations restent en attente (aucune invitation perdue), avec un message
         const sansReponse = !(e instanceof ErreurApi) || e.statut === 502 || e.statut === 504;
@@ -132,7 +133,7 @@ function arreterSuivi() {
 }
 
 /** Suivi du lot d'e-mails : premier relevé après 15 s, puis toutes les 10 s, jusqu'à la fin de l'envoi */
-function suivreEnvoi(batchId: string, total: number, invitations: ReturnType<typeof invitationsDe>) {
+function suivreEnvoi(batchId: string, total: number, invitations: ReturnType<typeof invitationsDe>, detail: string) {
     arreterSuivi();
     const noms = [
         ...new Set(invitations.map(i => `${i.expertPrenom || ''} ${i.expertNom || ''}`.trim()).filter(Boolean))
@@ -143,7 +144,7 @@ function suivreEnvoi(batchId: string, total: number, invitations: ReturnType<typ
             if (!statut.isComplete) return;
             arreterSuivi();
             const echecs = statut.failed || 0;
-            fin.value = { ...messageFinEnvoi(statut.sent || 0, echecs, total, noms), echecs };
+            fin.value = { ...messageFinEnvoi(statut.sent || 0, echecs, total, noms, detail), echecs };
             if (fermetureFin) clearTimeout(fermetureFin);
             fermetureFin = setTimeout(() => (fin.value = null), 12000);
         } catch {

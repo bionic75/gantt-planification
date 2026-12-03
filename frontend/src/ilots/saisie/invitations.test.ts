@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AffectationEnAttente, ExpertEnAttente } from '@/evenements';
-import { compter, invitationsDe, jourCourt, messageFinEnvoi, parDate, resume } from './invitations';
+import { compter, detailEnvoi, invitationsDe, jourCourt, messageFinEnvoi, parDate, resume } from './invitations';
 
 const affectation = (champs: Partial<AffectationEnAttente>): AffectationEnAttente => ({
     date: '2027-01-04',
@@ -87,5 +87,20 @@ describe('invitations Outlook', () => {
             texte: '⚠️ Courriel envoyé à 1 destinataire sur 2.',
             echecs: 1
         });
+    });
+
+    it('détail des rendez-vous : nouveaux, mis à jour, annulés', () => {
+        expect(detailEnvoi({ nouveaux: 2, misesAJour: 1, annulations: 1 })).toBe(
+            '2 nouveau(x), 1 mis à jour, 1 annulé'
+        );
+        expect(detailEnvoi({ misesAJour: 3 })).toBe('3 mis à jour');
+        expect(detailEnvoi({ nouveaux: 0, misesAJour: 0, annulations: 0 })).toBe('');
+        expect(detailEnvoi({})).toBe('');
+    });
+
+    it('le détail est ajouté au message de fin d’envoi', () => {
+        expect(messageFinEnvoi(2, 0, 2, ['Léa Martin'], '1 mis à jour, 1 annulé').texte).toBe(
+            '✅ Courriel envoyé à 2 destinataires : Léa Martin. (1 mis à jour, 1 annulé)'
+        );
     });
 });

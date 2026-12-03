@@ -76,8 +76,17 @@ export function invitationsDe(experts: Record<string, ExpertEnAttente>, choisis:
         });
 }
 
+/** Rendez-vous créés, mis à jour et annulés par un envoi : « 2 nouveau(x), 1 mis à jour, 1 annulé » */
+export function detailEnvoi(r: { nouveaux?: number; misesAJour?: number; annulations?: number }): string {
+    const parties: string[] = [];
+    if (r.nouveaux) parties.push(`${r.nouveaux} nouveau(x)`);
+    if (r.misesAJour) parties.push(`${r.misesAJour} mis à jour`);
+    if (r.annulations) parties.push(`${r.annulations} annulé${r.annulations > 1 ? 's' : ''}`);
+    return parties.join(', ');
+}
+
 /** Message de fin d'envoi d'un lot : message commun des courriels (outils/courriels), nombre d'échecs en plus */
-export function messageFinEnvoi(envoyes: number, echecs: number, total: number, noms: string[]) {
+export function messageFinEnvoi(envoyes: number, echecs: number, total: number, noms: string[], detail = '') {
     const { type, texte } = messageEnvoi({ envoyes, total, destinataires: echecs === 0 ? noms : undefined });
-    return { succes: type === 'success', texte, echecs };
+    return { succes: type === 'success', texte: detail ? `${texte} (${detail})` : texte, echecs };
 }
