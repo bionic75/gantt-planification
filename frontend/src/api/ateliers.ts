@@ -3,7 +3,8 @@
 import { api } from '@/api/client';
 
 export interface SamuAteliers {
-    project_id: number;
+    /** Déploiement du SAMU ; null pour un CAPTV sans déploiement */
+    project_id: number | null;
     samu_name: string;
     /** Zone de vacances scolaires du département du SAMU ; null si indéterminée */
     zone: string | null;

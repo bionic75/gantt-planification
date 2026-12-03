@@ -62,3 +62,9 @@ export function zoneOfDepartment(code: unknown) {
     for (const [zone, list] of Object.entries(ZONE_BY_DEPARTMENT)) if (list.includes(c)) return zone;
     return null;
 }
+
+/**
+ * Centres antipoison (CAPTV) proposés avec les SAMU pour un rétroplanning d'ateliers, sans déploiement associé
+ * (même liste que frontend/src/composants/samu.ts)
+ */
+export const CAPTV = ['49', '33', '13', '75', '69', '54', '31'].map(n => `CAPTV ${n}`);

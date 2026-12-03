@@ -7,7 +7,7 @@ import { icsText } from '../../lib/ics.ts';
 import { sendEmail } from '../../lib/mailer.ts';
 import { samuNumber } from '../../lib/samu.ts';
 import { getJsonSetting } from '../../services/settings.ts';
-import { zoneOfDepartment } from './ateliers.data.ts';
+import { CAPTV, zoneOfDepartment } from './ateliers.data.ts';
 import { removeOfRetroplanning } from './sondages.service.ts';
 import {
     addDays,
@@ -58,18 +58,29 @@ export async function meta() {
         prisma.atelierRetroplanning.findMany({ select: { samu_name: true } })
     ]);
     const savedNames = new Set(saved.map(s => s.samu_name.toLowerCase()));
+    const deployes = new Set(projects.map(p => p.samu_name.toLowerCase()));
     return {
-        samus: projects
-            .map(p => {
-                return {
-                    project_id: p.id,
-                    samu_name: p.samu_name,
-                    zone: zoneOfDepartment(samuNumber(p.samu_name)),
-                    mep: p.date_mise_en_production || null,
-                    saved: savedNames.has(p.samu_name.toLowerCase())
-                };
-            })
-            .sort((a, b) => a.samu_name.localeCompare(b.samu_name, 'fr', { numeric: true })),
+        samus: [
+            ...projects
+                .map(p => {
+                    return {
+                        project_id: p.id as number | null,
+                        samu_name: p.samu_name,
+                        zone: zoneOfDepartment(samuNumber(p.samu_name)),
+                        mep: p.date_mise_en_production || null,
+                        saved: savedNames.has(p.samu_name.toLowerCase())
+                    };
+                })
+                .sort((a, b) => a.samu_name.localeCompare(b.samu_name, 'fr', { numeric: true })),
+            // Les CAPTV n'ont pas de déploiement : proposés à la suite des SAMU (sauf s'ils en ont un)
+            ...CAPTV.filter(nom => !deployes.has(nom.toLowerCase())).map(nom => ({
+                project_id: null as number | null,
+                samu_name: nom,
+                zone: zoneOfDepartment(samuNumber(nom)),
+                mep: null as string | null,
+                saved: savedNames.has(nom.toLowerCase())
+            }))
+        ],
         contenus: CONTENUS,
         jalons: JALONS_ATELIER,
         zones: ZONES,
@@ -226,10 +237,14 @@ function verrouillees(saisies: any, actuelles: any) {
 export async function save(body: any, author: { userId: number; name: string }) {
     const samu = String(body?.samu_name || '').trim();
     if (!samu) throw badRequest('Choisissez un SAMU');
-    const project = (await prisma.affectationProject.findMany({ select: { id: true, samu_name: true } })).find(
+    const deploiement = (await prisma.affectationProject.findMany({ select: { id: true, samu_name: true } })).find(
         p => p.samu_name.toLowerCase() === samu.toLowerCase()
     );
-    if (!project) throw badRequest('Ce SAMU ne figure pas dans la liste des déploiements');
+    // Un CAPTV sans déploiement est accepté : rétroplanning rattaché à son seul nom
+    const nomCaptv = CAPTV.find(nom => nom.toLowerCase() === samu.toLowerCase());
+    if (!deploiement && !nomCaptv)
+        throw badRequest('Ce SAMU ne figure pas dans la liste des déploiements ni des CAPTV');
+    const project = deploiement ?? { id: null, samu_name: nomCaptv as string };
     const input = await toInput(body);
     const existing = await prisma.atelierRetroplanning.findUnique({ where: { samu_name: project.samu_name } });
     const actuelles = parseJson(existing?.lignes);
