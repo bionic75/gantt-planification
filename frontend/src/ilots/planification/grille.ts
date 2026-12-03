@@ -220,6 +220,27 @@ export function periodeAcces(
 export const dansPeriode = (p: { debut: string | null; fin: string | null }, date: string) =>
     !!p.debut && date >= p.debut && (!p.fin || date <= p.fin);
 
+/** Demi-journée « 2 / 2 » : disponible pour l'ANS (disponibilité 2) et en attente d'affectation (affectation 2) */
+export const estDispoAns = (v: ValeursCellule) => v.dispo === '2' && v.affectation === '2';
+
+/**
+ * Ressources ayant au moins une demi-journée « 2 / 2 » parmi les jours donnés (dans leur période d'accès), pour
+ * « Disponibles (2 / 2) uniquement »
+ */
+export function ressourcesDispoAns(
+    ressources: Ressource[],
+    planning: Planning,
+    dates: string[],
+    historiques: Record<number, PeriodeMadGrille[]>
+): Ressource[] {
+    return ressources.filter(r => {
+        const acces = periodeAcces(r, historiques[r.id]);
+        return dates.some(
+            date => dansPeriode(acces, date) && PERIODES.some(p => estDispoAns(valeurs(planning, r.id, date, p)))
+        );
+    });
+}
+
 /** Demi-journées disponibles (« 2 ») du mois, en jours */
 export function joursDisponibles(planning: Planning, ressourceId: number, annee: number, mois: number): number {
     let total = 0;
