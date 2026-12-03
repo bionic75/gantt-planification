@@ -537,7 +537,7 @@ surReouverture(() => void ouvrir());
                 </header>
                 <div class="at-grid at-grid--simulation">
                     <div class="at-field">
-                        <label for="atSamu2">SAMU (déploiements)</label>
+                        <label for="atSamu2">SAMU (déploiements) et CAPTV</label>
                         <select
                             id="atSamu2"
                             :value="f.samu"
@@ -550,9 +550,9 @@ surReouverture(() => void ouvrir());
                         </select>
                         <div class="at-hint">
                             {{
-                                meta.samus.length
-                                    ? '✔ = rétroplanning déjà enregistré.'
-                                    : 'Aucun déploiement : créez d’abord un déploiement de SAMU.'
+                                meta.samus.some(s => s.project_id !== null)
+                                    ? '✔ = rétroplanning déjà enregistré. Les CAPTV n’ont pas de déploiement : date de MEP à saisir.'
+                                    : 'Aucun déploiement de SAMU : créez-en un, ou choisissez un CAPTV.'
                             }}
                         </div>
                     </div>

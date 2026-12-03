@@ -239,6 +239,34 @@ describe('paramétrage depuis les déploiements', () => {
     });
 });
 
+describe('CAPTV', () => {
+    it('proposés avec les SAMU, sans déploiement, zone selon le département', async () => {
+        const m = (await admin.get('/api/affectation/ateliers/meta')).data;
+        const captv = m.samus.filter((s: any) => s.samu_name.startsWith('CAPTV'));
+        expect(captv.map((s: any) => s.samu_name)).toEqual(
+            ['49', '33', '13', '75', '69', '54', '31'].map(n => `CAPTV ${n}`)
+        );
+        expect(captv.every((s: any) => s.project_id === null && s.mep === null && s.saved === false)).toBe(true);
+        expect(captv.find((s: any) => s.samu_name === 'CAPTV 75').zone).toBe('C');
+        expect(captv.find((s: any) => s.samu_name === 'CAPTV 69').zone).toBe('A');
+        // Après les SAMU des déploiements
+        const noms = m.samus.map((s: any) => s.samu_name);
+        expect(noms.indexOf('CAPTV 49')).toBeGreaterThan(noms.lastIndexOf('SAMU-SAS 56'));
+    });
+
+    it('rétroplanning d’un CAPTV enregistré sans déploiement ; autre nom refusé', async () => {
+        const body = { samu_name: 'captv 33', mep: '2027-05-20', nb: 4, zone: 'A' };
+        const created = await admin.put('/api/affectation/ateliers', body);
+        expect(created.status, JSON.stringify(created.data)).toBe(200);
+        expect(created.data).toMatchObject({ created: true, samu_name: 'CAPTV 33' });
+        const m = (await admin.get('/api/affectation/ateliers/meta')).data;
+        expect(m.samus.find((s: any) => s.samu_name === 'CAPTV 33').saved).toBe(true);
+        const inconnu = await admin.put('/api/affectation/ateliers', { ...body, samu_name: 'CAPTV 99' });
+        expect(inconnu.status).toBe(400);
+        await admin.delete(`/api/affectation/ateliers/${created.data.id}`);
+    });
+});
+
 describe('rétroplannings enregistrés', () => {
     it('création, mise à jour (un par SAMU), liste avec jalons, suppression', async () => {
         const body = {
