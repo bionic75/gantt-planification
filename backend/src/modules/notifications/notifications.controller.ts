@@ -2,10 +2,11 @@ import crypto from 'crypto';
 import { badRequest, forbidden } from '../../lib/http-error.ts';
 import { createEmailTransporter, emailConfig, sendEmail } from '../../lib/mailer.ts';
 import { logUserAction } from '../../services/action-log.ts';
-import { enqueueEmail, getReusableTransporter } from '../../services/email-queue.ts';
+import { getReusableTransporter } from '../../services/email-queue.ts';
 import { activeSessions } from '../../state/sessions.ts';
 import { getExpertByResource, isEmailOfResource } from '../users/users.service.ts';
-import { assignmentRequestEmail, buildAssignmentEmails, TEAMS_TEST_HTML } from './notifications.emails.ts';
+import { envoyerInvitations } from './invitations-affectations.ts';
+import { assignmentRequestEmail, TEAMS_TEST_HTML } from './notifications.emails.ts';
 import * as service from './notifications.service.ts';
 import { calendrierDeLaRessource } from './resource-calendar.ts';
 
@@ -178,32 +179,20 @@ export async function sendAssignmentEmails(req: Request, res: Response) {
         if (await isEmailOfResource(item?.resourceId, item?.email)) allowed.push(item);
         else console.warn(`⛔ send-assignment-emails : destinataire refusé pour la ressource ${item?.resourceId}`);
     }
-    const emails = buildAssignmentEmails(allowed, requesterName, senderEmailAddr);
-    if (emails.length === 0) return res.json({ success: false, error: 'Aucun email à envoyer (experts sans email ?)' });
-
     const batchId = crypto.randomUUID();
-    let enqueued = 0;
-    for (const mail of emails) {
-        try {
-            await enqueueEmail({
-                batchId,
-                recipientEmail: mail.to,
-                recipientName: mail.attendeeName,
-                senderName: requesterName,
-                senderEmail: senderEmailAddr,
-                subject: mail.subject,
-                htmlBody: mail.html,
-                icsContent: mail.icsContent,
-                icsMethod: mail.icsMethod,
-                icsFilename: mail.icsFilename,
-                actionType: mail.type
-            });
-            enqueued++;
-        } catch (enqErr: any) {
-            console.error(`❌ Erreur enqueue pour ${mail.to}:`, enqErr.message);
-        }
+    const bilan = await envoyerInvitations(
+        allowed,
+        { id: req.session.userId ?? null, name: requesterName, email: senderEmailAddr },
+        batchId
+    );
+    if (bilan.prevus === 0) {
+        return res.json({
+            success: false,
+            error: 'Aucun courriel à envoyer (experts sans adresse, ou rien de changé depuis le dernier envoi)'
+        });
     }
-    console.log(`📧 send-assignment-emails: ${enqueued}/${emails.length} email(s) en file (batchId=${batchId})`);
+    const enqueued = bilan.enfiles;
+    console.log(`📧 send-assignment-emails: ${enqueued}/${bilan.prevus} email(s) en file (batchId=${batchId})`);
 
     if (req.session.logId) {
         const recipients = assignments
@@ -215,7 +204,15 @@ export async function sendAssignmentEmails(req: Request, res: Response) {
             `${new Date().toLocaleString('fr-FR')}: Invitations Outlook en file (${enqueued} emails) pour: ${recipients}\n`
         );
     }
-    res.json({ success: true, batchId, enqueued, message: `${enqueued} invitation(s) ajoutée(s) à la file d'envoi` });
+    res.json({
+        success: true,
+        batchId,
+        enqueued,
+        nouveaux: bilan.nouveaux,
+        misesAJour: bilan.misesAJour,
+        annulations: bilan.annulations,
+        message: `${enqueued} invitation(s) ajoutée(s) à la file d'envoi`
+    });
 }
 
 /** Demande d'affectation par email aux experts choisis (réponse immédiate, envoi en arrière-plan) */

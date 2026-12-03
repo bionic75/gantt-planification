@@ -51,6 +51,10 @@ export interface ResultatInvitations {
     success: boolean;
     batchId?: string;
     enqueued?: number;
+    /** Rendez-vous créés, mis à jour et annulés par l'envoi */
+    nouveaux?: number;
+    misesAJour?: number;
+    annulations?: number;
     error?: string;
 }
 

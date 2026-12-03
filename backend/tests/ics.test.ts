@@ -1,6 +1,6 @@
 // Invitations calendrier (audit de sécurité, lot 2) : une donnée saisie ne peut pas ajouter de ligne au fichier ICS
 import { describe, expect, it } from 'vitest';
-import { buildICS, icsText } from '../src/lib/ics.ts';
+import { buildICS, formatDateICS, icsText } from '../src/lib/ics.ts';
 
 describe('fichier ICS', () => {
     it('texte échappé selon la RFC 5545', () => {
@@ -32,6 +32,7 @@ describe('fichier ICS', () => {
             'BEGIN',
             'UID',
             'DTSTAMP',
+            'LAST-MODIFIED',
             'DTSTART',
             'DTEND',
             'SUMMARY',
@@ -51,5 +52,28 @@ describe('fichier ICS', () => {
         expect(lignes.find(l => l.startsWith('SUMMARY'))).toBe(
             'SUMMARY:Déploiement\\nATTENDEE:mailto:pirate@exterieur.example'
         );
+    });
+});
+
+describe('horaires du rendez-vous', () => {
+    it('heure de Paris convertie en UTC, quel que soit le fuseau du serveur', () => {
+        expect(formatDateICS('2027-06-01', 8, 0)).toBe('20270601T060000Z');
+        expect(formatDateICS('2027-01-15', 8, 0)).toBe('20270115T070000Z');
+        // Jour du passage à l'heure d'été (28 mars 2027, 2 h → 3 h) : 14 h est déjà en heure d'été
+        expect(formatDateICS('2027-03-28', 14, 0)).toBe('20270328T120000Z');
+    });
+
+    it('date de dernière modification présente', () => {
+        const ics = buildICS({
+            uid: 'u@test',
+            summary: 's',
+            dtstart: '20270601T060000Z',
+            dtend: '20270601T100000Z',
+            organizer: 'chef@example.test',
+            organizerName: 'Chef',
+            attendee: 'expert@example.test',
+            attendeeName: 'Expert'
+        });
+        expect(ics).toMatch(/\r\nLAST-MODIFIED:\d{8}T\d{6}Z\r\n/);
     });
 });

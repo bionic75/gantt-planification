@@ -199,6 +199,77 @@ describe('emails', () => {
     });
 });
 
+describe("invitations d'affectation : rendez-vous stables", () => {
+    const creneau = (date: string, period: string, extra: Record<string, unknown> = {}) => ({
+        date,
+        period,
+        activityCode: '5',
+        activity: 'ANS',
+        location: 'SAMU 75',
+        ...extra
+    });
+    const envoyer = (client: Client, resource: any, user: any, assignments: unknown[]) =>
+        client.post('/api/send-assignment-emails', {
+            assignments: [
+                {
+                    resourceId: resource.id,
+                    email: user.email,
+                    expertNom: user.nom,
+                    expertPrenom: user.prenom,
+                    assignments
+                }
+            ]
+        });
+    const courriel = (user: any, motif: string) =>
+        smtp.waitFor(new RegExp(`To: ${escape(user.email)}[\\s\\S]*${motif}`), 15000);
+
+    it('un bloc agrandi est mis à jour (même identifiant, version + 1), puis annulé quand il disparaît', async () => {
+        const { user, resource } = await createExpert(admin);
+        const premier = await envoyer(admin, resource, user, [
+            creneau('2027-06-01', 'AM'),
+            creneau('2027-06-01', 'PM')
+        ]);
+        expect(premier.data).toMatchObject({ success: true, enqueued: 1, nouveaux: 1, misesAJour: 0, annulations: 0 });
+        const invitation = await courriel(user, 'METHOD:REQUEST[\\s\\S]*SEQUENCE:0');
+        const uid = /UID:(\S+)/.exec(invitation)?.[1] as string;
+        expect(uid).toMatch(/@planning-ans$/);
+
+        const miseAJour = await envoyer(admin, resource, user, [creneau('2027-06-02', 'AM')]);
+        expect(miseAJour.data).toMatchObject({ enqueued: 1, nouveaux: 0, misesAJour: 1, annulations: 0 });
+        const maj = await courriel(user, 'METHOD:REQUEST[\\s\\S]*SEQUENCE:1');
+        expect(maj).toContain(`UID:${uid}`);
+
+        const retrait = await envoyer(admin, resource, user, [
+            creneau('2027-06-01', 'AM', { actionType: 'deleted', oldActivityCode: '5' }),
+            creneau('2027-06-01', 'PM', { actionType: 'deleted', oldActivityCode: '5' }),
+            creneau('2027-06-02', 'AM', { actionType: 'deleted', oldActivityCode: '5' })
+        ]);
+        expect(retrait.data).toMatchObject({ enqueued: 1, nouveaux: 0, misesAJour: 0, annulations: 1 });
+        const annulation = await courriel(user, 'METHOD:CANCEL[\\s\\S]*SEQUENCE:2');
+        expect(annulation).toContain(`UID:${uid}`);
+        expect(annulation).toContain('STATUS:CANCELLED');
+    });
+
+    it("l'organisateur reçoit le rendez-vous en copie", async () => {
+        const { user, resource } = await createExpert(admin);
+        await envoyer(admin, resource, user, [creneau('2027-07-01', 'AM')]);
+        const mail = await courriel(user, 'METHOD:REQUEST');
+        expect(mail).toMatch(/\r?\nCc: [^\r\n]*admin@example\.com/i);
+    });
+
+    it("une mise à jour faite par un autre compte garde l'organisateur d'origine", async () => {
+        const { user, resource } = await createExpert(admin);
+        const autre = await createUser(admin, { is_user: 1 });
+        const client = await loginAs(server, autre, 'user');
+        await envoyer(admin, resource, user, [creneau('2027-08-02', 'AM')]);
+        await courriel(user, 'METHOD:REQUEST[\\s\\S]*SEQUENCE:0');
+        await envoyer(client, resource, user, [creneau('2027-08-02', 'PM')]);
+        const maj = await courriel(user, 'METHOD:REQUEST[\\s\\S]*SEQUENCE:1');
+        expect(maj).toMatch(/ORGANIZER[^\r\n]*mailto:admin@example\.com/);
+        expect(maj).not.toMatch(new RegExp(`ORGANIZER[^\\r\\n]*mailto:${escape(autre.email)}`));
+    });
+});
+
 describe('notifications des experts', () => {
     it('liste avec la localisation (une notification par demi-journée), lecture, purge', async () => {
         const { user, resource } = await createExpert(admin);

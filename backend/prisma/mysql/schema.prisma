@@ -224,6 +224,32 @@ model AstreinteHoLog {
   @@map("astreinte_ho_log")
 }
 
+/// Rendez-vous Outlook d'affectation envoyé à un expert (un bloc de demi-journées contiguës de même activité et même lieu) :
+/// l'identifiant et la version sont conservés pour mettre le même rendez-vous à jour ou l'annuler
+model AssignmentInvitation {
+  id              Int     @id @default(autoincrement())
+  resource_id     Int
+  attendee_email  String @db.LongText
+  attendee_name   String @db.LongText
+  uid             String @db.VarChar(191)  @unique
+  sequence        Int     @default(0)
+  /// active | cancelled
+  status          String @db.VarChar(191)  @default("active")
+  activity_code   String @db.LongText
+  activity        String @db.LongText
+  location        String @db.VarChar(191)  @default("")
+  /// JSON : [{ date, period }]
+  slots           String @db.LongText
+  organizer_id    Int?
+  organizer_name  String @db.LongText
+  organizer_email String @db.LongText
+  created_at      String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+  updated_at      String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@index([resource_id, status], map: "idx_assign_invit_resource")
+  @@map("assignment_invitations")
+}
+
 /// Rétroplanning automatisé des ateliers métier d'un SAMU (une ligne par SAMU) : paramètres et dates réellement planifiées
 model AtelierRetroplanning {
   id                   Int       @id @default(autoincrement())

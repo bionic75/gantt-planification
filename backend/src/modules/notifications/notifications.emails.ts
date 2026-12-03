@@ -8,8 +8,7 @@ import {
     formatDateICS,
     generateICSUid,
     getCleanActivityLabel,
-    getCleanOldActivityLabel,
-    groupContiguousAssignments
+    getCleanOldActivityLabel
 } from '../../lib/ics.ts';
 
 /**
@@ -47,7 +46,7 @@ export function buildInvitationHTML(
     });
 }
 
-type AssignmentEmail = {
+export type AssignmentEmail = {
     type: string;
     to: string;
     attendeeName: string;
@@ -58,187 +57,171 @@ type AssignmentEmail = {
     icsFilename: string;
 };
 
+interface Participant {
+    email: string;
+    name: string;
+}
+
+/** Libellé d'activité d'un groupe de demi-journées, sans émoji */
+const libelleActivite = (g: { activityCode?: string | number | null; activity?: string | null }) =>
+    ACTIVITY_LABELS[g.activityCode as string] ||
+    getCleanActivityLabel({ activityCode: g.activityCode, activity: g.activity });
+const lieuUtile = (l: unknown) => (l && l !== '-' ? String(l) : '');
+const resume = (libelle: string, organisateur: string) =>
+    `Domaines des Urgences - Affectation – ${libelle} – ${organisateur}`;
+
+interface GroupeRendezVous {
+    activity: string;
+    activityCode: string;
+    location: string;
+    slots: Array<{ date: string; period: string }>;
+}
+
+/** Début et fin du rendez-vous : première et dernière demi-journée du groupe (heures de Paris) */
+function horaires(g: GroupeRendezVous) {
+    const premier = g.slots[0]!;
+    const dernier = g.slots[g.slots.length - 1]!;
+    return {
+        dtstart: formatDateICS(premier.date, HALF_DAY_HOURS[premier.period]!.start, 0),
+        dtend: formatDateICS(dernier.date, HALF_DAY_HOURS[dernier.period]!.end, 0)
+    };
+}
+
 /**
- * Invitations Outlook des affectations d'experts : une invitation par groupe de créneaux contigus pour les
- * nouvelles affectations, annulation puis nouvelle invitation pour une modification, annulation pour une suppression
- * @param assignments [{ email, expertNom, expertPrenom, expertName, assignments: [...] }]
+ * Invitation Outlook d'un bloc de demi-journées contiguës : nouveau rendez-vous, ou mise à jour du même rendez-vous
+ * (même identifiant, version supérieure). L'organisateur est celui du rendez-vous d'origine ; `expediteur` est la
+ * personne qui envoie ce courriel.
  */
-export function buildAssignmentEmails(
-    assignments: any[],
-    requesterName: string,
-    senderEmailAddr: string
-): AssignmentEmail[] {
-    const emailsToSend: AssignmentEmail[] = [];
-    for (const item of assignments) {
-        const { email, expertNom, expertPrenom, expertName, assignments: expertAssignments } = item;
-        const attendeeName =
-            expertPrenom && expertNom
-                ? `${expertPrenom} ${expertNom}`
-                : expertName || expertPrenom || expertNom || 'Expert';
-        if (!email) continue;
+export function emailRendezVous(p: {
+    attendee: Participant;
+    organisateur: Participant;
+    expediteur: string;
+    groupe: GroupeRendezVous;
+    uid: string;
+    sequence: number;
+    miseAJour: boolean;
+}): AssignmentEmail {
+    const { attendee, organisateur, expediteur, groupe, uid, sequence, miseAJour } = p;
+    const libelle = libelleActivite(groupe);
+    const lieu = lieuUtile(groupe.location);
+    const sujet = resume(libelle, organisateur.name);
+    const creneaux = groupe.slots
+        .map(s => {
+            const [y, m, d] = s.date.split('-');
+            return `${d}/${m}/${y} (${s.period === 'AM' ? 'Matin 8h-12h' : 'Apres-midi 14h-18h'})`;
+        })
+        .join('\n');
+    return {
+        type: miseAJour ? 'modified' : 'new',
+        to: attendee.email,
+        attendeeName: attendee.name,
+        subject: sujet,
+        html: buildInvitationHTML(
+            attendee.name,
+            expediteur,
+            { activity: libelle, location: lieu, slots: groupe.slots },
+            miseAJour ? 'modified' : 'new'
+        ),
+        icsContent: buildICS({
+            uid,
+            summary: sujet,
+            description: `Affectation: ${libelle}\nLocalisation: ${lieu || 'Non precisee'}\nDemandeur: ${organisateur.name}\n\nCreneaux:\n${creneaux}`,
+            location: lieu,
+            ...horaires(groupe),
+            organizer: organisateur.email,
+            organizerName: organisateur.name,
+            attendee: attendee.email,
+            attendeeName: attendee.name,
+            sequence,
+            method: 'REQUEST'
+        }),
+        icsMethod: 'REQUEST',
+        icsFilename: 'invitation.ics'
+    };
+}
 
-        const newAssigns = expertAssignments.filter((a: any) => a.actionType === 'new' || !a.actionType);
-        const modifiedAssigns = expertAssignments.filter((a: any) => a.actionType === 'modified');
-        const deletedAssigns = expertAssignments.filter((a: any) => a.actionType === 'deleted');
+/** Annulation d'un rendez-vous déjà envoyé : même identifiant, version supérieure, METHOD:CANCEL */
+export function emailAnnulationRendezVous(p: {
+    attendee: Participant;
+    organisateur: Participant;
+    expediteur: string;
+    groupe: GroupeRendezVous;
+    uid: string;
+    sequence: number;
+}): AssignmentEmail {
+    const { attendee, organisateur, expediteur, groupe, uid, sequence } = p;
+    const libelle = libelleActivite(groupe);
+    const lieu = lieuUtile(groupe.location);
+    const sujet = resume(libelle, organisateur.name);
+    return {
+        type: 'deleted',
+        to: attendee.email,
+        attendeeName: attendee.name,
+        subject: `Annule: ${sujet}`,
+        html: buildInvitationHTML(
+            attendee.name,
+            expediteur,
+            { activity: libelle, location: lieu, slots: groupe.slots },
+            'cancelled'
+        ),
+        icsContent: buildICS({
+            uid,
+            summary: sujet,
+            description: `Annulation: cette affectation a ete retiree par ${expediteur}.`,
+            location: lieu,
+            ...horaires(groupe),
+            organizer: organisateur.email,
+            organizerName: organisateur.name,
+            attendee: attendee.email,
+            attendeeName: attendee.name,
+            sequence,
+            method: 'CANCEL'
+        }),
+        icsMethod: 'CANCEL',
+        icsFilename: 'annulation.ics'
+    };
+}
 
-        for (const group of groupContiguousAssignments(newAssigns as any[])) {
-            try {
-                const firstSlot = group.slots[0],
-                    lastSlot = group.slots[group.slots.length - 1];
-                const startH = HALF_DAY_HOURS[firstSlot.period],
-                    endH = HALF_DAY_HOURS[lastSlot.period];
-                const cleanLabel =
-                    ACTIVITY_LABELS[group.activityCode] ||
-                    getCleanActivityLabel({ activityCode: group.activityCode, activity: group.activity });
-                const summary = `Domaines des Urgences - Affectation – ${cleanLabel} – ${requesterName}`;
-                const location = group.location && group.location !== '-' ? group.location : '';
-                const slotsDesc = group.slots
-                    .map((s: any) => {
-                        const [y, m, d] = s.date.split('-');
-                        return `${d}/${m}/${y} (${s.period === 'AM' ? 'Matin 8h-12h' : 'Apres-midi 14h-18h'})`;
-                    })
-                    .join('\n');
-                emailsToSend.push({
-                    type: 'new',
-                    to: email,
-                    attendeeName,
-                    subject: summary,
-                    html: buildInvitationHTML(attendeeName, requesterName, group, 'new'),
-                    icsContent: buildICS({
-                        uid: generateICSUid(),
-                        summary,
-                        description: `Affectation: ${cleanLabel}\nLocalisation: ${location || 'Non precisee'}\nDemandeur: ${requesterName}\n\nCreneaux:\n${slotsDesc}`,
-                        location,
-                        dtstart: formatDateICS(firstSlot.date, startH.start, 0),
-                        dtend: formatDateICS(lastSlot.date, endH.end, 0),
-                        organizer: senderEmailAddr,
-                        organizerName: requesterName,
-                        attendee: email,
-                        attendeeName,
-                        method: 'REQUEST'
-                    }),
-                    icsMethod: 'REQUEST',
-                    icsFilename: 'invitation.ics'
-                });
-            } catch (e: any) {
-                console.error('Erreur préparation NEW:', e.message);
-            }
-        }
-
-        for (const a of modifiedAssigns) {
-            try {
-                const hours = HALF_DAY_HOURS[a.period];
-                const oldLabel = getCleanOldActivityLabel(a);
-                const oldLoc = a.oldLocation && a.oldLocation !== '-' ? a.oldLocation : '';
-                const cancelSummary = `Domaines des Urgences - Affectation – ${oldLabel} – ${requesterName}`;
-                emailsToSend.push({
-                    type: 'cancel_modify',
-                    to: email,
-                    attendeeName,
-                    subject: `Annule: ${cancelSummary}`,
-                    html: buildInvitationHTML(
-                        attendeeName,
-                        requesterName,
-                        { activity: oldLabel, location: oldLoc, slots: [a] },
-                        'cancelled'
-                    ),
-                    icsContent: buildICS({
-                        uid: generateICSUid(),
-                        summary: cancelSummary,
-                        description: `Annulation: cette affectation a ete modifiee par ${requesterName}.`,
-                        location: oldLoc,
-                        dtstart: formatDateICS(a.date, hours.start, 0),
-                        dtend: formatDateICS(a.date, hours.end, 0),
-                        organizer: senderEmailAddr,
-                        organizerName: requesterName,
-                        attendee: email,
-                        attendeeName,
-                        sequence: 1,
-                        method: 'CANCEL'
-                    }),
-                    icsMethod: 'CANCEL',
-                    icsFilename: 'annulation.ics'
-                });
-                const newLabel = ACTIVITY_LABELS[a.activityCode] || getCleanActivityLabel(a);
-                const newLoc = a.location && a.location !== '-' ? a.location : '';
-                const newSummary = `Domaines des Urgences - Affectation – ${newLabel} – ${requesterName}`;
-                emailsToSend.push({
-                    type: 'modified',
-                    to: email,
-                    attendeeName,
-                    subject: newSummary,
-                    html: buildInvitationHTML(
-                        attendeeName,
-                        requesterName,
-                        { activity: newLabel, location: newLoc, slots: [a] },
-                        'modified'
-                    ),
-                    icsContent: buildICS({
-                        uid: generateICSUid(),
-                        summary: newSummary,
-                        description: `Nouvelle affectation: ${newLabel}\nLocalisation: ${newLoc || 'Non precisee'}\nDemandeur: ${requesterName}`,
-                        location: newLoc,
-                        dtstart: formatDateICS(a.date, hours.start, 0),
-                        dtend: formatDateICS(a.date, hours.end, 0),
-                        organizer: senderEmailAddr,
-                        organizerName: requesterName,
-                        attendee: email,
-                        attendeeName,
-                        method: 'REQUEST'
-                    }),
-                    icsMethod: 'REQUEST',
-                    icsFilename: 'invitation.ics'
-                });
-            } catch (e: any) {
-                console.error('Erreur préparation MODIFIED:', e.message);
-            }
-        }
-
-        for (const a of deletedAssigns) {
-            try {
-                const hours = HALF_DAY_HOURS[a.period];
-                const delLabel = getCleanOldActivityLabel(a);
-                const loc =
-                    a.oldLocation && a.oldLocation !== '-'
-                        ? a.oldLocation
-                        : a.location && a.location !== '-'
-                          ? a.location
-                          : '';
-                const cancelSummary = `Domaines des Urgences - Affectation – ${delLabel} – ${requesterName}`;
-                emailsToSend.push({
-                    type: 'deleted',
-                    to: email,
-                    attendeeName,
-                    subject: `Annule: ${cancelSummary}`,
-                    html: buildInvitationHTML(
-                        attendeeName,
-                        requesterName,
-                        { activity: delLabel, location: loc, slots: [a] },
-                        'cancelled'
-                    ),
-                    icsContent: buildICS({
-                        uid: generateICSUid(),
-                        summary: cancelSummary,
-                        description: `Cette affectation a ete supprimee par ${requesterName}.`,
-                        location: loc,
-                        dtstart: formatDateICS(a.date, hours.start, 0),
-                        dtend: formatDateICS(a.date, hours.end, 0),
-                        organizer: senderEmailAddr,
-                        organizerName: requesterName,
-                        attendee: email,
-                        attendeeName,
-                        sequence: 1,
-                        method: 'CANCEL'
-                    }),
-                    icsMethod: 'CANCEL',
-                    icsFilename: 'annulation.ics'
-                });
-            } catch (e: any) {
-                console.error('Erreur préparation DELETED:', e.message);
-            }
-        }
-    }
-    return emailsToSend;
+/**
+ * Annulation d'une demi-journée qui n'appartient à aucun rendez-vous mémorisé (invitation envoyée avant la mémorisation
+ * des identifiants) : informative, Outlook ne peut pas la rattacher au rendez-vous d'origine
+ */
+export function emailAnnulationAncienne(p: {
+    attendee: Participant;
+    organisateur: Participant;
+    creneau: any;
+    modifiee: boolean;
+}): AssignmentEmail {
+    const { attendee, organisateur, creneau: a, modifiee } = p;
+    const libelle = getCleanOldActivityLabel(a);
+    const lieu = lieuUtile(a.oldLocation) || lieuUtile(a.location);
+    const sujet = resume(libelle, organisateur.name);
+    const groupe = { activity: libelle, location: lieu, slots: [a] };
+    return {
+        type: modifiee ? 'cancel_modify' : 'deleted',
+        to: attendee.email,
+        attendeeName: attendee.name,
+        subject: `Annule: ${sujet}`,
+        html: buildInvitationHTML(attendee.name, organisateur.name, groupe, 'cancelled'),
+        icsContent: buildICS({
+            uid: generateICSUid(),
+            summary: sujet,
+            description: modifiee
+                ? `Annulation: cette affectation a ete modifiee par ${organisateur.name}.`
+                : `Cette affectation a ete supprimee par ${organisateur.name}.`,
+            location: lieu,
+            dtstart: formatDateICS(a.date, HALF_DAY_HOURS[a.period]!.start, 0),
+            dtend: formatDateICS(a.date, HALF_DAY_HOURS[a.period]!.end, 0),
+            organizer: organisateur.email,
+            organizerName: organisateur.name,
+            attendee: attendee.email,
+            attendeeName: attendee.name,
+            sequence: 1,
+            method: 'CANCEL'
+        }),
+        icsMethod: 'CANCEL',
+        icsFilename: 'annulation.ics'
+    };
 }
 
 /**
