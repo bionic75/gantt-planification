@@ -31,10 +31,12 @@
 ### Task 1: Horaires indépendants du fuseau du serveur
 
 **Files:**
+
 - Modify: `backend/src/lib/ics.ts` (`formatDateICS`, `buildICS`)
 - Test: `backend/tests/ics.test.ts`
 
 **Interfaces:**
+
 - Produces: `formatDateICS(dateStr: string, hours: number, minutes: number): string` : heure de Paris convertie en UTC (`YYYYMMDDTHHmm00Z`) quel que soit `process.env.TZ` ; `buildICS` ajoute `LAST-MODIFIED:<now>` après `DTSTAMP`.
 
 - [ ] **Step 1: Write the failing tests** dans `ics.test.ts` : `formatDateICS('2027-06-01', 8, 0)` vaut `'20270601T060000Z'` (été), `formatDateICS('2027-01-15', 8, 0)` vaut `'20270115T070000Z'` (hiver), `formatDateICS('2027-03-28', 14, 0)` vaut `'20270328T120000Z'` (jour du changement d'heure, après 2 h) ; `buildICS(...)` contient une ligne `LAST-MODIFIED:`.
@@ -46,21 +48,42 @@
 ### Task 2: Planificateur pur des invitations
 
 **Files:**
+
 - Create: `backend/src/modules/notifications/invitations-planification.ts`
 - Test: `backend/tests/invitations-planification.test.ts`
 
 **Interfaces:**
+
 - Consumes: `groupContiguousAssignments` (`backend/src/lib/ics.ts`).
 - Produces:
+
 ```ts
-export interface Creneau { date: string; period: string }
-export interface BlocMemorise { id: number; slots: Creneau[]; activityCode: string; activity: string; location: string }
+export interface Creneau {
+    date: string;
+    period: string;
+}
+export interface BlocMemorise {
+    id: number;
+    slots: Creneau[];
+    activityCode: string;
+    activity: string;
+    location: string;
+}
 export interface Changement extends Creneau {
     actionType?: 'new' | 'modified' | 'deleted';
-    activityCode: string; activity: string; location: string;
-    oldActivityCode?: string | null; oldActivity?: string | null; oldLocation?: string | null;
+    activityCode: string;
+    activity: string;
+    location: string;
+    oldActivityCode?: string | null;
+    oldActivity?: string | null;
+    oldLocation?: string | null;
 }
-export interface Groupe { activity: string; activityCode: string; location: string; slots: Creneau[] }
+export interface Groupe {
+    activity: string;
+    activityCode: string;
+    location: string;
+    slots: Creneau[];
+}
 export type ActionInvitation =
     | { type: 'nouveau'; groupe: Groupe }
     | { type: 'mise_a_jour'; blocId: number; groupe: Groupe }
@@ -69,17 +92,17 @@ export type ActionInvitation =
 export function planifierInvitations(blocs: BlocMemorise[], changements: Changement[]): ActionInvitation[];
 ```
 
-- [ ] **Step 1: Write the failing tests** (une demi-journée = `{date, period}` ; blocs et changements en littéraux) : 
-  1. aucun bloc, trois demi-journées contiguës nouvelles : une action `nouveau` à trois créneaux ;
-  2. bloc de deux demi-journées, une nouvelle demi-journée contiguë de même activité : `mise_a_jour` du même `blocId` à trois créneaux ;
-  3. suppression de la dernière demi-journée d'un bloc de deux : `mise_a_jour` à un créneau ;
-  4. suppression de l'unique demi-journée d'un bloc : `annulation` du bloc ;
-  5. suppression de la demi-journée du milieu d'un bloc de trois : `mise_a_jour` du bloc (part la plus grande) et un `nouveau` pour l'autre part ;
-  6. modification d'activité d'une demi-journée d'un bloc de deux : `mise_a_jour` du bloc réduit à un créneau et `nouveau` pour la demi-journée à la nouvelle activité ;
-  7. suppression d'une demi-journée sans bloc : `annulation_ancienne` ;
-  8. modification d'une demi-journée sans bloc : `annulation_ancienne` et `nouveau` ;
-  9. ajout d'une demi-journée déjà dans un bloc avec la même activité et le même lieu : aucune action ;
-  10. un bloc non touché n'apparaît jamais dans les actions.
+- [ ] **Step 1: Write the failing tests** (une demi-journée = `{date, period}` ; blocs et changements en littéraux) :
+    1. aucun bloc, trois demi-journées contiguës nouvelles : une action `nouveau` à trois créneaux ;
+    2. bloc de deux demi-journées, une nouvelle demi-journée contiguë de même activité : `mise_a_jour` du même `blocId` à trois créneaux ;
+    3. suppression de la dernière demi-journée d'un bloc de deux : `mise_a_jour` à un créneau ;
+    4. suppression de l'unique demi-journée d'un bloc : `annulation` du bloc ;
+    5. suppression de la demi-journée du milieu d'un bloc de trois : `mise_a_jour` du bloc (part la plus grande) et un `nouveau` pour l'autre part ;
+    6. modification d'activité d'une demi-journée d'un bloc de deux : `mise_a_jour` du bloc réduit à un créneau et `nouveau` pour la demi-journée à la nouvelle activité ;
+    7. suppression d'une demi-journée sans bloc : `annulation_ancienne` ;
+    8. modification d'une demi-journée sans bloc : `annulation_ancienne` et `nouveau` ;
+    9. ajout d'une demi-journée déjà dans un bloc avec la même activité et le même lieu : aucune action ;
+    10. un bloc non touché n'apparaît jamais dans les actions.
 - [ ] **Step 2: Run** `cd backend && npx vitest run tests/invitations-planification.test.ts` : Expected: FAIL (module absent).
 - [ ] **Step 3: Implement** `planifierInvitations` : retirer des blocs les demi-journées `deleted` et `modified` (par date et demi-journée) ; ajouter celles `new` et `modified` (nouvelle activité) ; regrouper par `groupContiguousAssignments` les demi-journées restantes des blocs touchés et les ajouts ; apparier chaque groupe à un bloc touché non encore utilisé (même `activityCode` d'abord, puis plus grand recoupement avec les demi-journées d'origine du bloc) : `mise_a_jour` si le contenu diffère, rien sinon ; groupe sans bloc : `nouveau` ; bloc touché non apparié : `annulation` ; demi-journée `deleted`/`modified` sans bloc : `annulation_ancienne`.
 - [ ] **Step 4: Run** le même fichier : Expected: PASS (10 tests).
@@ -88,10 +111,12 @@ export function planifierInvitations(blocs: BlocMemorise[], changements: Changem
 ### Task 3: Table des invitations mémorisées
 
 **Files:**
+
 - Modify: `backend/prisma/schema.base.prisma`
 - Create: migrations des trois fournisseurs (générées)
 
 **Interfaces:**
+
 - Produces: modèle Prisma `AssignmentInvitation` (`prisma.assignmentInvitation`), table `assignment_invitations` : `id Int @id @default(autoincrement())`, `resource_id Int`, `attendee_email String`, `attendee_name String`, `uid String @unique`, `sequence Int @default(0)`, `status String @default("active")` (`active` | `cancelled`), `activity_code String`, `activity String`, `location String`, `slots String` (JSON `[{date, period}]`), `organizer_id Int?`, `organizer_name String`, `organizer_email String`, `created_at`, `updated_at` (même syntaxe d'horodatage que les autres modèles), `@@index([resource_id, status])`, `@@map("assignment_invitations")`.
 
 - [ ] **Step 1: Add the model** au schéma de base, sur le modèle de `AtelierRetroplanning`.
@@ -102,27 +127,44 @@ export function planifierInvitations(blocs: BlocMemorise[], changements: Changem
 ### Task 4: Envoi : rendez-vous stables, mise à jour, annulation
 
 **Files:**
+
 - Modify: `backend/src/modules/notifications/notifications.emails.ts` (remplace `buildAssignmentEmails`), `backend/src/modules/notifications/notifications.controller.ts` (`sendAssignmentEmails`)
 - Create: `backend/src/modules/notifications/invitations-affectations.ts`
 - Test: `backend/tests/notifications.test.ts`
 
 **Interfaces:**
+
 - Consumes: `planifierInvitations`, `BlocMemorise`, `Changement` (tâche 2) ; `prisma.assignmentInvitation` (tâche 3) ; `buildICS`, `buildInvitationHTML`, `enqueueEmail`.
 - Produces:
-```ts
-export interface Organisateur { id: number | null; name: string; email: string }
-export interface BilanInvitations { nouveaux: number; misesAJour: number; annulations: number; enfiles: number }
-export async function envoyerInvitations(experts: any[], organisateur: Organisateur, batchId: string): Promise<BilanInvitations>;
-```
-  La réponse de `POST /api/send-assignment-emails` ajoute `nouveaux`, `misesAJour`, `annulations`.
 
-- [ ] **Step 1: Write the failing tests** dans `notifications.test.ts` (puits SMTP, `createExpert`) : 
-  1. envoi de deux demi-journées contiguës : courriel `METHOD:REQUEST` avec `SEQUENCE:0` ; l'`UID` est lu dans le courriel ;
-  2. second envoi ajoutant la demi-journée suivante : `METHOD:REQUEST`, **même `UID`**, `SEQUENCE:1`, réponse `{ misesAJour: 1 }` ;
-  3. envoi supprimant les trois demi-journées : `METHOD:CANCEL`, **même `UID`**, `SEQUENCE:2`, `STATUS:CANCELLED`, réponse `{ annulations: 1 }` ;
-  4. un nouveau bloc est envoyé avec l'organisateur en copie (en-tête `Cc:` contenant l'adresse de l'organisateur) ;
-  5. un bloc créé par l'administrateur puis modifié par un autre compte garde l'adresse de l'organisateur d'origine dans `ORGANIZER` ;
-  6. le test existant « invitations d'affectation mises en file » reste vert (une suppression sans bloc : annulation ancienne, `enqueued: 2`).
+```ts
+export interface Organisateur {
+    id: number | null;
+    name: string;
+    email: string;
+}
+export interface BilanInvitations {
+    nouveaux: number;
+    misesAJour: number;
+    annulations: number;
+    enfiles: number;
+}
+export async function envoyerInvitations(
+    experts: any[],
+    organisateur: Organisateur,
+    batchId: string
+): Promise<BilanInvitations>;
+```
+
+La réponse de `POST /api/send-assignment-emails` ajoute `nouveaux`, `misesAJour`, `annulations`.
+
+- [ ] **Step 1: Write the failing tests** dans `notifications.test.ts` (puits SMTP, `createExpert`) :
+    1. envoi de deux demi-journées contiguës : courriel `METHOD:REQUEST` avec `SEQUENCE:0` ; l'`UID` est lu dans le courriel ;
+    2. second envoi ajoutant la demi-journée suivante : `METHOD:REQUEST`, **même `UID`**, `SEQUENCE:1`, réponse `{ misesAJour: 1 }` ;
+    3. envoi supprimant les trois demi-journées : `METHOD:CANCEL`, **même `UID`**, `SEQUENCE:2`, `STATUS:CANCELLED`, réponse `{ annulations: 1 }` ;
+    4. un nouveau bloc est envoyé avec l'organisateur en copie (en-tête `Cc:` contenant l'adresse de l'organisateur) ;
+    5. un bloc créé par l'administrateur puis modifié par un autre compte garde l'adresse de l'organisateur d'origine dans `ORGANIZER` ;
+    6. le test existant « invitations d'affectation mises en file » reste vert (une suppression sans bloc : annulation ancienne, `enqueued: 2`).
 - [ ] **Step 2: Run** `cd backend && npx vitest run tests/notifications.test.ts -t "invitation"` : Expected: FAIL (identifiants aléatoires).
 - [ ] **Step 3: Implement** `envoyerInvitations` : pour chaque expert autorisé, charger les blocs actifs (`resource_id`, `attendee_email`), appeler `planifierInvitations`, transformer chaque action en courriel (`nouveau` : `UID` aléatoire, `SEQUENCE:0`, organisateur connecté ; `mise_a_jour` : `UID` du bloc, `SEQUENCE` + 1, organisateur mémorisé ; `annulation` : `UID` du bloc, `SEQUENCE` + 1, `METHOD:CANCEL` ; `annulation_ancienne` : comportement actuel), mettre en file avec l'organisateur du bloc en copie (`ccEmails`) lorsqu'il diffère du destinataire, puis enregistrer ou mettre à jour le bloc (`slots`, `sequence`, `status`) **seulement si la mise en file a réussi**. Les corps HTML réutilisent `buildInvitationHTML` (`new`, `modified`, `cancelled`). `sendAssignmentEmails` appelle cette fonction et renvoie les compteurs ; `buildAssignmentEmails` est supprimée avec ses usages.
 - [ ] **Step 4: Run** `npx vitest run tests/notifications.test.ts tests/ics.test.ts tests/invitations-planification.test.ts` puis la suite serveur complète : Expected: PASS.
@@ -131,9 +173,11 @@ export async function envoyerInvitations(experts: any[], organisateur: Organisat
 ### Task 5: Bilan à l'écran et aide
 
 **Files:**
+
 - Modify: `frontend/src/api/notifications.ts` (`ResultatInvitations`), `frontend/src/ilots/saisie/FenetreInvitations.vue`, `frontend/src/ilots/saisie/invitations.ts` (+ `.test.ts`), `frontend/pages/aide.html`
 
 **Interfaces:**
+
 - Consumes: champs `nouveaux`, `misesAJour`, `annulations` de la réponse (tâche 4).
 - Produces: `detailEnvoi(r: { nouveaux?: number; misesAJour?: number; annulations?: number }): string` dans `invitations.ts` : « 2 nouveau(x), 1 mis à jour, 1 annulé » (parties à zéro omises, chaîne vide si tout est à zéro).
 

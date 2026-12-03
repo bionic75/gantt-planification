@@ -42,6 +42,7 @@ Nouvelle table `assignment_invitations` (migration Prisma, trois fournisseurs) :
 ### Calcul d'un envoi (par expert)
 
 `planifierInvitations(blocsActifs, changements)`, fonction pure testée :
+
 1. Retirer des blocs actifs les demi-journées supprimées ou modifiées (l'ancienne affectation).
 2. Ajouter les demi-journées nouvelles et la nouvelle part des modifiées.
 3. Regrouper les demi-journées des blocs touchés et des ajouts par contiguïté, activité et lieu (`groupContiguousAssignments`). Un groupe qui recoupe un bloc touché reprend le plus recoupé : **mise à jour** de ce bloc si son contenu change. Un groupe sans bloc d'origine : **nouveau** rendez-vous. Un bloc touché qui n'a plus de demi-journée : **annulation**.
