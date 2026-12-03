@@ -2,7 +2,7 @@
      particulières, une ligne par ressource (disponibilité, affectation, localisation, pastilles des astreintes / HNO),
      totaux. Balisage et classes de l'ancien écran (feuilles de style communes, impression, mode sombre). -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Ressource } from '@/api/ressources';
 import AppIcone from '@/composants/AppIcone.vue';
 import { avecConfig, cleDateLocale, datesDuJour, pastille, zonesEnConges } from '@/ilots/consultation/calendrier';
@@ -69,6 +69,30 @@ const ZONES_LEGENDE = [
 ];
 const COULEUR_ZONE: Record<string, string> = { zoneA: '#e91e63', zoneB: '#2196f3', zoneC: '#ff9800' };
 const NOM_ZONE: Record<string, string> = { zoneA: 'Zone A', zoneB: 'Zone B', zoneC: 'Zone C' };
+
+// Lignes du haut figées au défilement vertical : chaque ligne d'en-tête colle sous la précédente, puis la ligne des congés
+// et événements. Leurs hauteurs dépendent de la police et du zoom : mesurées, puis posées en variables CSS du tableau
+const tableau = ref<HTMLTableElement | null>(null);
+let observateur: ResizeObserver | undefined;
+function mesurerEntetes() {
+    const t = tableau.value;
+    if (!t) return;
+    let cumul = 0;
+    t.querySelectorAll<HTMLElement>('thead tr').forEach((tr, i) => {
+        t.style.setProperty(`--gp-haut-${i + 1}`, `${cumul}px`);
+        cumul += tr.getBoundingClientRect().height;
+    });
+    t.style.setProperty('--gp-haut-conges', `${cumul}px`);
+}
+onMounted(() => {
+    mesurerEntetes();
+    const t = tableau.value;
+    if (!t || typeof ResizeObserver === 'undefined') return;
+    observateur = new ResizeObserver(mesurerEntetes);
+    observateur.observe(t);
+    t.querySelectorAll('thead tr').forEach(tr => observateur!.observe(tr));
+});
+onBeforeUnmount(() => observateur?.disconnect());
 
 const jours = computed(() => joursDuMois(p.annee, p.mois));
 const semaines = computed(() => semainesDuMois(p.annee, p.mois));
@@ -227,7 +251,7 @@ const classeTotal = (j: JourGrille) => [
 </script>
 
 <template>
-    <table class="gantt-table">
+    <table ref="tableau" class="gantt-table">
         <thead>
             <tr>
                 <th class="resource-header gp-grille__th-ressource" rowspan="3" @click="emit('trier')">Ressource</th>
@@ -619,6 +643,34 @@ const classeTotal = (j: JourGrille) => [
 .gp-grille__zone-nom {
     color: white;
     cursor: help;
+}
+/* Grille défilante à l'écran : en-têtes et ligne des congés figés, les experts défilent dessous (hors impression) */
+@media screen {
+    #ganttWrapper.gantt-wrapper {
+        max-height: calc(100vh - 170px);
+        min-height: 320px;
+        overflow: auto !important;
+    }
+}
+.gantt-table thead tr:nth-child(1) th {
+    top: var(--gp-haut-1, 0);
+}
+.gantt-table thead tr:nth-child(2) th {
+    top: var(--gp-haut-2, 0);
+}
+.gantt-table thead tr:nth-child(3) th {
+    top: var(--gp-haut-3, 0);
+}
+.gantt-table tbody tr.school-holidays-row td {
+    position: sticky;
+    top: var(--gp-haut-conges, 0);
+    z-index: 22;
+}
+.gantt-table tbody tr.school-holidays-row td.resource-header {
+    z-index: 32;
+}
+.gantt-table tbody tr.school-holidays-row td.resource-label {
+    z-index: 31;
 }
 .gantt-table td.gp-grille__conges-case {
     background-color: #f5f5f5;
