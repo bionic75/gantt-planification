@@ -52,5 +52,5 @@ Fonctionnalité: Exports et impressions de la planification
     Et que je suis connecté en tant que "Administrateur"
     Quand j'affiche le mois M+5 dans la planification
     Et je demande l'envoi par e-mail du calendrier de la ressource de test
-    Alors une alerte affiche "Aucun utilisateur avec email n'est associé à"
+    Alors une alerte affiche "aucun utilisateur avec adresse n'est associé à"
     Et aucun calendrier n'a été envoyé

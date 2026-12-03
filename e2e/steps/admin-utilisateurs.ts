@@ -196,7 +196,7 @@ When(
 
 Then('le nouveau mot de passe {string} est affiché, sans e-mail envoyé', async ({ monde }, motDePasse) => {
     await expect(monde.page.locator('#passwordConfirmValue')).toHaveText(motDePasse);
-    await expect(monde.page.locator('#passwordConfirmEmailMsg')).toContainText('Aucun email envoyé');
+    await expect(monde.page.locator('#passwordConfirmEmailMsg')).toContainText('Aucun courriel demandé');
 });
 
 Then('le compte de test se connecte avec le mot de passe {string}', async ({ monde }, motDePasse) => {
