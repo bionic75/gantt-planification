@@ -84,8 +84,11 @@ describe('saisie', () => {
 
     it('message après création selon l’envoi par e-mail', () => {
         expect(messageCreation(false, false).texte).toBe('✅ Utilisateur créé avec succès !');
-        expect(messageCreation(true, true).texte).toContain('mot de passe envoyé par email');
+        expect(messageCreation(true, true, 'Léa Durand').texte).toBe(
+            '✅ Utilisateur créé. ✅ Courriel envoyé à 1 destinataire : Léa Durand.'
+        );
         expect(messageCreation(true, false)).toMatchObject({ type: 'warning' });
+        expect(messageCreation(true, false).texte).toContain('Aucun courriel envoyé.');
     });
 });
 

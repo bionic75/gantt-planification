@@ -4,6 +4,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { apiAutomatisations, type InfosHo } from '@/api/automatisations';
+import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import BlocAutomatisation from './BlocAutomatisation.vue';
 import { configHo, formulaireHo, HEURES, JOURS_HO, type FormulaireHo, type Option } from './calculs';
 import { useAutomatisationsStore } from './magasin';
@@ -15,6 +17,7 @@ const construction = computed(() => props.numero === 5 || props.numero === 7);
 const ans = computed(() => props.numero >= 7);
 const magasin = useAutomatisationsStore();
 
+const confirmer = useConfirmation();
 const infos = ref<InfosHo | null>(null);
 const f = ref<FormulaireHo>(formulaireHo(props.numero, {}, { subject: '', body: '' }, []));
 
@@ -62,17 +65,34 @@ function choisirJour(jour: string, coche: boolean) {
     enregistrer();
 }
 
-/** Envoi immédiat : configuration enregistrée puis mail envoyé */
+/** Destinataires nommés quand ils sont choisis un à un ; sinon ceux que le serveur détermine */
+const ciblesEnvoi = () => {
+    if (f.value.tousLesExperts || !f.value.destinataires.length) return null;
+    return f.value.destinataires.map(
+        v => destinataires.value.find(o => o.valeur === v)?.libelle ?? `Utilisateur n°${v}`
+    );
+};
+
+/** Envoi immédiat : après confirmation, configuration enregistrée puis courriel envoyé */
 async function envoyer() {
+    if (
+        !(await confirmer(questionEnvoi(ciblesEnvoi(), titre.value.replace(/^🗓️\s*/, '')), 'Envoyer', {
+            danger: false
+        }))
+    )
+        return;
     message.value = { texte: 'Envoi en cours…', etat: 'encours' };
     await enregistrer();
     try {
         const r = await apiAutomatisations.envoyerHo(props.numero);
         message.value = r.sent
-            ? { texte: `✔ Mail envoyé à ${r.recipients} destinataire(s) — ${r.week}`, etat: 'ok' }
-            : { texte: `Aucun envoi : ${r.reason}`, etat: 'attention' };
+            ? {
+                  texte: `${messageEnvoi({ envoyes: Math.max(1, r.recipients ?? 0), total: Math.max(1, r.recipients ?? 0) }).texte} (${r.week})`,
+                  etat: 'ok'
+              }
+            : { texte: erreurEnvoi(r.reason), etat: 'attention' };
     } catch (e) {
-        message.value = { texte: `Erreur : ${(e as Error).message}`, etat: 'erreur' };
+        message.value = { texte: erreurEnvoi((e as Error).message), etat: 'erreur' };
     }
 }
 

@@ -1,4 +1,6 @@
 // Invitations Outlook des affectations en attente : regroupement par expert, résumé, corps de l'envoi
+import { messageEnvoi } from '@/outils/courriels';
+
 import type { InvitationsExpert } from '@/api/notifications';
 import type { AffectationEnAttente, ExpertEnAttente } from '@/evenements';
 
@@ -74,14 +76,8 @@ export function invitationsDe(experts: Record<string, ExpertEnAttente>, choisis:
         });
 }
 
-/** Message de fin d'envoi : titre et détail (noms des experts, à défaut nombre d'e-mails) */
+/** Message de fin d'envoi d'un lot : message commun des courriels (outils/courriels), nombre d'échecs en plus */
 export function messageFinEnvoi(envoyes: number, echecs: number, total: number, noms: string[]) {
-    return {
-        succes: echecs === 0,
-        titre:
-            echecs === 0
-                ? `Invitations envoyées (${envoyes}/${total})`
-                : `Invitations partiellement envoyées (${envoyes}/${total})`,
-        detail: noms.length > 0 ? noms.join(', ') : `${total} email(s)`
-    };
+    const { type, texte } = messageEnvoi({ envoyes, total, destinataires: echecs === 0 ? noms : undefined });
+    return { succes: type === 'success', texte, echecs };
 }

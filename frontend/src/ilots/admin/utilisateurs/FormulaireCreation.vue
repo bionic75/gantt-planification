@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { apiUtilisateurs } from '@/api/utilisateurs';
 import AppIcone from '@/composants/AppIcone.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import { questionEnvoi } from '@/outils/courriels';
 import {
     capitaliser,
     champsCreationVides,
@@ -69,14 +70,15 @@ async function creer() {
         return;
     }
     store.message = null;
+    const destinataire = `${saisie.prenom} ${saisie.nom} (${saisie.email})`;
     const envoi = await confirmer(
-        `Voulez-vous envoyer le mot de passe par email à ${saisie.email} ?\n\nMot de passe : ${saisie.password}`,
-        'Envoyer par e-mail',
+        `${questionEnvoi([destinataire], 'Mot de passe du compte')}\n\nMot de passe : ${saisie.password}`,
+        'Envoyer',
         { labelAnnuler: 'Ne pas envoyer', danger: false }
     );
     try {
         const r = await apiUtilisateurs.creer({ ...saisie, sendEmail: envoi });
-        const m = messageCreation(envoi, !!r.emailSent);
+        const m = messageCreation(envoi, !!r.emailSent, destinataire);
         store.signaler(m.type, m.texte);
         champs.value = champsCreationVides();
         await store.apresModification(true);

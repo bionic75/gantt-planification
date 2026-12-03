@@ -77,15 +77,15 @@ describe('invitations Outlook', () => {
     });
 
     it('message de fin d’envoi', () => {
-        expect(messageFinEnvoi(2, 0, 2, ['Léa Martin'])).toEqual({
+        expect(messageFinEnvoi(2, 0, 2, ['Léa Martin', 'Paul Durand'])).toEqual({
             succes: true,
-            titre: 'Invitations envoyées (2/2)',
-            detail: 'Léa Martin'
+            texte: '✅ Courriel envoyé à 2 destinataires : Léa Martin, Paul Durand.',
+            echecs: 0
         });
         expect(messageFinEnvoi(1, 1, 2, [])).toEqual({
             succes: false,
-            titre: 'Invitations partiellement envoyées (1/2)',
-            detail: '2 email(s)'
+            texte: '⚠️ Courriel envoyé à 1 destinataire sur 2.',
+            echecs: 1
         });
     });
 });

@@ -6,10 +6,13 @@ import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { ErreurApi } from '@/api/client';
 import { apiNotifications } from '@/api/notifications';
 import AppAlert from '@/composants/AppAlert.vue';
+import AppConfirmation from '@/composants/AppConfirmation.vue';
 import AppModal from '@/composants/AppModal.vue';
+import { fournirConfirmation } from '@/composants/confirmation';
 import { surDemande } from '@/cadre/fenetres';
 import { usePlanificationStore } from '@/ilots/planification/magasin';
 import type { EtatInvitations } from '@/evenements';
+import { erreurEnvoi, questionEnvoi } from '@/outils/courriels';
 import { useSessionStore } from '@/stores/session';
 import FenetreMessage from './FenetreMessage.vue';
 import {
@@ -42,7 +45,8 @@ const erreur = ref('');
 const information = ref('');
 
 /** Message de fin d'envoi (suivi du lot d'e-mails) */
-const fin = ref<{ succes: boolean; titre: string; detail: string; echecs: number } | null>(null);
+const fin = ref<{ succes: boolean; texte: string; echecs: number } | null>(null);
+const { demande, repondre, confirmer } = fournirConfirmation();
 let attente: ReturnType<typeof setTimeout> | null = null;
 let releve: ReturnType<typeof setInterval> | null = null;
 let fermetureFin: ReturnType<typeof setTimeout> | null = null;
@@ -91,6 +95,10 @@ async function envoyer() {
         erreur.value = 'Aucun expert sélectionné pour la notification.';
         return;
     }
+    const destinataires = [
+        ...new Set(invitations.map(i => `${i.expertPrenom || ''} ${i.expertNom || ''}`.trim()).filter(Boolean))
+    ];
+    if (!(await confirmer(questionEnvoi(destinataires), 'Envoyer', { danger: false }))) return;
     ouverte.value = false;
     const ids = invitations.map(i => i.resourceId);
     const total = invitations.reduce((n, i) => n + i.assignments.length, 0);
@@ -103,7 +111,7 @@ async function envoyer() {
             sessionId: etat.value.sessionId
         });
         if (!r.success) {
-            information.value = "L'envoi des invitations a échoué. Les affectations restent en attente.";
+            information.value = erreurEnvoi('Les affectations restent en attente.');
             return;
         }
         retirer(ids);
@@ -113,7 +121,7 @@ async function envoyer() {
         const sansReponse = !(e instanceof ErreurApi) || e.statut === 502 || e.statut === 504;
         information.value = sansReponse
             ? "Réponse du serveur non reçue : l'envoi n'est peut-être pas parti. Les affectations restent en attente, vous pouvez réessayer."
-            : `L'envoi des invitations a échoué (${e.message}). Les affectations restent en attente.`;
+            : erreurEnvoi(`${e.message}. Les affectations restent en attente.`);
     }
 }
 
@@ -275,12 +283,7 @@ onBeforeUnmount(() => {
             <div class="gp-invitations-fin__corps">
                 <div>
                     <div class="gp-invitations-fin__titre">
-                        <span class="gp-invitations-fin__icone">{{ fin.succes ? '✅' : '⚠️' }}</span>
-                        <strong>{{ fin.titre }}</strong>
-                    </div>
-                    <div class="gp-invitations-fin__detail">{{ fin.detail }}</div>
-                    <div v-if="fin.echecs > 0" class="gp-invitations-fin__echecs">
-                        ⚠️ {{ fin.echecs }} envoi(s) échoué(s) — voir logs serveur
+                        <strong>{{ fin.texte }}</strong>
                     </div>
                 </div>
                 <button type="button" class="gp-invitations-fin__fermer" aria-label="Fermer" @click="fin = null">
@@ -289,6 +292,15 @@ onBeforeUnmount(() => {
             </div>
         </div>
     </Teleport>
+    <AppConfirmation
+        :opened="!!demande"
+        :message="demande?.message ?? ''"
+        :label-confirmer="demande?.labelConfirmer"
+        :label-annuler="demande?.labelAnnuler"
+        :danger="demande?.danger"
+        @confirm="repondre(true)"
+        @cancel="repondre(false)"
+    />
 </template>
 
 <style>

@@ -14,7 +14,7 @@ import { useSessionStore } from '@/stores/session';
 
 /** Message affiché au-dessus de la liste (inscription, erreur) */
 export interface MessageEvenements {
-    type: 'success' | 'error';
+    type: 'success' | 'warning' | 'error';
     texte: string;
 }
 

@@ -13,6 +13,7 @@ import {
 } from '@/api/ateliers';
 import AppModal from '@/composants/AppModal.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import {
     dateCourte,
     libelleCreneau,
@@ -183,6 +184,11 @@ async function generer() {
 }
 
 async function enregistrer(envoyer: boolean) {
+    if (envoyer) {
+        const cibles = [...destinataires.value.map(p => p.label), ...copies.value.map(p => `${p.label} (copie)`)];
+        if (!(await confirmer(questionEnvoi(cibles, nom.value || 'Sondage de date'), 'Envoyer', { danger: false })))
+            return;
+    }
     occupe.value = true;
     try {
         await apiAteliers.enregistrerSondage(props.retroplanningId, props.ligne.key, corps());
@@ -190,7 +196,7 @@ async function enregistrer(envoyer: boolean) {
             const r = await apiAteliers.envoyerSondage(props.retroplanningId, props.ligne.key);
             emit(
                 'annonce',
-                `Sondage envoyé (${r.sent} destinataire${r.sent > 1 ? 's' : ''}${r.cc ? `, ${r.cc} en copie` : ''}).`
+                `${messageEnvoi({ envoyes: r.sent, total: r.sent }).texte}${r.cc ? ` ${r.cc} en copie.` : ''}`
             );
         } else emit('annonce', 'Données enregistrées.');
         emit('sondages');
@@ -201,7 +207,7 @@ async function enregistrer(envoyer: boolean) {
             await charger();
         }
     } catch (e) {
-        emit('annonce', (e as Error).message, true);
+        emit('annonce', envoyer ? erreurEnvoi((e as Error).message) : (e as Error).message, true);
     } finally {
         occupe.value = false;
     }

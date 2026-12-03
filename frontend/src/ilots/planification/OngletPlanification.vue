@@ -23,6 +23,7 @@ import { accesAccueil } from '@/ilots/navigation/navigation';
 import { ecouter, emettre, type NomFenetre } from '@/evenements';
 import { useSessionStore } from '@/stores/session';
 import { feuilleConstruite } from '@/outils/styles-en-ligne';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { MESSAGES_ENVOI } from './exports';
 import FenetreCalendrierRessource from './FenetreCalendrierRessource.vue';
 import FenetreTelechargement from './FenetreTelechargement.vue';
@@ -365,13 +366,13 @@ async function envoyerCalendrier(r: Ressource) {
             message.value = MESSAGES_ENVOI.sansCompte(nom);
             return;
         }
-        if (!(await confirmer(MESSAGES_ENVOI.question(email, nom), 'Envoyer'))) return;
+        const destinataire = `${nom} (${email})`;
+        if (!(await confirmer(questionEnvoi([destinataire], `Calendrier de ${titre.value}`), 'Envoyer'))) return;
         await apiExports.envoyerCalendrier(r.id, p.annee, p.mois);
-        message.value = MESSAGES_ENVOI.envoye;
+        message.value = messageEnvoi({ envoyes: 1, total: 1, destinataires: [destinataire] }).texte;
     } catch (e) {
         console.error('Erreur envoi calendrier:', e);
-        message.value =
-            e instanceof ErreurApi && e.statut !== 401 ? MESSAGES_ENVOI.erreur(e.message) : MESSAGES_ENVOI.echec;
+        message.value = erreurEnvoi(e instanceof ErreurApi && e.statut !== 401 ? e.message : undefined);
     }
 }
 

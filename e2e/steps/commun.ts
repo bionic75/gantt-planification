@@ -1,6 +1,7 @@
 // Étapes communes : acteurs connectés, navigation (onglets, sections, boutons), réponses de l'API, alertes
 import { expect } from '@playwright/test';
 import { Given, Then, When } from '../support/fixtures.ts';
+import { confirmer } from '../support/interface.ts';
 import type { Monde } from '../support/monde.ts';
 
 /** Libellés des onglets de la Planification (attribut data-tab) */
@@ -81,6 +82,14 @@ When("j'ouvre la section {string}", async ({ monde }, titre) => {
           : false;
     if (!ouverte) await h3.click();
     await page.waitForTimeout(300);
+});
+
+When("je clique sur le bouton {string} et je confirme l'envoi du courriel", async ({ monde }, libelle) => {
+    const bouton = monde.page.locator('.tab-content.active button:visible', { hasText: libelle }).first();
+    await expect(bouton).toBeVisible();
+    // Question commune des envois de courriels : « Un courriel … sera envoyé à N destinataires »
+    const question = await confirmer(monde, () => bouton.click());
+    expect(question).toContain('sera envoyé à');
 });
 
 When('je clique sur le bouton {string}', async ({ monde }, libelle) => {

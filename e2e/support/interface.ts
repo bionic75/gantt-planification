@@ -17,7 +17,7 @@ export async function confirmer(monde: Monde, declencher: () => Promise<void>) {
         .toBe(true);
     if (monde.dialogues.length > avant) return monde.dialogues.at(-1) as string;
     const texte = (await boite.textContent()) ?? '';
-    await boite.getByRole('button', { name: /^(Supprimer|Confirmer|Fusionner)$/ }).click();
+    await boite.getByRole('button', { name: /^(Supprimer|Confirmer|Fusionner|Envoyer)$/ }).click();
     return texte;
 }
 

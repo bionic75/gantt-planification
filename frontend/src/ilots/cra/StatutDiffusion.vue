@@ -4,6 +4,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { apiCra, type JournalDiffusion } from '@/api/cra';
 import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { useSessionStore } from '@/stores/session';
 import { dateHeure, etatEnvoi, renvoiPossible } from './administration';
 import { useCraStore } from './magasin';
@@ -52,12 +53,13 @@ onBeforeUnmount(() => document.removeEventListener('click', clicExterieur));
 
 async function renvoyer(l: JournalDiffusion) {
     emit('fermer');
-    if (!(await confirmer('Renvoyer cet email de diffusion ?', 'Confirmer', { danger: false }))) return;
+    const destinataire = l.recipient_name || l.recipient_email;
+    if (!(await confirmer(questionEnvoi([destinataire], 'Diffusion du CRA'), 'Confirmer', { danger: false }))) return;
     try {
         await apiCra.renvoyerEmail(props.id, l.id);
-        magasin.messageAdmin = { type: 'success', texte: "✅ Email remis en file d'envoi." };
+        magasin.messageAdmin = messageEnvoi({ envoyes: 1, total: 1, destinataires: [destinataire] });
     } catch (e) {
-        magasin.messageAdmin = { type: 'error', texte: `Erreur : ${(e as Error).message || 'inconnue'}` };
+        magasin.messageAdmin = { type: 'error', texte: erreurEnvoi((e as Error).message || 'Erreur inconnue.') };
     }
 }
 </script>

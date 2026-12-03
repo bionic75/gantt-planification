@@ -47,14 +47,10 @@ export function telechargerFichier(nom: string, contenu: Blob): void {
     lien.remove();
 }
 
-/** Questions et messages de l'envoi du calendrier par e-mail */
+/** Messages de l'envoi du calendrier par courriel (question et résultat : outils/courriels) */
 export const MESSAGES_ENVOI = {
     sansCompte: (nom: string) =>
-        `❌ Aucun utilisateur avec email n'est associé à ${nom}.\n\nVeuillez d'abord créer un compte utilisateur (Expert Métier) pour cette ressource dans l'onglet "Utilisateurs".`,
-    question: (email: string, nom: string) => `Envoyer le calendrier par email à ${email} ?\n\nRessource : ${nom}`,
-    envoye: '✅ Calendrier envoyé par email avec succès !',
-    erreur: (detail: string) => `❌ Erreur: ${detail || 'Erreur inconnue'}`,
-    echec: "❌ Erreur lors de l'envoi du calendrier par email"
+        `❌ Aucun courriel envoyé : aucun utilisateur avec adresse n'est associé à ${nom}.\n\nVeuillez d'abord créer un compte utilisateur (Expert Métier) pour cette ressource dans l'onglet "Utilisateurs".`
 };
 
 /**

@@ -13,6 +13,8 @@ import {
 import { apiUtilisateurs, type Utilisateur } from '@/api/utilisateurs';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { emettre } from '@/evenements';
 import { adresseValide, ajouterDestinataire, libelleDestinataire, suggestions } from './administration';
 import { libelleMois, majuscule } from './calculs';
@@ -30,6 +32,7 @@ const CATEGORIES: Array<{ cle: CategorieDestinataire; id: string; titre: string;
 
 const pret = ref(false);
 const titre = ref('📤 Diffuser le CRA');
+const confirmer = useConfirmation();
 const destinataires = ref<DestinatairesDiffusion>({ expert: [], rh_es: [], drh_ans: [] });
 const saisies = ref<Record<CategorieDestinataire, string>>({ expert: '', rh_es: '', drh_ans: '' });
 const refusees = ref<Record<CategorieDestinataire, boolean>>({ expert: false, rh_es: false, drh_ans: false });
@@ -121,15 +124,19 @@ async function envoyer() {
         erreur.value = 'Veuillez ajouter au moins un destinataire RH ES ou DRH ANS.';
         return;
     }
+    const tous = [...new Set([...d.expert, ...d.rh_es, ...d.drh_ans])];
+    if (!(await confirmer(questionEnvoi(tous, titre.value.replace(/^📤\s*/, '')), 'Envoyer', { danger: false })))
+        return;
     envoi.value = true;
     try {
         const r = await apiCra.diffuser(props.id, d, pdf.value.fichier);
-        magasin.messageAdmin = { type: 'success', texte: `✅ CRA diffusé — ${r.sent} email(s) envoyé(s).` };
+        const bilan = messageEnvoi({ envoyes: r.sent, total: tous.length || r.sent });
+        magasin.messageAdmin = { type: bilan.type, texte: `CRA diffusé. ${bilan.texte}` };
         emit('fermer');
         await magasin.rafraichir();
         emettre('cra-modifies');
     } catch (e) {
-        erreur.value = e instanceof ErreurApi ? `Erreur : ${e.message}` : `Erreur réseau : ${(e as Error).message}`;
+        erreur.value = erreurEnvoi(e instanceof ErreurApi ? e.message : `Erreur réseau : ${(e as Error).message}`);
         envoi.value = false;
     }
 }
