@@ -108,7 +108,7 @@ When('je crée le compte sans envoyer le mot de passe par e-mail', async ({ mond
 });
 
 Then("la question d'envoi par e-mail mentionnait l'adresse et le mot de passe du compte", async ({ monde }) => {
-    expect(monde.d.confirmation).toContain('Voulez-vous envoyer le mot de passe par email');
+    expect(monde.d.confirmation).toContain('sera envoyé à 1 destinataire');
     expect(monde.d.confirmation).toContain(monde.d.nouveau!.email);
     expect(monde.d.confirmation).toContain(monde.d.nouveau!.password);
 });
@@ -196,7 +196,7 @@ When(
 
 Then('le nouveau mot de passe {string} est affiché, sans e-mail envoyé', async ({ monde }, motDePasse) => {
     await expect(monde.page.locator('#passwordConfirmValue')).toHaveText(motDePasse);
-    await expect(monde.page.locator('#passwordConfirmEmailMsg')).toContainText('Aucun email envoyé');
+    await expect(monde.page.locator('#passwordConfirmEmailMsg')).toContainText('Aucun courriel demandé');
 });
 
 Then('le compte de test se connecte avec le mot de passe {string}', async ({ monde }, motDePasse) => {

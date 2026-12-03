@@ -7,6 +7,7 @@ import { apiCra, type DetailCra, type JournalDiffusion } from '@/api/cra';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppModal from '@/composants/AppModal.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { useSessionStore } from '@/stores/session';
 import { dateHeure, etatEnvoi, renvoiPossible, typeDestinataire } from './administration';
 import AttentePdf from './AttentePdf.vue';
@@ -20,7 +21,7 @@ const confirmer = useConfirmation();
 
 const cra = ref<DetailCra | null>(null);
 const journal = ref<JournalDiffusion[]>([]);
-const message = ref<{ type: 'error' | 'success'; texte: string } | null>(null);
+const message = ref<{ type: 'error' | 'success' | 'warning'; texte: string } | null>(null);
 const attentePdf = ref(false);
 const renvoi = ref(false);
 
@@ -56,8 +57,9 @@ async function pdf() {
 
 async function renvoyerTous() {
     message.value = null;
+    const precedents = [...new Set(journal.value.map(l => l.recipient_name || l.recipient_email))];
     const ok = await confirmer(
-        "Renvoyer l'email avec le CRA en pièce jointe à tous les destinataires précédents ?",
+        `${questionEnvoi(precedents, 'CRA en pièce jointe')} Ce sont les destinataires précédents.`,
         'Confirmer',
         { danger: false }
     );
@@ -65,9 +67,9 @@ async function renvoyerTous() {
     renvoi.value = true;
     try {
         const r = await apiCra.renvoyerDiffusion(props.id);
-        message.value = { type: 'success', texte: `✅ Email renvoyé à ${r.sent} destinataire(s).` };
+        message.value = messageEnvoi({ envoyes: r.sent, total: precedents.length || r.sent });
     } catch (e) {
-        message.value = { type: 'error', texte: `Erreur : ${(e as Error).message || 'inconnue'}` };
+        message.value = { type: 'error', texte: erreurEnvoi((e as Error).message || 'Erreur inconnue.') };
     } finally {
         renvoi.value = false;
     }
@@ -75,12 +77,13 @@ async function renvoyerTous() {
 
 async function renvoyerEmail(l: JournalDiffusion) {
     message.value = null;
-    if (!(await confirmer('Renvoyer cet email de diffusion ?', 'Confirmer', { danger: false }))) return;
+    const destinataire = l.recipient_name || l.recipient_email;
+    if (!(await confirmer(questionEnvoi([destinataire], 'Diffusion du CRA'), 'Confirmer', { danger: false }))) return;
     try {
         await apiCra.renvoyerEmail(props.id, l.id);
-        message.value = { type: 'success', texte: "✅ Email remis en file d'envoi." };
+        message.value = messageEnvoi({ envoyes: 1, total: 1, destinataires: [destinataire] });
     } catch (e) {
-        message.value = { type: 'error', texte: `Erreur : ${(e as Error).message || 'inconnue'}` };
+        message.value = { type: 'error', texte: erreurEnvoi((e as Error).message || 'Erreur inconnue.') };
     }
 }
 </script>

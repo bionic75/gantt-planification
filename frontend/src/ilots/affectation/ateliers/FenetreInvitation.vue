@@ -5,6 +5,8 @@
 import { computed, ref, watch } from 'vue';
 import { apiAteliers, type Envoi, type JalonSimule, type UtilisateurAteliers } from '@/api/ateliers';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { dateCourte, dateLongue, nomPersonne, objetCourriel, uneHeureApres, type Pastille } from './ateliers';
 import IconeAtelier from './IconeAtelier.vue';
 import SaisieDestinataires from './SaisieDestinataires.vue';
@@ -68,7 +70,8 @@ const replanification = computed(() => !!props.envoye && etape.value === 'saisie
 const jourAffiche = computed(() => (props.envoye ? props.envoye.jour : props.ligne.planifiee));
 const heureAffichee = computed(() => (props.envoye ? props.envoye.heure : props.heure));
 
-const pluriel = (n: number) => `${n} destinataire${n > 1 ? 's' : ''}`;
+const confirmer = useConfirmation();
+const bilan = (n: number) => messageEnvoi({ envoyes: n, total: n }).texte;
 
 /** Appel au serveur, fenêtre bloquée pendant l'envoi des courriels */
 async function transmettre(action: () => Promise<[bilan: string, alerte?: string]>) {
@@ -82,7 +85,7 @@ async function transmettre(action: () => Promise<[bilan: string, alerte?: string
     }
 }
 
-function envoyer() {
+async function envoyer() {
     if (!choisies.value.length) {
         emit('erreur', 'Choisissez au moins un destinataire.');
         return;
@@ -91,6 +94,11 @@ function envoyer() {
         emit('erreur', 'Renseignez la date du rendez-vous.');
         return;
     }
+    const question = questionEnvoi(
+        choisies.value.map(p => p.label),
+        objet.value
+    );
+    if (!(await confirmer(question, 'Envoyer', { danger: false }))) return;
     const corps = {
         userIds: choisies.value.filter(p => p.uid).map(p => p.uid!),
         emails: choisies.value.filter(p => !p.uid).map(p => p.email),
@@ -105,7 +113,7 @@ function envoyer() {
                 ...corps,
                 heure_fin: props.heure ? fin.value : null
             });
-            return [`Invitation envoyée (${pluriel(r.sent)})`];
+            return [`Invitation envoyée. ${bilan(r.sent)}`];
         }
         const r = await apiAteliers.replanifier(props.retroplanningId, props.ligne.key, {
             ...corps,
@@ -114,7 +122,7 @@ function envoyer() {
             heure_fin: debut.value ? fin.value : null
         });
         return [
-            `Atelier replanifié (${pluriel(r.sent)})`,
+            `Atelier replanifié. ${bilan(r.sent)}`,
             r.nonPrevenus.length
                 ? `Annulation non envoyée, à prévenir vous-même : ${r.nonPrevenus.join(', ')}`
                 : undefined
@@ -122,10 +130,12 @@ function envoyer() {
     });
 }
 
-function annulerRendezVous() {
+async function annulerRendezVous() {
+    const prevenus = (props.envoye?.userIds.length ?? 0) + (props.envoye?.emails.length ?? 0);
+    if (!(await confirmer(questionEnvoi(prevenus, 'Annulation du rendez-vous'), 'Envoyer', { danger: false }))) return;
     void transmettre(async () => {
         const r = await apiAteliers.annulerInvitation(props.retroplanningId, props.ligne.key, motAnnulation.value);
-        return [`Rendez-vous annulé (${pluriel(r.sent)} prévenu${r.sent > 1 ? 's' : ''})`];
+        return [`Rendez-vous annulé. ${bilan(r.sent)}`];
     });
 }
 </script>

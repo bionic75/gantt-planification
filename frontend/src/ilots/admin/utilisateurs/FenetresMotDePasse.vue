@@ -5,6 +5,8 @@ import { ref, watch } from 'vue';
 import { apiUtilisateurs, type Utilisateur } from '@/api/utilisateurs';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { genererMotDePasse } from './calculs';
 import { useUtilisateursStore } from './magasin';
 
@@ -16,7 +18,10 @@ const motDePasse = ref('');
 const envoyer = ref(true);
 const erreur = ref('');
 /** Mot de passe donné, affiché une seule fois */
-const donne = ref<{ motDePasse: string; emailEnvoye: boolean } | null>(null);
+const confirmer = useConfirmation();
+const donne = ref<{ motDePasse: string; emailEnvoye: boolean; envoiDemande: boolean; destinataire: string } | null>(
+    null
+);
 const copie = ref(false);
 
 watch(
@@ -42,9 +47,20 @@ async function reinitialiser() {
         erreur.value = 'Le mot de passe doit contenir au moins 6 caractères';
         return;
     }
+    const destinataire = `${u.prenom} ${u.nom}`.trim() || u.username;
+    if (
+        envoyer.value &&
+        !(await confirmer(questionEnvoi([destinataire], 'Nouveau mot de passe'), 'Envoyer', { danger: false }))
+    )
+        return;
     try {
         const r = await apiUtilisateurs.nouveauMotDePasse(u.id, motDePasse.value, envoyer.value);
-        donne.value = { motDePasse: motDePasse.value, emailEnvoye: envoyer.value && !!r.emailSent };
+        donne.value = {
+            motDePasse: motDePasse.value,
+            emailEnvoye: envoyer.value && !!r.emailSent,
+            envoiDemande: envoyer.value,
+            destinataire
+        };
         copie.value = false;
         fermer();
         await store.apresModification(true);
@@ -95,9 +111,11 @@ async function copier() {
         <div class="mdp-donne__corps">
             <p id="passwordConfirmEmailMsg" class="mdp-donne__email">
                 {{
-                    donne?.emailEnvoye
-                        ? "📧 Un email a également été envoyé à l'utilisateur."
-                        : '⚠️ Aucun email envoyé — communiquez ce mot de passe manuellement.'
+                    !donne?.envoiDemande
+                        ? 'Aucun courriel demandé : communiquez ce mot de passe manuellement.'
+                        : donne.emailEnvoye
+                          ? messageEnvoi({ envoyes: 1, total: 1, destinataires: [donne.destinataire] }).texte
+                          : `${erreurEnvoi()} Communiquez ce mot de passe manuellement.`
                 }}
             </p>
             <p class="mdp-donne__libelle">Nouveau mot de passe :</p>

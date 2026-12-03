@@ -37,8 +37,8 @@ Fonctionnalité: Administration › Sécurité et messagerie (écran)
   @smtp
   Scénario: SMTP : envoi d'un e-mail de test depuis l'écran
     Quand j'ouvre la section "Configuration Email (SMTP)"
-    Et je clique sur le bouton "Tester l'envoi"
-    Alors une alerte affiche "Email de test envoyé avec succès"
+    Et je clique sur le bouton "Tester l'envoi" et je confirme l'envoi du courriel
+    Alors une alerte affiche "Courriel envoyé à 1 destinataire"
 
   # ---------- Double authentification ----------
 

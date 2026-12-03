@@ -224,7 +224,9 @@ When('je génère le PDF de la diffusion', async ({ monde, $test }) => {
 
 When("j'envoie la diffusion", async ({ monde }) => {
     await expect(monde.page.locator('#diffuserBtnEnvoyer')).toBeEnabled();
-    await monde.page.locator('#diffuserBtnEnvoyer').click();
+    // Question commune des envois de courriels : « Un courriel … sera envoyé à N destinataires »
+    const question = await confirmer(monde, () => monde.page.locator('#diffuserBtnEnvoyer').click());
+    expect(question).toContain('sera envoyé à');
 });
 
 // ---------- Tableaux : CRA signés, archivés ----------

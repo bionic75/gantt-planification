@@ -9,6 +9,7 @@ import { apiCra, type DetailCra, type NiveauVisa } from '@/api/cra';
 import { apiParametres } from '@/api/parametrages';
 import AppAlert from '@/composants/AppAlert.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { prendreCraDemande } from '@/ilots/navigation/navigation';
 import { ecouter, emettre } from '@/evenements';
 import { useSessionStore } from '@/stores/session';
@@ -163,8 +164,9 @@ async function soumettre(id: number) {
 }
 
 async function renvoyer(id: number) {
+    const expert = cra.value?.expert_nom || "l'expert";
     const ok = await confirmer(
-        "Renvoyer ce CRA à l'expert pour vérification ?\n\nIl recevra un email et devra le soumettre lui-même : l'administrateur ne soumet pas à sa place.",
+        `Renvoyer ce CRA à l'expert pour vérification ?\n\n${questionEnvoi([expert], 'CRA à vérifier')} Il devra le soumettre lui-même : l'administrateur ne soumet pas à sa place.`,
         'Confirmer',
         { danger: false }
     );
@@ -172,10 +174,12 @@ async function renvoyer(id: number) {
     try {
         const r = await apiCra.renvoyer(id);
         magasin.message = {
-            type: 'success',
-            texte: r.mailed
-                ? "CRA renvoyé à l'expert : un email lui a été envoyé."
-                : "CRA renvoyé à l'expert (aucun email envoyé : adresse absente)."
+            type: r.mailed ? 'success' : 'warning',
+            texte: `CRA renvoyé à l'expert. ${
+                r.mailed
+                    ? messageEnvoi({ envoyes: 1, total: 1, destinataires: [expert] }).texte
+                    : erreurEnvoi('Adresse absente.')
+            }`
         };
         await apresTraitement(id, true);
     } catch (e) {
@@ -243,14 +247,18 @@ async function refuser() {
         erreur('Le motif de refus est obligatoire.');
         return;
     }
+    const expert = c.expert_nom || "l'expert";
     const ok = await confirmer(
-        "Confirmer le refus de ce CRA ? Un email sera envoyé à l'expert avec votre commentaire.",
+        `Confirmer le refus de ce CRA ?\n\n${questionEnvoi([expert], 'Refus du CRA')} Il contient votre commentaire.`,
         'Confirmer'
     );
     if (!ok) return;
     try {
         await apiCra.refuser(c.id, refus.value, texte);
-        magasin.message = { type: 'success', texte: "✅ CRA refusé — l'expert a été notifié par email." };
+        magasin.message = {
+            type: 'success',
+            texte: `CRA refusé. ${messageEnvoi({ envoyes: 1, total: 1, destinataires: [expert] }).texte}`
+        };
         refus.value = null;
         await apresTraitement(c.id, false);
     } catch (e) {

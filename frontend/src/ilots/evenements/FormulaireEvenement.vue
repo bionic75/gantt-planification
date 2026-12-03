@@ -5,12 +5,15 @@ import type { CorpsEvenement, Evenement } from '@/api/evenements';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppIcone from '@/composants/AppIcone.vue';
 import AppSaisieParticipants, { type Participant } from '@/composants/AppSaisieParticipants.vue';
+import { useConfirmation } from '@/composants/confirmation';
 import { demandeNouvelEvenement } from '@/ilots/demandes';
+import { messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { COULEURS_PARTICIPANTS, cocheGrist, couleurs, dateFr, libelleModele, typesAlphabetiques } from './calculs';
 import { useEvenementsStore } from './magasin';
 import NouvelleLocalisation from './NouvelleLocalisation.vue';
 
 const ev = useEvenementsStore();
+const confirmer = useConfirmation();
 
 const COULEURS_DEFAUT = { fond: '#ffeb3b', texte: '#000000', bordure: '#fbc02d' };
 
@@ -203,9 +206,28 @@ async function valider() {
             notify_user_ids: sollicites.value.map(Number)
         };
     }
+    // Demande de mobilisation : courriel avec invitation aux personnes choisies, après confirmation
+    const sollicitesNoms = c.needs_resources
+        ? sollicitables.value
+              .filter(u => c.notify_user_ids?.includes(u.id))
+              .map(u => `${u.prenom || ''} ${u.nom || ''}`.trim() || u.username || '?')
+        : [];
+    if (
+        sollicitesNoms.length &&
+        !(await confirmer(questionEnvoi(sollicitesNoms, `${libelleNet} - sollicitation`), 'Envoyer', {
+            danger: false
+        }))
+    )
+        return;
     try {
         await ev.enregistrer(c);
         reinitialiser();
+        if (sollicitesNoms.length)
+            ev.message = messageEnvoi({
+                envoyes: sollicitesNoms.length,
+                total: sollicitesNoms.length,
+                destinataires: sollicitesNoms
+            });
     } catch (e) {
         erreur.value = `Erreur: ${(e as Error).message}`;
     }

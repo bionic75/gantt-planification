@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import { apiCra, type Cra } from '@/api/cra';
 
 export interface MessageCra {
-    type: 'error' | 'success' | 'info';
+    type: 'error' | 'success' | 'info' | 'warning';
     texte: string;
 }
 

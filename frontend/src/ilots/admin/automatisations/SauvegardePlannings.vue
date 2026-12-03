@@ -5,7 +5,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { apiAutomatisations, type ParametresSauvegarde, type RecapitulatifSauvegarde } from '@/api/automatisations';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
 import AppSaisieParticipants, { type Participant } from '@/composants/AppSaisieParticipants.vue';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import BlocAutomatisation from './BlocAutomatisation.vue';
 import {
     configSauvegarde,
@@ -106,9 +108,19 @@ async function tester() {
     }
 }
 
+const confirmer = useConfirmation();
+
 async function envoyer() {
     const a = apercu.value;
     if (!a) return;
+    if (
+        !(await confirmer(
+            questionEnvoi(a.donnees.recipientsList, `Sauvegarde du planning (${a.donnees.filename})`),
+            'Envoyer',
+            { danger: false }
+        ))
+    )
+        return;
     a.envoi = 'encours';
     try {
         a.envoi = await apiAutomatisations.envoyerSauvegarde(a.parametres);
@@ -358,14 +370,17 @@ const RECAPITULATIF = (a: Apercu) => [
             </p>
             <div v-else-if="apercu.envoi && apercu.envoi !== 'erreur'" class="sauv-apercu__bilan">
                 <span class="sauv-apercu__coche" aria-hidden="true">✅</span>
-                <p class="sauv-apercu__succes">Email envoyé avec succès à {{ apercu.envoi.sent }} personne(s)</p>
-                <p v-if="apercu.envoi.emailsSent !== apercu.envoi.sent" class="sauv-apercu__uniques">
-                    ({{ apercu.envoi.emailsSent }} adresse(s) email unique(s))
+                <p class="sauv-apercu__succes">
+                    {{
+                        messageEnvoi({
+                            envoyes: apercu.envoi.sent,
+                            total: apercu.envoi.sent + apercu.envoi.failed
+                        }).texte
+                    }}
                 </p>
-                <p v-if="apercu.envoi.failed > 0" class="sauv-apercu__echecs">{{ apercu.envoi.failed }} échec(s)</p>
             </div>
             <p v-else-if="apercu.envoi === 'erreur'" class="sauv-apercu__centre sauv-apercu__erreur">
-                ❌ Erreur lors de l'envoi
+                {{ erreurEnvoi() }}
             </p>
             <template v-else>
                 <div class="sauv-apercu__recap">

@@ -6,6 +6,8 @@ import { apiAutomatisations, type ExpertCra } from '@/api/automatisations';
 import { ErreurApi } from '@/api/client';
 import { apiParametres } from '@/api/parametrages';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import BlocAutomatisation from './BlocAutomatisation.vue';
 import {
     configCra,
@@ -67,19 +69,24 @@ const resultat = ref<{ etat: 'encours' | 'ok' | 'erreur' | 'reseau'; texte: stri
 const journal = ref<string[]>([]);
 const journalOuvert = ref(false);
 
+const confirmer = useConfirmation();
+
 async function tester() {
+    const expert = (experts.value ?? []).find(e => String(e.user_id) === String(expertTest.value));
+    const cible = expertTest.value ? [expert ? `${expert.prenom} ${expert.nom}` : 'expert choisi'] : null;
+    if (!(await confirmer(questionEnvoi(cible, 'Rappel CRA'), 'Envoyer', { danger: false }))) return;
     resultat.value = { etat: 'encours', texte: '⏳ Test en cours...' };
     try {
         const d = await apiAutomatisations.declencherCra(expertTest.value || null);
         journal.value = d.logs ?? [];
         resultat.value = d.success
-            ? { etat: 'ok', texte: `✅ ${d.sent} email(s) mis en queue — ` }
-            : { etat: 'erreur', texte: '❌ Erreur — ' };
+            ? { etat: 'ok', texte: `${messageEnvoi({ envoyes: d.sent ?? 0, total: d.sent ?? 0 }).texte} ` }
+            : { etat: 'erreur', texte: `${erreurEnvoi()} ` };
     } catch (e) {
         if (e instanceof ErreurApi) {
             journal.value = (e.donnees as { logs?: string[] } | null)?.logs ?? [];
-            resultat.value = { etat: 'erreur', texte: '❌ Erreur — ' };
-        } else resultat.value = { etat: 'reseau', texte: `❌ Erreur réseau : ${(e as Error).message}` };
+            resultat.value = { etat: 'erreur', texte: `${erreurEnvoi()} ` };
+        } else resultat.value = { etat: 'reseau', texte: erreurEnvoi(`Erreur réseau : ${(e as Error).message}`) };
     }
 }
 

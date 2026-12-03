@@ -3,8 +3,11 @@
 import { onMounted, ref } from 'vue';
 import { apiSmtp } from '@/api/securite';
 import AppAlert from '@/composants/AppAlert.vue';
+import AppConfirmation from '@/composants/AppConfirmation.vue';
+import { fournirConfirmation } from '@/composants/confirmation';
 import AppSectionAdmin from '@/composants/AppSectionAdmin.vue';
 import { surReouverture } from '@/ilots/activation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { champsSmtp, donneesSmtp, type ChampsSmtp } from './calculs';
 
 const champs = ref<ChampsSmtp>(champsSmtp({}));
@@ -42,15 +45,21 @@ async function enregistrer() {
     }
 }
 
+const { demande, repondre, confirmer } = fournirConfirmation();
+
 async function tester() {
     message.value = null;
+    if (!(await confirmer(questionEnvoi(1, 'Test de la configuration SMTP'), 'Envoyer', { danger: false }))) return;
     try {
         const r = await apiSmtp.tester();
         message.value = r.success
-            ? { type: 'success', texte: '✅ Email de test envoyé avec succès ! Vérifiez votre boîte mail.' }
-            : { type: 'error', texte: `❌ Erreur: ${r.error}` };
+            ? {
+                  type: 'success',
+                  texte: `${messageEnvoi({ envoyes: 1, total: 1 }).texte} Vérifiez votre boîte de réception.`
+              }
+            : { type: 'error', texte: erreurEnvoi(r.error) };
     } catch {
-        message.value = { type: 'error', texte: "Erreur lors du test d'envoi" };
+        message.value = { type: 'error', texte: erreurEnvoi() };
     }
 }
 </script>
@@ -97,6 +106,15 @@ async function tester() {
             <button type="button" class="smtp__tester" @click="tester">Tester l'envoi</button>
         </div>
     </AppSectionAdmin>
+    <AppConfirmation
+        :opened="!!demande"
+        :message="demande?.message ?? ''"
+        :label-confirmer="demande?.labelConfirmer"
+        :label-annuler="demande?.labelAnnuler"
+        :danger="demande?.danger"
+        @confirm="repondre(true)"
+        @cancel="repondre(false)"
+    />
 </template>
 
 <style scoped>

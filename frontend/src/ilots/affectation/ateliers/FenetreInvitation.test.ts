@@ -4,6 +4,8 @@ import { apiAteliers, type Envoi, type JalonSimule } from '@/api/ateliers';
 import { formulaireVide, reprendreInvitations } from './ateliers';
 import FenetreInvitation from './FenetreInvitation.vue';
 
+const confirmer = vi.hoisted(() => vi.fn());
+vi.mock('@/composants/confirmation', () => ({ useConfirmation: () => confirmer }));
 vi.mock('@/api/ateliers', () => ({
     apiAteliers: {
         inviter: vi.fn().mockResolvedValue({ sent: 1 }),
@@ -63,7 +65,10 @@ const valeur = (w: Fenetre, id: string) => (w.get(id).element as HTMLInputElemen
 const champs = (w: Fenetre) => w.get('fieldset').element as HTMLFieldSetElement;
 
 describe('fenêtre d’une invitation envoyée', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        confirmer.mockResolvedValue(true);
+    });
 
     it('lecture seule : données envoyées, sans bouton d’envoi', () => {
         const w = monter();
@@ -134,6 +139,27 @@ describe('fenêtre d’une invitation envoyée', () => {
         await bouton(w, 'Envoyer la mise à jour').trigger('click');
         await flushPromises();
         expect(w.emitted('envoye')![0]![1]).toContain('retire@example.test');
+    });
+
+    it('envoi : la confirmation nomme les destinataires ; refusée, rien ne part', async () => {
+        confirmer.mockResolvedValueOnce(false);
+        const w = monter({ envoye: undefined });
+        await bouton(w, 'Envoyer l’invitation').trigger('click');
+        await flushPromises();
+        expect(confirmer).toHaveBeenCalledWith(
+            expect.stringContaining('sera envoyé à 1 destinataire : a@example.test.'),
+            'Envoyer',
+            { danger: false }
+        );
+        expect(apiAteliers.inviter).not.toHaveBeenCalled();
+        expect(w.emitted('envoye')).toBeUndefined();
+    });
+
+    it('envoi : message de résultat commun', async () => {
+        const w = monter({ envoye: undefined });
+        await bouton(w, 'Envoyer l’invitation').trigger('click');
+        await flushPromises();
+        expect(w.emitted('envoye')![0]![0]).toBe('Invitation envoyée. ✅ Courriel envoyé à 1 destinataire.');
     });
 
     it('invitation ancienne : données à vérifier', () => {

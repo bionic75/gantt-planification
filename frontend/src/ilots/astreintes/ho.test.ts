@@ -163,6 +163,6 @@ describe('enregistrement', () => {
                 mail: { sent: true, recipients: 3 },
                 ans: { applied: [1], mail: { sent: true, recipients: 2 } }
             })
-        ).toBe('Planning HO enregistré (3 modifications). E-mails de mise à jour envoyés (5 destinataires).');
+        ).toBe('Planning HO enregistré (3 modifications). ✅ Courriel envoyé à 5 destinataires.');
     });
 });

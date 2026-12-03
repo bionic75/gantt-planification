@@ -1,5 +1,5 @@
 <!-- Confirmation de l'enregistrement du planning HO : modifications (inscriptions, ajouts et retraits HO ANS) et
-     avertissement sur l'e-mail de mise à jour quand la semaine en cours est modifiée -->
+     avertissement sur le courriel de mise à jour quand la semaine en cours est modifiée -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { ModificationAns, ModificationHo, MoisHo } from '@/api/astreintes';
@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ fermer: []; confirmer: [] }>();
 
 const total = computed(() => lignes.value.length);
-/** E-mails de mise à jour : planning HO (automatisation n°6), astreinte HO ANS (n°8) */
+/** Courriels de mise à jour : planning HO (automatisation n°6), astreinte HO ANS (n°8) */
 const avertissements = computed(() => [
     {
         e: avertissementEmail(
@@ -76,7 +76,7 @@ const lignes = computed(() => [
         <div class="ho-enregistrement__corps">
             <template v-for="a in avertissements" :key="a.automatisation">
                 <div v-if="a.e && a.e.envoi" class="ho-enregistrement__bandeau ho-enregistrement__bandeau--envoi">
-                    📧 <strong>{{ a.sujet }}</strong> : un e-mail de mise à jour (« MAJ ») sera envoyé
+                    📧 <strong>{{ a.sujet }}</strong> : un courriel de mise à jour (« MAJ ») sera envoyé
                     <template v-if="a.e.destinataires"
                         >à
                         <strong
@@ -88,7 +88,7 @@ const lignes = computed(() => [
                     >.
                 </div>
                 <div v-else-if="a.e" class="ho-enregistrement__bandeau">
-                    {{ a.sujet }}. Aucun e-mail de mise à jour ne sera envoyé : {{ a.desactivee }}
+                    {{ a.sujet }}. Aucun courriel de mise à jour ne sera envoyé : {{ a.desactivee }}
                 </div>
             </template>
             <p class="ho-enregistrement__total">

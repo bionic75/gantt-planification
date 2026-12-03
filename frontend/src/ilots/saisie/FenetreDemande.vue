@@ -3,13 +3,15 @@
      fenêtre de confirmation listant les adresses. -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ErreurApi } from '@/api/client';
 import { apiNotifications } from '@/api/notifications';
 import { apiRessources } from '@/api/ressources';
 import AppAlert from '@/composants/AppAlert.vue';
+import AppConfirmation from '@/composants/AppConfirmation.vue';
+import { fournirConfirmation } from '@/composants/confirmation';
 import AppModal from '@/composants/AppModal.vue';
 import { cleDateLocale } from '@/ilots/consultation/calendrier';
 import { surDemande } from '@/cadre/fenetres';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { useSessionStore } from '@/stores/session';
 import {
     destinatairesPossibles,
@@ -47,6 +49,7 @@ const liste = ref<HTMLElement | null>(null);
 const messageBloquant = ref('');
 /** Adresses des experts sollicités (fenêtre « Demande envoyée ») */
 const envoyes = ref<string[] | null>(null);
+const { demande, repondre, confirmer } = fournirConfirmation();
 
 surDemande(() => void ouvrir());
 
@@ -137,6 +140,8 @@ async function envoyer() {
         erreur.value = 'Veuillez sélectionner au moins un expert.';
         return;
     }
+    const nomsChoisis = choisis.value.map(e => `${e.prenom} ${e.nom}`);
+    if (!(await confirmer(questionEnvoi(nomsChoisis, sujet.value), 'Envoyer', { danger: false }))) return;
     try {
         const r = await apiNotifications.demanderAffectation({
             fromName: expediteur.value,
@@ -150,16 +155,13 @@ async function envoyer() {
             message: message.value
         });
         if (!r.success) {
-            erreur.value = `Erreur lors de l'envoi de la demande:\n\n${r.error || 'Erreur inconnue'}`;
+            erreur.value = erreurEnvoi(r.error || 'Erreur inconnue.');
             return;
         }
         ouverte.value = false;
         envoyes.value = r.emails;
     } catch (e) {
-        erreur.value =
-            e instanceof ErreurApi
-                ? `Erreur lors de l'envoi de la demande:\n\n${e.message}`
-                : `Erreur lors de l'envoi de la demande: ${e instanceof Error ? e.message : String(e)}`;
+        erreur.value = erreurEnvoi(e instanceof Error ? e.message : String(e));
     }
 }
 </script>
@@ -285,11 +287,13 @@ async function envoyer() {
     <AppModal
         id="confirmationModal"
         :opened="envoyes !== null"
-        title="✓ Demande envoyée avec succès"
+        title="Demande envoyée"
         class="gp-demande-envoyee"
         @close="envoyes = null"
     >
-        <p class="gp-demande-envoyee__texte">Votre demande a été envoyée aux experts suivants :</p>
+        <p class="gp-demande-envoyee__texte">
+            {{ messageEnvoi({ envoyes: (envoyes ?? []).length, total: (envoyes ?? []).length }).texte }}
+        </p>
         <ul id="confirmationEmailList" class="gp-demande-envoyee__liste">
             <li v-for="email in envoyes ?? []" :key="email">{{ email }}</li>
         </ul>
@@ -297,6 +301,15 @@ async function envoyer() {
     </AppModal>
 
     <FenetreMessage :message="messageBloquant" @fermer="messageBloquant = ''" />
+    <AppConfirmation
+        :opened="!!demande"
+        :message="demande?.message ?? ''"
+        :label-confirmer="demande?.labelConfirmer"
+        :label-annuler="demande?.labelAnnuler"
+        :danger="demande?.danger"
+        @confirm="repondre(true)"
+        @cancel="repondre(false)"
+    />
 </template>
 
 <style>

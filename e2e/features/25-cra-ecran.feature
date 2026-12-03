@@ -100,7 +100,8 @@ Fonctionnalité: CRA — circuit (écran)
     Alors une alerte affiche "Le motif de refus est obligatoire."
     Et le CRA est au statut "<statut>"
     Quand je refuse le CRA avec le motif "Horaires à préciser (E2E)" et je confirme
-    Alors une alerte affiche "CRA refusé — l'expert a été notifié par email."
+    Alors une alerte affiche "CRA refusé."
+    Et une alerte affiche "Courriel envoyé à 1 destinataire"
     Et le CRA est au statut "a_completer"
     Et le CRA porte le commentaire de refus "Horaires à préciser (E2E)"
     Quand "Expert" ouvre l'application

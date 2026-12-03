@@ -1,5 +1,6 @@
 // Astreintes HO : mois affiché, semaines, inscriptions effectives (enregistrées et modifications en attente), droits,
 // astreinte HO ANS (un ou plusieurs utilisateurs par jour), modifications à enregistrer et messages de l'enregistrement
+import { messageEnvoi } from '@/outils/courriels';
 import { semaineIsoTexte } from '@/outils/semaine';
 import type {
     ModificationAns,
@@ -238,7 +239,7 @@ export function changementsAns(d: MoisHo, liste: ModificationAns[]) {
     });
 }
 
-/** Avertissement sur l'e-mail de mise à jour quand la semaine en cours est modifiée (null sinon) */
+/** Avertissement sur le courriel de mise à jour quand la semaine en cours est modifiée (null sinon) */
 export function avertissementEmail(
     d: MoisHo,
     dates: string[],
@@ -251,13 +252,13 @@ export function avertissementEmail(
 
 const pluriel = (n: number, mot: string) => `${mot}${n > 1 ? 's' : ''}`;
 
-/** « Planning HO enregistré (n modifications). » et e-mails de mise à jour envoyés */
+/** « Planning HO enregistré (n modifications). » et courriels de mise à jour envoyés (message commun, outils/courriels) */
 export function messageResultat(r: ResultatHo) {
     const nb = r.applied.length + (r.ans ? r.ans.applied.length : 0);
     let message = `Planning HO enregistré (${nb} ${pluriel(nb, 'modification')}).`;
     const envoyes = [r.mail, r.ans?.mail].filter(m => m && m.sent);
     const destinataires = envoyes.reduce((s, m) => s + (m?.recipients ?? 0), 0);
-    if (envoyes.length)
-        message += ` ${pluriel(envoyes.length, 'E-mail')} de mise à jour ${pluriel(envoyes.length, 'envoyé')} (${destinataires} ${pluriel(destinataires, 'destinataire')}).`;
+    if (envoyes.length && destinataires > 0)
+        message += ` ${messageEnvoi({ envoyes: destinataires, total: destinataires }).texte}`;
     return message;
 }

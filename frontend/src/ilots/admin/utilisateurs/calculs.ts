@@ -1,5 +1,6 @@
 // Gestion des utilisateurs : saisie, contrôles, liste, tri, détails et export des journaux (sans affichage)
 import type { ActionCompte, ConnexionsCompte, JournalComplet, RessourceCompte, Utilisateur } from '@/api/utilisateurs';
+import { erreurEnvoi, messageEnvoi } from '@/outils/courriels';
 import { sansFormule } from '@/outils/csv';
 
 // ---------- Saisie ----------
@@ -82,14 +83,18 @@ export function erreurSaisie(c: {
 /** Message après création, selon l'envoi du mot de passe par e-mail */
 export function messageCreation(
     envoiDemande: boolean,
-    emailEnvoye: boolean
+    emailEnvoye: boolean,
+    destinataire?: string
 ): { type: 'success' | 'warning'; texte: string } {
     if (envoiDemande && emailEnvoye)
-        return { type: 'success', texte: '✅ Utilisateur créé avec succès et mot de passe envoyé par email !' };
+        return {
+            type: 'success',
+            texte: `✅ Utilisateur créé. ${messageEnvoi({ envoyes: 1, total: 1, destinataires: destinataire ? [destinataire] : undefined }).texte}`
+        };
     if (envoiDemande)
         return {
             type: 'warning',
-            texte: "⚠️ Utilisateur créé mais l'email n'a pas pu être envoyé. Veuillez communiquer le mot de passe manuellement."
+            texte: `⚠️ Utilisateur créé. ${erreurEnvoi('Veuillez communiquer le mot de passe manuellement.')}`
         };
     return { type: 'success', texte: '✅ Utilisateur créé avec succès !' };
 }

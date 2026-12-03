@@ -233,7 +233,8 @@ When("je demande l'envoi par e-mail du calendrier de la ressource de test", asyn
 Then("la confirmation proposait l'envoi à l'adresse de l'expert de test", async ({ monde }) => {
     const { resourceId } = await ressourceExpert(monde);
     const { email } = await (await adminApi(monde)).ok('GET', `/api/user/email-by-resource/${resourceId}`);
-    expect(monde.d.confirmationEnvoi).toContain(`Envoyer le calendrier par email à ${email} ?`);
+    expect(monde.d.confirmationEnvoi).toContain('sera envoyé à 1 destinataire');
+    expect(monde.d.confirmationEnvoi).toContain(email);
 });
 
 Then("aucun calendrier n'a été envoyé", async ({ monde }) => {

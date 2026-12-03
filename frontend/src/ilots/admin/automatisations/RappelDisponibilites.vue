@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import { apiAutomatisations, type ExpertSansDisponibilite } from '@/api/automatisations';
 import AppModal from '@/composants/AppModal.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import { erreurEnvoi, messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import BlocAutomatisation from './BlocAutomatisation.vue';
 import { configRappel, formulaireRappel, JOURS_AVANT_FIN, type FormulaireRappel } from './calculs';
 import { useAutomatisationsStore } from './magasin';
@@ -91,7 +92,8 @@ async function envoyerRappels() {
         t.message = 'Veuillez sélectionner au moins un expert';
         return;
     }
-    if (!(await confirmer(`Envoyer un email de rappel à ${experts.length} expert(s) ?`, 'Envoyer', { danger: false })))
+    const noms = experts.map(e => `${e.prenom} ${e.nom}`.trim());
+    if (!(await confirmer(questionEnvoi(noms, 'Rappel de saisie des disponibilités'), 'Envoyer', { danger: false })))
         return;
     t.envoi = 'encours';
     try {
@@ -163,11 +165,12 @@ async function envoyerRappels() {
             </p>
             <div v-else-if="test.envoi && test.envoi !== 'erreur'" class="auto-test__bilan">
                 <span class="auto-test__coche" aria-hidden="true">✅</span>
-                <p class="auto-test__succes">{{ test.envoi.sent }} email(s) envoyé(s) avec succès</p>
-                <p v-if="test.envoi.failed > 0" class="auto-test__echecs">{{ test.envoi.failed }} échec(s)</p>
+                <p class="auto-test__succes">
+                    {{ messageEnvoi({ envoyes: test.envoi.sent, total: test.envoi.sent + test.envoi.failed }).texte }}
+                </p>
             </div>
             <p v-else-if="test.envoi === 'erreur'" class="auto-test__centre auto-test__erreur">
-                ❌ Erreur lors de l'envoi
+                {{ erreurEnvoi() }}
             </p>
             <template v-else>
                 <p class="auto-test__intro">
