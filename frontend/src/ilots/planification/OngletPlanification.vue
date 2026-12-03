@@ -31,8 +31,10 @@ import {
     LIBELLES_AFFECTATION,
     NOMS_MOIS,
     anneesProposees,
+    joursDuMois,
     moisVoisin,
     ressourcesAffichees,
+    ressourcesDispoAns,
     type JourGrille,
     type Periode,
     typesEvenements
@@ -80,7 +82,15 @@ const fonctions = computed(() =>
 /** Tri de la colonne « Ressource » (clic sur l'en-tête) : ordre de chargement, puis croissant / décroissant */
 const tri = ref<'asc' | 'desc' | null>(null);
 const ressources = computed(() => {
-    const liste = ressourcesAffichees(p.ressources, p.filtreRessources, p.filtreFonctions);
+    let liste = ressourcesAffichees(p.ressources, p.filtreRessources, p.filtreFonctions);
+    // « Disponibles (2 / 2) uniquement » : seuls les experts ayant une demi-journée 2 / 2 dans le mois affiché
+    if (p.seulementDispoAns)
+        liste = ressourcesDispoAns(
+            liste,
+            p.planning,
+            joursDuMois(p.annee, p.mois).map(j => j.date),
+            p.historiqueMad
+        );
     if (!tri.value) return liste;
     const nom = (r: Ressource) => `${r.nom} ${r.prenom}`;
     return [...liste].sort((a, b) => (tri.value === 'asc' ? 1 : -1) * nom(a).localeCompare(nom(b)));
@@ -104,7 +114,7 @@ function naviguer(sens: number) {
     surbrillance.value = false;
 }
 watch(
-    [() => p.annee, () => p.mois, () => p.filtreRessources, () => p.filtreFonctions],
+    [() => p.annee, () => p.mois, () => p.filtreRessources, () => p.filtreFonctions, () => p.seulementDispoAns],
     () => (surbrillance.value = false)
 );
 
@@ -481,6 +491,25 @@ surReouverture(() => {
                         </label>
                     </div>
                 </fieldset>
+                <div class="control-group gp-planif__dispo-ans">
+                    <span id="dispoAnsLibelle">Disponibles pour l'ANS (2 / 2) uniquement</span>
+                    <button
+                        id="dispoAnsBascule"
+                        type="button"
+                        role="switch"
+                        class="gp-planif__interrupteur"
+                        :class="{ 'gp-planif__interrupteur--actif': p.seulementDispoAns }"
+                        :aria-checked="p.seulementDispoAns"
+                        aria-labelledby="dispoAnsLibelle"
+                        @click="p.seulementDispoAns = !p.seulementDispoAns"
+                    >
+                        {{ p.seulementDispoAns ? 'On' : 'Off' }}
+                    </button>
+                    <small class="gp-planif__aide"
+                        >Mois affiché : seuls les experts concernés et leurs demi-journées « 2 / 2 » restent
+                        visibles.</small
+                    >
+                </div>
                 <div class="gp-planif__boutons-options">
                     <button type="button" @click="surbrillance = false">Afficher</button>
                     <button type="button" class="export-btn" @click="telechargement = true">📥 Télécharger</button>
@@ -999,6 +1028,33 @@ surReouverture(() => {
 .gp-planif__types-liste input {
     width: auto;
     margin: 0;
+}
+.gp-planif__dispo-ans {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 260px;
+}
+.gp-planif__dispo-ans > span {
+    font-weight: 700;
+    color: #2c3e50;
+    font-size: 13px;
+}
+.gp-planif__interrupteur {
+    align-self: flex-start;
+    min-width: 64px;
+    padding: 6px 14px;
+    border: 1px solid #95a5a6;
+    border-radius: 999px;
+    background: #ecf0f1;
+    color: #566573;
+    font-weight: 700;
+    cursor: pointer;
+}
+.gp-planif__interrupteur--actif {
+    border-color: #1e8449;
+    background: #27ae60;
+    color: #fff;
 }
 .gp-planif__boutons-options {
     display: flex;

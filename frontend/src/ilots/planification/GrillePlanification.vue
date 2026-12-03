@@ -17,6 +17,7 @@ import {
     couleurMadVolante,
     filtrerTypes,
     dansPeriode,
+    estDispoAns,
     infobulleRessource,
     joursAttendus,
     joursDisponibles,
@@ -119,6 +120,8 @@ interface CelluleAffichee {
         cliquable: boolean;
     };
     pastille: { libelle: string; infobulle: string } | null;
+    /** Contenu effacé (« Disponibles (2 / 2) uniquement ») */
+    effacee: boolean;
 }
 
 const lignes = computed(() => {
@@ -141,8 +144,10 @@ const lignes = computed(() => {
             const accessible = dansPeriode(acces, j.date);
             PERIODES.forEach((periode, iPeriode) => {
                 const v = valeurs(p.planning, r.id, j.date, periode);
-                if (v.dispo === '2' && accessible) totDispo[iJour * 2 + iPeriode]!++;
-                if (v.affectation !== '1' && v.affectation !== '2' && v.dispo === '2' && accessible)
+                // « Disponibles (2 / 2) uniquement » : contenu effacé hors des demi-journées 2 / 2, qui ne comptent plus dans les totaux
+                const effacee = p.seulementDispoAns && !(accessible && estDispoAns(v));
+                if (v.dispo === '2' && accessible && !effacee) totDispo[iJour * 2 + iPeriode]!++;
+                if (v.affectation !== '1' && v.affectation !== '2' && v.dispo === '2' && accessible && !effacee)
                     totAffect[iJour * 2 + iPeriode]!++;
                 const conges = v.dispo === '3';
                 let titreAffectation = accessible
@@ -155,6 +160,7 @@ const lignes = computed(() => {
                 if (j.aujourdhui) classes.push('today');
                 else if (j.weekend) classes.push('weekend-cell');
                 if (!accessible) classes.push('disabled');
+                if (effacee) classes.push('gp-grille__case--effacee');
                 if (periode === 'PM') classes.push('day-separator');
                 classes.push(periode === 'AM' ? 'half-day-separator' : 'day-separator');
                 cellules.push({
@@ -188,6 +194,7 @@ const lignes = computed(() => {
                                   : `Cliquez pour définir la localisation ${periode}`
                               : 'Hors période MAD'
                     },
+                    effacee,
                     pastille: pastilleAstreinte(astreintesDeLaCellule(p.astreintes, r.id, j.date, periode))
                 });
             });
@@ -433,7 +440,7 @@ const classeTotal = (j: JourGrille) => [
                     :data-date="c.jour.dateCourte"
                     :data-period="c.periode"
                     class="gp-grille__case"
-                    @contextmenu="emit('menu', $event, l.ressource, c.jour, c.periode)"
+                    @contextmenu="!c.effacee && emit('menu', $event, l.ressource, c.jour, c.periode)"
                 >
                     <span
                         v-if="c.pastille"
@@ -761,6 +768,14 @@ const classeTotal = (j: JourGrille) => [
     max-width: 50px;
     width: 50px;
     position: relative;
+}
+.gantt-table td.gp-grille__case--effacee {
+    background: #fbfcfe !important;
+    box-shadow: none;
+}
+.gantt-table td.gp-grille__case--effacee > * {
+    visibility: hidden;
+    pointer-events: none;
 }
 .gantt-table td.gp-grille__case--surbrillance {
     background-color: #fff9c4;
