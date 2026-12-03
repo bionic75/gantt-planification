@@ -2,11 +2,41 @@
 // Code repris à l'identique de server.js (phase 1) ; découpage contrôleurs / services en phase 2.
 import crypto from 'crypto';
 
-// Formater une date en format ICS (YYYYMMDDTHHmmssZ)
+/** Décalage de Paris par rapport à UTC (en millisecondes) à un instant donné, indépendant du fuseau du serveur */
+function decalageParis(instant: number) {
+    const parties = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Europe/Paris',
+            hourCycle: 'h23',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        })
+            .formatToParts(new Date(instant))
+            .map(p => [p.type, p.value])
+    );
+    const enParis = Date.UTC(
+        Number(parties.year),
+        Number(parties.month) - 1,
+        Number(parties.day),
+        Number(parties.hour),
+        Number(parties.minute),
+        Number(parties.second)
+    );
+    return enParis - Math.floor(instant / 1000) * 1000;
+}
+
+// Formater une date et une heure de Paris en format ICS UTC (YYYYMMDDTHHmmssZ)
 export function formatDateICS(dateStr: string, hours: number, minutes: number) {
     const [year, month, day] = dateStr.split('-').map(Number);
-    // Créer la date en heure locale Paris, convertir en UTC (Paris = UTC+1 en hiver, UTC+2 en été)
-    const date = new Date(year, month - 1, day, hours, minutes, 0);
+    // Heure murale de Paris lue comme UTC, puis corrigée du décalage de Paris (deux passes : passage à l'heure d'été)
+    const murale = Date.UTC(year, month - 1, day, hours, minutes, 0);
+    let instant = murale - decalageParis(murale);
+    instant = murale - decalageParis(instant);
+    const date = new Date(instant);
     const y = date.getUTCFullYear();
     const m = String(date.getUTCMonth() + 1).padStart(2, '0');
     const d = String(date.getUTCDate()).padStart(2, '0');
@@ -90,6 +120,7 @@ export function buildICS({
         'BEGIN:VEVENT',
         `UID:${uid}`,
         `DTSTAMP:${now}`,
+        `LAST-MODIFIED:${now}`,
         `DTSTART:${dtstart}`,
         `DTEND:${dtend}`,
         `SUMMARY:${icsText(summary)}`,
