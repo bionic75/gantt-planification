@@ -1286,3 +1286,62 @@ button.rida-pastille--active {
     border-color: #0084b9;
     color: #fff;
 }
+
+/* Page « Par porteur » : aérée */
+.rida-porteurs .rida-tableau__barre {
+    gap: 14px 22px;
+    margin-bottom: 18px;
+    align-items: center;
+}
+.rida-porteurs .rida-tableau__barre label {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+}
+.rida-porteur {
+    margin-bottom: 18px;
+    padding: 6px 14px 16px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-porteur summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    cursor: pointer;
+}
+.rida-porteur__relance {
+    padding: 6px 14px;
+}
+.rida-porteur .rida-table {
+    margin: 4px 0 14px;
+}
+.rida-porteur .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-porteur .rida-table th .rida-tri {
+    padding: 10px 12px;
+}
+.rida-porteur .rida-table td {
+    padding: 9px 12px;
+    vertical-align: middle;
+}
+.rida-porteur .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-porteur .rida-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.rida-porteur .rida-mentions li {
+    margin: 0;
+    padding: 9px 0;
+    border-top: 1px solid #ecf0f1;
+}
