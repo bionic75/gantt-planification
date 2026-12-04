@@ -707,39 +707,61 @@ export async function asanaToken() {
     return t;
 }
 
-/** Appel de l'API Asana : corps JSON de la réponse (forme propre à chaque ressource) */
-export async function asanaApi(token: any, pathQuery: any): Promise<any> {
-    let r;
-    try {
-        r = await fetch(appEnv.ASANA_API_BASE + pathQuery, {
-            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-            signal: AbortSignal.timeout(25000)
-        });
-    } catch (e: any) {
-        throw new HttpError(
-            502,
-            'Asana injoignable depuis le serveur (réseau ou pare-feu) : ' + ((e.cause && e.cause.code) || e.message)
-        );
-    }
-    if (!r.ok) {
-        let msg = '';
+/** Appel de l'API Asana : corps JSON de la réponse (forme propre à chaque ressource).
+ *  Écriture : `init.method` + `init.body` (objet, envoyé en JSON). Un 429 est rejoué après le délai demandé par Asana. */
+export async function asanaApi(
+    token: any,
+    pathQuery: any,
+    init: { method?: string; body?: unknown; essais?: number } = {}
+): Promise<any> {
+    const essais = init.essais ?? 3;
+    for (let n = 1; ; n++) {
+        let r;
         try {
-            const b: any = await r.json();
-            msg = b.errors && b.errors[0] && b.errors[0].message;
-        } catch (e) {
-            /* corps non JSON */
+            r = await fetch(appEnv.ASANA_API_BASE + pathQuery, {
+                method: init.method ?? 'GET',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: 'application/json',
+                    ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {})
+                },
+                ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+                signal: AbortSignal.timeout(25000)
+            });
+        } catch (e: any) {
+            throw new HttpError(
+                502,
+                'Asana injoignable depuis le serveur (réseau ou pare-feu) : ' + ((e.cause && e.cause.code) || e.message)
+            );
         }
-        const text =
-            r.status === 401
-                ? 'Jeton Asana refusé ou expiré'
-                : r.status === 403
-                  ? 'Accès refusé par Asana à cette ressource'
-                  : r.status === 429
-                    ? 'Trop de requêtes vers Asana : réessayez dans une minute'
-                    : `Erreur Asana ${r.status}`;
-        throw new HttpError(r.status === 401 ? 400 : 502, text + (msg ? ` — ${msg}` : ''));
+        if (r.status === 429 && n < essais) {
+            const attente = Math.min(Number(r.headers.get('retry-after')) || 1, 30);
+            await new Promise(ok => setTimeout(ok, attente * 1000));
+            continue;
+        }
+        if (!r.ok) {
+            let msg = '';
+            try {
+                const b: any = await r.json();
+                msg = b.errors && b.errors[0] && b.errors[0].message;
+            } catch (e) {
+                /* corps non JSON */
+            }
+            const text =
+                r.status === 401
+                    ? 'Jeton Asana refusé ou expiré'
+                    : r.status === 403
+                      ? 'Accès refusé par Asana à cette ressource'
+                      : r.status === 429
+                        ? 'Trop de requêtes vers Asana : réessayez dans une minute'
+                        : `Erreur Asana ${r.status}`;
+            const erreur = new HttpError(r.status === 401 ? 400 : 502, text + (msg ? ` — ${msg}` : ''));
+            // Statut d'origine, pour les appelants qui distinguent « introuvable » (tâche supprimée dans Asana)
+            (erreur as any).statutAsana = r.status;
+            throw erreur;
+        }
+        return r.json();
     }
-    return r.json();
 }
 
 export async function asanaPaged(token: any, pathQuery: any) {

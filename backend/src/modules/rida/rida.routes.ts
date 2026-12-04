@@ -48,6 +48,12 @@ router.post('/rida/export/xlsx', acces, h(ctrl.exportExcel));
 router.post('/rida/export/mail', acces, h(ctrl.exportMail));
 router.post('/rida/export/mail/zip', acces, h(ctrl.exportMailZip));
 
+// Synchronisation ASANA : correspondances (administrateur), aperçu, envoi et journal par RIDA
+router.get('/rida/asana/correspondances', acces, h(ctrl.asanaCorrespondances));
+router.put('/rida/asana/correspondances', acces, requireAdmin, h(ctrl.asanaSaveCorrespondance));
+router.delete('/rida/asana/correspondances/:id', acces, requireAdmin, h(ctrl.asanaDeleteCorrespondance));
+router.get('/rida/asana/utilisateurs', acces, requireAdmin, h(ctrl.asanaUtilisateurs));
+
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));
 
 router.get('/rida', acces, h(ctrl.list));
@@ -55,6 +61,11 @@ router.post('/rida', acces, requireAdmin, h(ctrl.create));
 router.get('/rida/:id', acces, h(ctrl.detail));
 router.put('/rida/:id', acces, h(ctrl.update));
 router.delete('/rida/:id', acces, requireAdmin, h(ctrl.remove));
+
+router.post('/rida/:id/asana/apercu', acces, h(ctrl.asanaApercu));
+router.post('/rida/:id/asana/envoyer', acces, h(ctrl.asanaEnvoyer));
+router.get('/rida/:id/asana/journal', acces, h(ctrl.asanaJournal));
+router.get('/rida/:id/asana/journal/:journalId', acces, h(ctrl.asanaJournalDetail));
 
 router.get('/rida/:id/lignes', acces, h(ctrl.lignes));
 router.post('/rida/:id/lignes', acces, h(ctrl.createLigne));

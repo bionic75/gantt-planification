@@ -162,8 +162,11 @@ export async function updateRida(id: unknown, corps: any, userId: number) {
     if (corps.theme_id !== undefined) data.theme_id = await themeExiste(corps.theme_id);
     if (corps.asana_project_url !== undefined)
         data.asana_project_url = texte(corps.asana_project_url, 'asana_project_url', 500) || null;
-    if (corps.asana_project_gid !== undefined)
+    if (corps.asana_project_gid !== undefined) {
         data.asana_project_gid = texte(corps.asana_project_gid, 'asana_project_gid', 100) || null;
+        // Autre projet ASANA : la section « RIDA » est à retrouver (ou créer) dans ce projet
+        data.asana_section_gid = null;
+    }
     try {
         await prisma.rida.update({ where: { id: ridaId }, data });
     } catch (e) {
@@ -179,6 +182,7 @@ export async function deleteRida(id: unknown) {
     await supprimerCommentairesDe(lignes.map(l => l.id));
     await prisma.$transaction([
         prisma.ridaLigne.deleteMany({ where: { rida_id: ridaId } }),
+        prisma.ridaSyncJournal.deleteMany({ where: { rida_id: ridaId } }),
         prisma.rida.deleteMany({ where: { id: ridaId } })
     ]);
 }

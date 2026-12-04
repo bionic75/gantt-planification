@@ -798,6 +798,8 @@ model Rida {
   statut            String  @default("actif")
   asana_project_gid String?
   asana_project_url String?
+  /// Section « RIDA » du projet ASANA (créée à la première synchronisation)
+  asana_section_gid String?
   /// Thème de ce RIDA (null : thème par défaut)
   theme_id          Int?
   /// Prochain numéro de ligne, jamais réutilisé
@@ -834,6 +836,8 @@ model RidaLigne {
   ordre             Int     @default(0)
   asana_gid         String?
   asana_synced_at   String?
+  /// Empreinte du contenu poussé la dernière fois (détecte les lignes modifiées depuis)
+  asana_hash        String?
   created_by        Int?
   created_at        String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
   updated_by        Int?
@@ -857,6 +861,8 @@ model RidaCommentaire {
   texte      String
   /// 1 : date ou année incertaine à vérifier
   a_revoir   Int     @default(0)
+  /// Commentaire ASANA (story) créé pour cette entrée : jamais poussé deux fois
+  asana_gid  String?
   created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
 
   @@index([ligne_id], map: "idx_rida_commentaire_ligne")
@@ -1028,4 +1034,36 @@ model User {
   must_change_password Int       @default(0)
 
   @@map("users")
+}
+
+/// Correspondance porteur (texte libre du RIDA) ↔ utilisateur ASANA, saisie par l'administrateur
+model RidaAsanaCorrespondance {
+  id             Int    @id @default(autoincrement())
+  /// Porteur tel qu'écrit dans les lignes (comparé sans tenir compte de la casse)
+  porteur        String @unique
+  asana_user_gid String
+  asana_user_nom String @default("")
+
+  @@map("rida_asana_correspondance")
+}
+
+/// Journal des synchronisations vers ASANA (aperçus et envois) : une entrée par exécution
+model RidaSyncJournal {
+  id           Int     @id @default(autoincrement())
+  rida_id      Int
+  /// apercu | envoi
+  mode         String
+  auteur_id    Int?
+  debut        String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
+  nb_creees    Int     @default(0)
+  nb_maj       Int     @default(0)
+  nb_ignorees  Int     @default(0)
+  nb_erreurs   Int     @default(0)
+  nb_orphelines Int    @default(0)
+  nb_commentaires Int  @default(0)
+  /// Détail par ligne (JSON) : numéro, action, résultat, message
+  detail       String  @default("[]")
+
+  @@index([rida_id, id], map: "idx_rida_sync_journal_rida")
+  @@map("rida_sync_journal")
 }

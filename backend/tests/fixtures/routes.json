@@ -1480,6 +1480,26 @@
         "guard": "admin"
     },
     {
+        "method": "POST",
+        "path": "/api/rida/:id/asana/apercu",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/asana/envoyer",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/:id/asana/journal",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/:id/asana/journal/:journalId",
+        "guard": "rida"
+    },
+    {
         "method": "GET",
         "path": "/api/rida/:id/lignes",
         "guard": "rida"
@@ -1528,6 +1548,26 @@
         "method": "PUT",
         "path": "/api/rida/:id/ordre",
         "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/asana/correspondances",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/asana/correspondances",
+        "guard": "admin"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/asana/correspondances/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/asana/utilisateurs",
+        "guard": "admin"
     },
     {
         "method": "POST",

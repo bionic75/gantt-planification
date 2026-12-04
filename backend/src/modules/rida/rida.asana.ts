@@ -1,0 +1,509 @@
+// RIDA › synchronisation vers ASANA (application → ASANA uniquement, jamais de lecture inverse) : une tâche par ligne,
+// dans la section « RIDA » du projet ASANA du RIDA. Manuelle, avec aperçu, idempotente (asana_gid + empreinte du contenu),
+// commentaires poussés une seule fois, journal consultable. Les notes internes ANS ne sont jamais envoyées.
+import crypto from 'node:crypto';
+import { prisma } from '../../db/prisma.ts';
+import { idParam, sqlTimestamp } from '../../db/values.ts';
+import { badRequest, HttpError, notFound } from '../../lib/http-error.ts';
+import { getSetting } from '../../services/settings.ts';
+import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
+import { STATUTS_FERMES } from './rida.referentiels.ts';
+
+export const NOM_SECTION = 'RIDA';
+const MAX_TITRE = 120;
+const MAX_DETAIL_JOURNAL = 2000;
+
+const normaliser = (s: string) =>
+    s
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+const cle = (s: string) => s.trim().toLowerCase();
+
+/** Un RIDA à la fois : un second clic pendant l'envoi serait un doublon de tâches */
+const enCours = new Set<number>();
+
+// ---------- Contenu poussé ----------
+
+type LigneSync = Awaited<ReturnType<typeof prisma.ridaLigne.findMany>>[number];
+type RidaSync = NonNullable<Awaited<ReturnType<typeof prisma.rida.findUnique>>>;
+
+const aLaLigne = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+export function titreTache(l: Pick<LigneSync, 'type' | 'description'>) {
+    const base = aLaLigne(l.description) || '(sans description)';
+    const prefixe = `[${l.type}] `;
+    const place = MAX_TITRE - prefixe.length;
+    return prefixe + (base.length > place ? `${base.slice(0, place - 1).trimEnd()}…` : base);
+}
+
+/** Notes de la tâche : description complète, origine, thématique, statut. Jamais les notes internes ANS. */
+export function notesTache(rida: Pick<RidaSync, 'nom'>, l: LigneSync) {
+    const origine = [l.origine, l.origine_detail].filter(Boolean).join(' — ');
+    return [
+        l.description.trim(),
+        '',
+        `RIDA : ${rida.nom} — n° ${l.numero}`,
+        `Type : ${l.type}`,
+        origine ? `Origine : ${origine}` : '',
+        l.thematique ? `Thématique : ${l.thematique}` : '',
+        `Statut : ${l.statut}${l.priorite ? ` · Priorité : ${l.priorite}` : ''}`
+    ]
+        .filter((x, i) => x !== '' || i === 1)
+        .join('\n');
+}
+
+export interface ChampAsana {
+    gid: string;
+    /** text | number | enum */
+    sorte: string;
+    options: Array<{ gid: string; nom: string }>;
+}
+type Champs = Partial<Record<'type' | 'statut' | 'priorite' | 'thematique' | 'numero', ChampAsana>>;
+
+const NOMS_CHAMPS: Record<string, keyof Champs> = {
+    type: 'type',
+    statut: 'statut',
+    priorite: 'priorite',
+    thematique: 'thematique',
+    nrida: 'numero',
+    numerorida: 'numero',
+    numero: 'numero'
+};
+
+/** Champs personnalisés du projet qui portent un nom connu ; les autres sont ignorés */
+export function champsConnus(settings: any[]): Champs {
+    const champs: Champs = {};
+    for (const s of settings) {
+        const c = s?.custom_field;
+        const cible = NOMS_CHAMPS[normaliser(String(c?.name ?? ''))];
+        if (!c?.gid || !cible || champs[cible]) continue;
+        champs[cible] = {
+            gid: String(c.gid),
+            sorte: String(c.resource_subtype ?? 'text'),
+            options: (c.enum_options ?? [])
+                .filter((o: any) => o?.enabled !== false)
+                .map((o: any) => ({ gid: String(o.gid), nom: String(o.name ?? '') }))
+        };
+    }
+    return champs;
+}
+
+function valeurChamp(champ: ChampAsana, valeur: string | number, avert: Set<string>, nom: string) {
+    if (champ.sorte === 'number') return typeof valeur === 'number' ? valeur : Number(valeur) || null;
+    if (champ.sorte === 'enum') {
+        const o = champ.options.find(x => normaliser(x.nom) === normaliser(String(valeur)));
+        if (!o && valeur !== '')
+            avert.add(`Champ ASANA « ${nom} » : la valeur « ${valeur} » n'existe pas, champ laissé vide`);
+        return o?.gid ?? null;
+    }
+    return String(valeur);
+}
+
+export interface Charge {
+    name: string;
+    notes: string;
+    due_on: string | null;
+    completed: boolean;
+    assignee?: string;
+    custom_fields?: Record<string, string | number | null>;
+}
+
+export function construireCharge(
+    rida: Pick<RidaSync, 'nom'>,
+    l: LigneSync,
+    correspondances: Map<string, string>,
+    champs: Champs,
+    avert: Set<string>
+): Charge {
+    const charge: Charge = {
+        name: titreTache(l),
+        notes: notesTache(rida, l),
+        due_on: l.date_cible || null,
+        completed: STATUTS_FERMES.includes(l.statut)
+    };
+    const assigne = correspondances.get(cle(l.porteur));
+    if (assigne) charge.assignee = assigne;
+    else if (l.porteur.trim()) avert.add(`Porteur « ${l.porteur} » sans correspondance ASANA : tâche non assignée`);
+    const valeurs: Array<[keyof Champs, string, string | number]> = [
+        ['type', 'Type', l.type],
+        ['statut', 'Statut', l.statut],
+        ['priorite', 'Priorité', l.priorite],
+        ['thematique', 'Thématique', l.thematique],
+        ['numero', 'N° RIDA', l.numero]
+    ];
+    for (const [k, nom, v] of valeurs) {
+        const champ = champs[k];
+        if (!champ) continue;
+        const cf = (charge.custom_fields ??= {});
+        cf[champ.gid] = valeurChamp(champ, v, avert, nom);
+    }
+    return charge;
+}
+
+export const empreinte = (c: Charge) =>
+    crypto.createHash('sha256').update(JSON.stringify(c)).digest('hex').slice(0, 32);
+
+/** Texte d'un commentaire poussé comme commentaire de tâche */
+export function texteCommentaire(c: { date: string | null; auteur_nom: string; texte: string }) {
+    const [a, m, j] = (c.date ?? '').split('-');
+    const date = a && m && j ? `${j}/${m}/${a}` : 'sans date';
+    return `[${date}]${c.auteur_nom ? ` ${c.auteur_nom} :` : ''} ${c.texte}`.trim();
+}
+
+// ---------- Correspondances porteur ↔ utilisateur ASANA (administrateur) ----------
+
+export const listCorrespondances = () => prisma.ridaAsanaCorrespondance.findMany({ orderBy: { porteur: 'asc' } });
+
+export async function saveCorrespondance(corps: any) {
+    const porteur = String(corps?.porteur ?? '').trim();
+    const gid = String(corps?.asana_user_gid ?? '').trim();
+    if (!porteur || porteur.length > 120) throw badRequest('Porteur obligatoire (120 caractères au plus)');
+    if (!/^\d{1,30}$/.test(gid)) throw badRequest("Identifiant d'utilisateur ASANA invalide");
+    const nom = String(corps?.asana_user_nom ?? '')
+        .trim()
+        .slice(0, 200);
+    const existant = (await listCorrespondances()).find(c => cle(c.porteur) === cle(porteur));
+    if (existant)
+        await prisma.ridaAsanaCorrespondance.update({
+            where: { id: existant.id },
+            data: { porteur, asana_user_gid: gid, asana_user_nom: nom }
+        });
+    else await prisma.ridaAsanaCorrespondance.create({ data: { porteur, asana_user_gid: gid, asana_user_nom: nom } });
+    return { success: true };
+}
+
+export async function deleteCorrespondance(id: unknown) {
+    await prisma.ridaAsanaCorrespondance.deleteMany({ where: { id: idParam(id) } });
+    return { success: true };
+}
+
+/** Utilisateurs de l'espace de travail ASANA configuré, pour choisir une correspondance */
+export async function utilisateursAsana() {
+    const ws = await getSetting('asana_workspace_gid');
+    if (!ws)
+        throw badRequest("Espace de travail ASANA non configuré : voir la configuration Asana de l'administration");
+    const liste = await asanaPaged(
+        await asanaToken(),
+        `/workspaces/${encodeURIComponent(ws)}/users?opt_fields=name,email`
+    );
+    return liste.map((u: any) => ({ gid: String(u.gid), nom: String(u.name ?? ''), email: String(u.email ?? '') }));
+}
+
+// ---------- Plan et exécution ----------
+
+export type Portee = 'tout' | 'modifiees' | 'selection';
+export type Action = 'creation' | 'maj' | 'ignoree';
+
+export interface ResultatLigne {
+    ligne_id: number;
+    numero: number;
+    titre: string;
+    action: Action;
+    /** Commentaires à pousser (aperçu) ou poussés (envoi) */
+    commentaires: number;
+    /** Pourquoi la ligne est ignorée, ou précision sur l'action */
+    raison?: string;
+    resultat?: 'ok' | 'erreur';
+    message?: string;
+}
+
+export interface Rapport {
+    rida_id: number;
+    mode: 'apercu' | 'envoi';
+    projet_gid: string;
+    section: 'existante' | 'a_creer' | 'creee';
+    lignes: ResultatLigne[];
+    orphelines: Array<{ gid: string; nom: string }>;
+    avertissements: string[];
+    totaux: {
+        creees: number;
+        maj: number;
+        ignorees: number;
+        erreurs: number;
+        orphelines: number;
+        commentaires: number;
+    };
+    journal_id?: number;
+}
+
+const GID_URL = /\/(?:0|project)\/(\d{5,})/;
+export function gidProjet(rida: Pick<RidaSync, 'asana_project_gid' | 'asana_project_url'>) {
+    return rida.asana_project_gid || GID_URL.exec(rida.asana_project_url ?? '')?.[1] || '';
+}
+
+async function chargerRida(id: unknown) {
+    const rida = await prisma.rida.findUnique({ where: { id: idParam(id) } });
+    if (!rida) throw notFound('RIDA introuvable');
+    return rida;
+}
+
+async function sectionDe(token: string, rida: RidaSync, projet: string) {
+    const sections = await asanaPaged(token, `/projects/${encodeURIComponent(projet)}/sections?opt_fields=name`);
+    const trouvee =
+        sections.find((s: any) => String(s.gid) === rida.asana_section_gid) ??
+        sections.find((s: any) => cle(String(s.name ?? '')) === cle(NOM_SECTION));
+    return trouvee ? String(trouvee.gid) : '';
+}
+
+interface Contexte {
+    rida: RidaSync;
+    projet: string;
+    token: string;
+    sectionGid: string;
+    champs: Champs;
+    correspondances: Map<string, string>;
+    lignes: LigneSync[];
+    commentairesEnAttente: Map<number, Array<{ id: number; date: string | null; auteur_nom: string; texte: string }>>;
+}
+
+async function contexte(id: unknown): Promise<Contexte> {
+    const rida = await chargerRida(id);
+    const projet = gidProjet(rida);
+    if (!projet) throw badRequest("Ce RIDA n'a pas de projet ASANA : renseignez-le dans la liste des RIDA");
+    const token = await asanaToken();
+    const [sectionGid, settings, corr, lignes] = await Promise.all([
+        sectionDe(token, rida, projet),
+        asanaPaged(
+            token,
+            `/projects/${encodeURIComponent(projet)}/custom_field_settings?opt_fields=custom_field.name,custom_field.resource_subtype,custom_field.enum_options.name,custom_field.enum_options.enabled`
+        ),
+        listCorrespondances(),
+        prisma.ridaLigne.findMany({ where: { rida_id: rida.id }, orderBy: [{ ordre: 'asc' }, { numero: 'asc' }] })
+    ]);
+    const attente = await prisma.ridaCommentaire.findMany({
+        where: { ligne_id: { in: lignes.map(l => l.id) }, asana_gid: null },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }]
+    });
+    const parLigne = new Map<number, Contexte['commentairesEnAttente'] extends Map<number, infer V> ? V : never>();
+    for (const c of attente) parLigne.set(c.ligne_id, [...(parLigne.get(c.ligne_id) ?? []), c]);
+    return {
+        rida,
+        projet,
+        token,
+        sectionGid,
+        champs: champsConnus(settings),
+        correspondances: new Map(corr.map(c => [cle(c.porteur), c.asana_user_gid])),
+        lignes,
+        commentairesEnAttente: parLigne
+    };
+}
+
+function choisirLignes(ctx: Contexte, portee: Portee, ids: unknown) {
+    if (portee === 'selection') {
+        const voulues = new Set(Array.isArray(ids) ? ids.map(Number) : []);
+        if (!voulues.size) throw badRequest('Aucune ligne sélectionnée');
+        return ctx.lignes.filter(l => voulues.has(l.id));
+    }
+    return ctx.lignes;
+}
+
+function planifier(ctx: Contexte, portee: Portee, ids: unknown, avert: Set<string>) {
+    const retenues = choisirLignes(ctx, portee, ids);
+    const charges = new Map<number, Charge>();
+    const lignes: ResultatLigne[] = retenues.map(l => {
+        const charge = construireCharge(ctx.rida, l, ctx.correspondances, ctx.champs, avert);
+        charges.set(l.id, charge);
+        const commentaires = ctx.commentairesEnAttente.get(l.id)?.length ?? 0;
+        const base = { ligne_id: l.id, numero: l.numero, titre: charge.name, commentaires };
+        if (!l.asana_gid) return { ...base, action: 'creation' as const };
+        const change = l.asana_hash !== empreinte(charge);
+        if (portee === 'selection' || change)
+            return { ...base, action: 'maj' as const, ...(change ? {} : { raison: 'mise à jour forcée (sélection)' }) };
+        if (commentaires) return { ...base, action: 'maj' as const, raison: 'nouveaux commentaires seulement' };
+        return { ...base, action: 'ignoree' as const, raison: 'inchangée depuis la dernière synchronisation' };
+    });
+    return { lignes, charges };
+}
+
+async function orphelines(ctx: Contexte) {
+    if (!ctx.sectionGid) return [];
+    const connus = new Set(ctx.lignes.map(l => l.asana_gid).filter(Boolean));
+    const taches = await asanaPaged(ctx.token, `/sections/${encodeURIComponent(ctx.sectionGid)}/tasks?opt_fields=name`);
+    return taches
+        .filter((t: any) => !connus.has(String(t.gid)))
+        .map((t: any) => ({ gid: String(t.gid), nom: String(t.name ?? '') }));
+}
+
+const totaux = (lignes: ResultatLigne[], nbOrphelines: number, envoi: boolean): Rapport['totaux'] => ({
+    creees: lignes.filter(l => l.action === 'creation' && (!envoi || l.resultat === 'ok')).length,
+    maj: lignes.filter(l => l.action === 'maj' && (!envoi || l.resultat === 'ok')).length,
+    ignorees: lignes.filter(l => l.action === 'ignoree').length,
+    erreurs: lignes.filter(l => l.resultat === 'erreur').length,
+    orphelines: nbOrphelines,
+    commentaires: lignes.reduce((n, l) => n + (!envoi || l.resultat === 'ok' ? l.commentaires : 0), 0)
+});
+
+/** Aperçu : ce qui serait créé, mis à jour ou ignoré. Aucune écriture, ni dans ASANA ni dans l'application. */
+export async function apercu(id: unknown, corps: any): Promise<Rapport> {
+    const portee = lirePortee(corps);
+    const ctx = await contexte(id);
+    const avert = new Set<string>();
+    const { lignes } = planifier(ctx, portee, corps?.lignes, avert);
+    const orph = portee === 'selection' ? [] : await orphelines(ctx);
+    return {
+        rida_id: ctx.rida.id,
+        mode: 'apercu',
+        projet_gid: ctx.projet,
+        section: ctx.sectionGid ? 'existante' : 'a_creer',
+        lignes,
+        orphelines: orph,
+        avertissements: [...avert],
+        totaux: totaux(lignes, orph.length, false)
+    };
+}
+
+function lirePortee(corps: any): Portee {
+    const p = String(corps?.portee ?? 'modifiees');
+    if (p !== 'tout' && p !== 'modifiees' && p !== 'selection') throw badRequest('Portée de synchronisation invalide');
+    return p;
+}
+
+const messageErreur = (e: unknown) => (e instanceof Error ? e.message : 'Erreur inconnue');
+
+/** Envoi vers ASANA, ligne par ligne : une erreur n'arrête pas les autres (sauf jeton refusé) */
+export async function envoyer(id: unknown, corps: any, userId: number): Promise<Rapport> {
+    const portee = lirePortee(corps);
+    const ridaId = idParam(id);
+    if (enCours.has(ridaId)) throw new HttpError(409, 'Une synchronisation de ce RIDA est déjà en cours');
+    enCours.add(ridaId);
+    try {
+        const ctx = await contexte(ridaId);
+        const avert = new Set<string>();
+        const { lignes, charges } = planifier(ctx, portee, corps?.lignes, avert);
+
+        let sectionGid = ctx.sectionGid;
+        let section: Rapport['section'] = sectionGid ? 'existante' : 'a_creer';
+        const aTraiter = lignes.filter(l => l.action !== 'ignoree');
+        if (!sectionGid && aTraiter.length) {
+            const r = await asanaApi(ctx.token, `/projects/${encodeURIComponent(ctx.projet)}/sections`, {
+                method: 'POST',
+                body: { data: { name: NOM_SECTION } }
+            });
+            sectionGid = String(r.data.gid);
+            section = 'creee';
+        }
+        if (sectionGid && sectionGid !== ctx.rida.asana_section_gid)
+            await prisma.rida.update({ where: { id: ridaId }, data: { asana_section_gid: sectionGid } });
+
+        let interrompu = false;
+        for (const res of lignes) {
+            if (res.action === 'ignoree') continue;
+            if (interrompu) {
+                res.resultat = 'erreur';
+                res.message = 'Non traitée : jeton ASANA refusé';
+                continue;
+            }
+            const ligne = ctx.lignes.find(l => l.id === res.ligne_id)!;
+            const charge = charges.get(ligne.id)!;
+            try {
+                let gid = ligne.asana_gid ?? '';
+                if (gid) {
+                    try {
+                        await asanaApi(ctx.token, `/tasks/${encodeURIComponent(gid)}`, {
+                            method: 'PUT',
+                            body: { data: charge }
+                        });
+                    } catch (e) {
+                        if ((e as any).statutAsana !== 404) throw e;
+                        gid = '';
+                        res.action = 'creation';
+                        res.raison = 'tâche supprimée dans ASANA : recréée';
+                    }
+                }
+                if (!gid) {
+                    const r = await asanaApi(ctx.token, '/tasks', {
+                        method: 'POST',
+                        body: { data: { ...charge, memberships: [{ project: ctx.projet, section: sectionGid }] } }
+                    });
+                    gid = String(r.data.gid);
+                    await prisma.ridaLigne.update({ where: { id: ligne.id }, data: { asana_gid: gid } });
+                }
+                // Mémorisé tout de suite : si un commentaire échoue, la tâche n'est pas recréée au prochain envoi
+                await prisma.ridaLigne.update({
+                    where: { id: ligne.id },
+                    data: { asana_gid: gid, asana_hash: empreinte(charge), asana_synced_at: sqlTimestamp() }
+                });
+                let poses = 0;
+                for (const c of ctx.commentairesEnAttente.get(ligne.id) ?? []) {
+                    const r = await asanaApi(ctx.token, `/tasks/${encodeURIComponent(gid)}/stories`, {
+                        method: 'POST',
+                        body: { data: { text: texteCommentaire(c) } }
+                    });
+                    await prisma.ridaCommentaire.update({
+                        where: { id: c.id },
+                        data: { asana_gid: String(r.data.gid) }
+                    });
+                    poses++;
+                }
+                res.commentaires = poses;
+                res.resultat = 'ok';
+            } catch (e) {
+                res.resultat = 'erreur';
+                res.message = messageErreur(e);
+                if ((e as any).statutAsana === 401) interrompu = true;
+            }
+        }
+
+        const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }).catch(() => []);
+        const t = totaux(lignes, orph.length, true);
+        const detail = lignes.filter(l => l.action !== 'ignoree' || l.resultat).slice(0, MAX_DETAIL_JOURNAL);
+        const journal = await prisma.ridaSyncJournal.create({
+            data: {
+                rida_id: ridaId,
+                mode: 'envoi',
+                auteur_id: userId,
+                nb_creees: t.creees,
+                nb_maj: t.maj,
+                nb_ignorees: t.ignorees,
+                nb_erreurs: t.erreurs,
+                nb_orphelines: t.orphelines,
+                nb_commentaires: t.commentaires,
+                detail: JSON.stringify({ lignes: detail, orphelines: orph, avertissements: [...avert] })
+            }
+        });
+        return {
+            rida_id: ridaId,
+            mode: 'envoi',
+            projet_gid: ctx.projet,
+            section,
+            lignes,
+            orphelines: orph,
+            avertissements: [...avert],
+            totaux: t,
+            journal_id: journal.id
+        };
+    } finally {
+        enCours.delete(ridaId);
+    }
+}
+
+// ---------- Journal ----------
+
+export async function listJournal(id: unknown) {
+    const ridaId = idParam(id);
+    const entrees = await prisma.ridaSyncJournal.findMany({
+        where: { rida_id: ridaId },
+        orderBy: { id: 'desc' },
+        take: 50
+    });
+    const auteurs = await prisma.user.findMany({
+        where: { id: { in: entrees.map(e => e.auteur_id).filter((x): x is number => x !== null) } },
+        select: { id: true, prenom: true, nom: true }
+    });
+    const nom = new Map(auteurs.map(a => [a.id, `${a.prenom} ${a.nom}`.trim()]));
+    return entrees.map(({ detail: _detail, ...e }) => ({ ...e, auteur_nom: nom.get(e.auteur_id ?? -1) ?? '' }));
+}
+
+export async function detailJournal(id: unknown, journalId: unknown) {
+    const e = await prisma.ridaSyncJournal.findFirst({ where: { id: idParam(journalId), rida_id: idParam(id) } });
+    if (!e) throw notFound('Entrée de journal introuvable');
+    let detail: unknown = {};
+    try {
+        detail = JSON.parse(e.detail);
+    } catch {
+        /* détail illisible : entrée affichée sans lignes */
+    }
+    return { ...e, detail };
+}
