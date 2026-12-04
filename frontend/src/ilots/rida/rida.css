@@ -817,34 +817,31 @@ button.rida-pastille {
     display: block;
     margin: 0 auto;
 }
-.rida-regles .rida-table th:nth-child(1),
-.rida-regles .rida-table th:nth-child(9),
-.rida-regles .rida-table th:nth-child(10) {
+.rida-regles .rida-table [data-col='actif'],
+.rida-regles .rida-table [data-col='barre'],
+.rida-regles .rida-table [data-col='gras'] {
     width: 64px;
 }
-.rida-regles .rida-table th:nth-child(2) {
+.rida-regles .rida-table [data-col='nom'] {
     width: 18%;
 }
-.rida-regles .rida-table th:nth-child(3),
-.rida-regles .rida-table th:nth-child(4) {
+.rida-regles .rida-table [data-col='champ'],
+.rida-regles .rida-table [data-col='operateur'] {
     width: 12%;
 }
-.rida-regles .rida-table th:nth-child(5) {
+.rida-regles .rida-table [data-col='valeur'] {
     width: 14%;
 }
-.rida-regles .rida-table th:nth-child(6) {
+.rida-regles .rida-table [data-col='cible'] {
     width: 112px;
 }
-.rida-regles .rida-table th:nth-child(7),
-.rida-regles .rida-table th:nth-child(8) {
+.rida-regles .rida-table [data-col='couleur_texte'],
+.rida-regles .rida-table [data-col='couleur_fond'] {
     width: 108px;
-}
-.rida-regles .rida-table th:nth-child(11) {
-    width: 150px;
-}
-.rida-regles .rida-table td:nth-child(7),
-.rida-regles .rida-table td:nth-child(8) {
     white-space: nowrap;
+}
+.rida-regles .rida-table [data-col='actions'] {
+    width: 150px;
 }
 .rida-regles .rida-table td.rida-actions {
     display: flex;
@@ -1095,4 +1092,57 @@ button.rida-pastille {
 }
 .rida-liste #ridaTableListe td.rida-actions button:not(.rida-lien) {
     padding: 7px 12px;
+}
+
+.rida-colonne--cible {
+    box-shadow: inset 3px 0 0 #f1c40f;
+}
+th[draggable='true'] {
+    cursor: grab;
+}
+
+/* Import du classeur : tableaux aérés */
+.rida-import .rida-table {
+    margin: 8px 0 22px;
+}
+.rida-import .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-import .rida-table th .rida-tri {
+    padding: 11px 14px;
+}
+.rida-import .rida-table th:not(:has(button)) {
+    padding: 11px 14px;
+}
+.rida-import .rida-table td {
+    padding: 10px 14px;
+    vertical-align: middle;
+}
+.rida-import .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-import .rida-table td select,
+.rida-import .rida-table td input:not([type='checkbox']) {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rida-import .rida-table [data-col='nb'] {
+    width: 130px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.rida-import .rida-table th[data-col='nb'] .rida-tri {
+    text-align: right;
+}
+.rida-import .rida-table [data-col='source'],
+.rida-import .rida-table [data-col='cible'] {
+    width: 40%;
+}
+.rida-import__nature h4 {
+    margin: 22px 0 6px;
+}
+.rida-import > .rida-import__bloc > p {
+    margin: 0 0 14px;
+    line-height: 1.5;
 }

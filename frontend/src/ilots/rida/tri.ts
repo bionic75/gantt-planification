@@ -31,3 +31,35 @@ export function trierPar<T>(items: readonly T[], tri: EtatTri | null, valeur: (i
         })
         .map(x => x.item);
 }
+
+/** Déplace la colonne `de` à la place de la colonne `vers` ; ordre inchangé si l'une est inconnue */
+export function deplacerCle(ordre: readonly string[], de: string, vers: string): string[] {
+    const a = ordre.indexOf(de);
+    const b = ordre.indexOf(vers);
+    if (a < 0 || b < 0 || a === b) return [...ordre];
+    const r = [...ordre];
+    r.splice(a, 1);
+    r.splice(b, 0, de);
+    return r;
+}
+
+/** Ordre mémorisé sur le poste (localStorage) ; une colonne inconnue est écartée, une colonne absente est ajoutée en fin */
+export function ordreMemorise(cle: string, defaut: readonly string[]): string[] {
+    try {
+        const brut = JSON.parse(localStorage.getItem(cle) ?? '[]');
+        const connues = Array.isArray(brut)
+            ? brut.filter((c: unknown) => typeof c === 'string' && defaut.includes(c))
+            : [];
+        return [...new Set([...connues, ...defaut])];
+    } catch {
+        return [...defaut];
+    }
+}
+
+export function memoriserOrdre(cle: string, ordre: readonly string[]) {
+    try {
+        localStorage.setItem(cle, JSON.stringify(ordre));
+    } catch {
+        /* stockage indisponible : l'ordre ne sera pas conservé */
+    }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { basculerTriSimple, trierPar } from './tri';
+import { afterEach } from 'vitest';
+import { basculerTriSimple, deplacerCle, memoriserOrdre, ordreMemorise, trierPar } from './tri';
 
 const val = (o: { n: string | number | null }) => o.n;
 
@@ -34,5 +35,23 @@ describe('trierPar', () => {
             'R9',
             'R10'
         ]);
+    });
+});
+
+describe('ordre des colonnes', () => {
+    afterEach(() => localStorage.clear());
+    it('déplace une colonne à la place d’une autre', () => {
+        expect(deplacerCle(['a', 'b', 'c'], 'a', 'c')).toEqual(['b', 'c', 'a']);
+        expect(deplacerCle(['a', 'b', 'c'], 'c', 'a')).toEqual(['c', 'a', 'b']);
+        expect(deplacerCle(['a', 'b', 'c'], 'a', 'zz')).toEqual(['a', 'b', 'c']);
+    });
+    it('mémorise l’ordre ; inconnues écartées, nouvelles colonnes ajoutées en fin', () => {
+        expect(ordreMemorise('k', ['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
+        memoriserOrdre('k', ['c', 'x', 'a']);
+        expect(ordreMemorise('k', ['a', 'b', 'c'])).toEqual(['c', 'a', 'b']);
+    });
+    it('stockage illisible : ordre par défaut', () => {
+        localStorage.setItem('k', '{pas du json');
+        expect(ordreMemorise('k', ['a', 'b'])).toEqual(['a', 'b']);
     });
 });

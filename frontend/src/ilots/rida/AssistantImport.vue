@@ -16,6 +16,8 @@ import {
     type Rida
 } from '@/api/rida';
 import { cleValeur, lots, rapportTexte, versBase64 } from './calculs';
+import EnteteTri from './EnteteTri.vue';
+import { basculerTriSimple, deplacerCle, memoriserOrdre, ordreMemorise, trierPar, type EtatTri } from './tri';
 
 const emit = defineEmits<{ erreur: [string]; importe: [] }>();
 
@@ -56,6 +58,48 @@ const occupe = ref('');
 const nomFichier = ref('');
 const contenu = ref('');
 const feuilles = ref<Ligne[]>([]);
+
+// Tris d'affichage (les données et l'ordre de l'import ne changent pas)
+const triOnglets = ref<EtatTri | null>(null);
+const triValeurs = reactive<Record<string, EtatTri | null>>({});
+const triBilan = ref<EtatTri | null>(null);
+const COLS_ONGLETS = [
+    { cle: 'choisie', titre: '✓' },
+    { cle: 'nom', titre: 'Onglet' },
+    { cle: 'format', titre: 'Format' },
+    { cle: 'nbLignes', titre: 'Lignes' },
+    { cle: 'cible', titre: 'RIDA cible' }
+];
+const COLS_BILAN = [
+    { cle: 'feuille', titre: 'Onglet' },
+    { cle: 'lues', titre: 'Lues' },
+    { cle: 'importees', titre: 'Importées' },
+    { cle: 'dejaPresentes', titre: 'Déjà présentes' },
+    { cle: 'renumerotees', titre: 'Renumérotées' },
+    { cle: 'nbAnomalies', titre: 'Anomalies' }
+];
+const COLS_VALEURS = [
+    { cle: 'source', titre: 'Valeur du classeur' },
+    { cle: 'nb', titre: 'Occurrences' },
+    { cle: 'cible', titre: 'Valeur cible' }
+];
+const CLE_ORDRE_VALEURS = 'rida.import.valeurs.colonnes';
+const ordreValeurs = ref(
+    ordreMemorise(
+        CLE_ORDRE_VALEURS,
+        COLS_VALEURS.map(c => c.cle)
+    )
+);
+const colonnesValeurs = computed(() => ordreValeurs.value.map(k => COLS_VALEURS.find(c => c.cle === k)!));
+function deplacerValeurs(de: string, vers: string) {
+    ordreValeurs.value = deplacerCle(ordreValeurs.value, de, vers);
+    memoriserOrdre(CLE_ORDRE_VALEURS, ordreValeurs.value);
+}
+function decalerValeurs(cle: string, sens: -1 | 1) {
+    const cible = ordreValeurs.value[ordreValeurs.value.indexOf(cle) + sens];
+    if (cible) deplacerValeurs(cle, cible);
+}
+const minuscule = (v: unknown) => (typeof v === 'string' ? v.toLowerCase() : (v as number | null | undefined));
 const ridas = ref<Rida[]>([]);
 const referentiels = ref<Referentiels | null>(null);
 const apercu = ref<ApercuImport | null>(null);
@@ -71,6 +115,20 @@ const ecraser = ref(false);
 const bilans = ref<BilanFeuilleImport[]>([]);
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
+const ongletsAffiches = computed(() =>
+    trierPar(feuilles.value, triOnglets.value, (f, cle) =>
+        cle === 'choisie' ? (f.choisie ? 1 : 0) : cle === 'cible' ? f.cible : minuscule((f as never)[cle])
+    )
+);
+const bilansAffiches = computed(() =>
+    trierPar(bilans.value, triBilan.value, (b, cle) =>
+        cle === 'nbAnomalies' ? b.anomalies.length : minuscule((b as never)[cle])
+    )
+);
+const valeursAffichees = (nature: string) =>
+    trierPar(apercu.value?.valeurs[nature as NatureImport] ?? [], triValeurs[nature] ?? null, (v, cle) =>
+        cle === 'cible' ? (regles[nature as NatureImport]?.[cleValeur(v.source)] ?? '') : minuscule((v as never)[cle])
+    );
 const choisies = computed(() => feuilles.value.filter(f => f.choisie));
 const totalLignes = computed(() => choisies.value.reduce((n, f) => n + f.nbLignes, 0));
 
@@ -208,16 +266,19 @@ function recommencer() {
             <table id="ridaImportOnglets" class="rida-table" aria-label="Onglets du classeur">
                 <thead>
                     <tr>
-                        <th scope="col"></th>
-                        <th scope="col">Onglet</th>
-                        <th scope="col">Format</th>
-                        <th scope="col">Lignes</th>
-                        <th scope="col">RIDA cible</th>
+                        <EnteteTri
+                            v-for="c in COLS_ONGLETS"
+                            :key="c.cle"
+                            :cle="c.cle"
+                            :titre="c.titre"
+                            :tri="triOnglets"
+                            @trier="triOnglets = basculerTriSimple(triOnglets, $event)"
+                        />
                         <th scope="col">Colonnes</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="f in feuilles" :key="f.nom" :class="{ 'rida-import__hors': f.format === 'hors' }">
+                    <tr v-for="f in ongletsAffiches" :key="f.nom" :class="{ 'rida-import__hors': f.format === 'hors' }">
                         <td>
                             <input
                                 v-model="f.choisie"
@@ -286,31 +347,46 @@ function recommencer() {
                 <table class="rida-table" :aria-label="`Valeurs à arbitrer : ${n.titre}`">
                     <thead>
                         <tr>
-                            <th scope="col">Valeur du classeur</th>
-                            <th scope="col">Occurrences</th>
-                            <th scope="col">Valeur cible</th>
+                            <EnteteTri
+                                v-for="c in colonnesValeurs"
+                                :key="c.cle"
+                                :cle="c.cle"
+                                :titre="c.titre"
+                                :tri="triValeurs[n.cle] ?? null"
+                                :data-col="c.cle"
+                                deplacable
+                                @trier="triValeurs[n.cle] = basculerTriSimple(triValeurs[n.cle] ?? null, $event)"
+                                @deposer="deplacerValeurs"
+                                @decaler="decalerValeurs"
+                            />
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="v in apercu.valeurs[n.cle]" :key="v.source" :class="`rida-import__etat--${v.etat}`">
-                            <td>{{ v.source }}</td>
-                            <td>{{ v.nb }}</td>
-                            <td>
-                                <input
-                                    v-if="libreAutorise(n.cle)"
-                                    v-model="regles[n.cle][cleValeur(v.source)]"
-                                    :list="`ridaOptions-${n.cle}`"
-                                    :aria-label="`Valeur cible de ${v.source}`"
-                                />
-                                <select
-                                    v-else
-                                    v-model="regles[n.cle][cleValeur(v.source)]"
-                                    :aria-label="`Valeur cible de ${v.source}`"
-                                >
-                                    <option value="">—</option>
-                                    <option v-for="o in options(n.cle)" :key="o" :value="o">{{ o }}</option>
-                                </select>
-                            </td>
+                        <tr
+                            v-for="v in valeursAffichees(n.cle)"
+                            :key="v.source"
+                            :class="`rida-import__etat--${v.etat}`"
+                        >
+                            <template v-for="c in ordreValeurs" :key="c">
+                                <td v-if="c === 'source'" data-col="source">{{ v.source }}</td>
+                                <td v-else-if="c === 'nb'" data-col="nb">{{ v.nb }}</td>
+                                <td v-else data-col="cible">
+                                    <input
+                                        v-if="libreAutorise(n.cle)"
+                                        v-model="regles[n.cle][cleValeur(v.source)]"
+                                        :list="`ridaOptions-${n.cle}`"
+                                        :aria-label="`Valeur cible de ${v.source}`"
+                                    />
+                                    <select
+                                        v-else
+                                        v-model="regles[n.cle][cleValeur(v.source)]"
+                                        :aria-label="`Valeur cible de ${v.source}`"
+                                    >
+                                        <option value="">—</option>
+                                        <option v-for="o in options(n.cle)" :key="o" :value="o">{{ o }}</option>
+                                    </select>
+                                </td>
+                            </template>
                         </tr>
                     </tbody>
                 </table>
@@ -345,16 +421,18 @@ function recommencer() {
             <table class="rida-table" aria-label="Bilan de l'import">
                 <thead>
                     <tr>
-                        <th scope="col">Onglet</th>
-                        <th scope="col">Lues</th>
-                        <th scope="col">Importées</th>
-                        <th scope="col">Déjà présentes</th>
-                        <th scope="col">Renumérotées</th>
-                        <th scope="col">Anomalies</th>
+                        <EnteteTri
+                            v-for="c in COLS_BILAN"
+                            :key="c.cle"
+                            :cle="c.cle"
+                            :titre="c.titre"
+                            :tri="triBilan"
+                            @trier="triBilan = basculerTriSimple(triBilan, $event)"
+                        />
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="b in bilans" :key="b.feuille">
+                    <tr v-for="b in bilansAffiches" :key="b.feuille">
                         <td>{{ b.feuille }}</td>
                         <td>{{ b.lues }}</td>
                         <td>{{ b.importees }}</td>
