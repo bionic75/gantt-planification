@@ -94,9 +94,29 @@
 .rida-onglet__fermer {
     background: none;
     border: none;
-    color: #fff;
+    color: #e74c3c;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.rida-onglet__fermer:hover,
+.rida-onglet__fermer:focus-visible {
+    background: #e74c3c;
+    color: #fff;
+}
+/* Onglets des RIDA ouverts : teinte verte, distincte des onglets fixes */
+.rida-onglet .tab-btn {
+    background-color: #1b6b66;
+}
+.rida-onglet .tab-btn:hover {
+    background-color: #218a83;
+}
+.rida-onglet .tab-btn.active {
+    background-color: #16a085;
+    border-bottom-color: #0e6b5a;
 }
 .rida-param {
     display: grid;
