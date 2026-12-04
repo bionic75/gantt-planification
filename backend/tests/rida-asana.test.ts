@@ -75,6 +75,8 @@ beforeAll(async () => {
                     ]
                 });
             if (url.pathname === `/projects/${PROJET}/project_briefs` && req.method === 'POST') {
+                if (/<p>|<p /.test(String(corps.data.html_text)))
+                    return json({ errors: [{ message: 'XML is invalid' }] }, 400);
                 if (asanaEtat.tableRefusee && String(corps.data.html_text).includes('<table>'))
                     return json({ errors: [{ message: 'table non supportée' }] }, 400);
                 asanaEtat.brief = { gid: 'brief-1', html: corps.data.html_text };
@@ -82,6 +84,8 @@ beforeAll(async () => {
             }
             if ((m = /^\/project_briefs\/([\w-]+)$/.exec(url.pathname)) && asanaEtat.brief) {
                 if (req.method === 'PUT') {
+                    if (/<p>|<p /.test(String(corps.data.html_text)))
+                        return json({ errors: [{ message: 'XML is invalid' }] }, 400);
                     if (asanaEtat.tableRefusee && String(corps.data.html_text).includes('<table>'))
                         return json({ errors: [{ message: 'table non supportée' }] }, 400);
                     asanaEtat.brief.html = corps.data.html_text;
@@ -149,14 +153,29 @@ beforeAll(async () => {
             if (url.pathname === '/tasks' && req.method === 'POST') {
                 if (asanaEtat.echecs.some(e => String(corps.data.name).includes(e)))
                     return json({ errors: [{ message: 'panne simulée' }] }, 500);
+                // Comme ASANA : « memberships » refusé à la création, un projet (ou espace, ou parent) est obligatoire
+                if (
+                    corps.data.memberships ||
+                    !(corps.data.projects?.length || corps.data.workspace || corps.data.parent)
+                )
+                    return json(
+                        { errors: [{ message: 'You should specify one of workspace, parent, projects' }] },
+                        400
+                    );
                 const t: Tache = {
                     gid: gid(),
-                    section: corps.data.memberships?.[0]?.section ?? '',
+                    section: '',
                     data: { ...corps.data },
                     stories: []
                 };
                 asanaEtat.taches.set(t.gid, t);
                 return json({ data: { gid: t.gid } }, 201);
+            }
+            if ((m = /^\/sections\/(\w+)\/addTask$/.exec(url.pathname)) && req.method === 'POST') {
+                const t = asanaEtat.taches.get(corps.data.task);
+                if (!t) return json({ errors: [{ message: 'introuvable' }] }, 404);
+                t.section = m[1]!;
+                return json({ data: {} });
             }
             if ((m = /^\/tasks\/(\w+)$/.exec(url.pathname)) && req.method === 'PUT') {
                 const t = asanaEtat.taches.get(m[1]!);

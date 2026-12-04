@@ -562,12 +562,24 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
                     }
                 }
                 if (!gid) {
+                    // ASANA n'accepte pas « memberships » à la création : la tâche est créée dans le projet, puis rangée
+                    // dans la section
                     const r = await asanaApi(ctx.token, '/tasks', {
                         method: 'POST',
-                        body: { data: { ...charge, memberships: [{ project: ctx.projet, section: sectionGid }] } }
+                        body: { data: { ...charge, projects: [ctx.projet] } }
                     });
                     gid = String(r.data.gid);
                     await prisma.ridaLigne.update({ where: { id: ligne.id }, data: { asana_gid: gid } });
+                    try {
+                        await asanaApi(ctx.token, `/sections/${encodeURIComponent(sectionGid)}/addTask`, {
+                            method: 'POST',
+                            body: { data: { task: gid } }
+                        });
+                    } catch (e) {
+                        avert.add(
+                            `Tâche « ${charge.name} » créée mais non rangée dans la section RIDA : ${messageErreur(e)}`
+                        );
+                    }
                 }
                 // Mémorisé tout de suite : si un commentaire échoue, la tâche n'est pas recréée au prochain envoi
                 await prisma.ridaLigne.update({

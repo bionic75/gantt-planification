@@ -47,15 +47,19 @@ const cellules = (l: Ligne) => [
 
 function pied(lignes: Ligne[]) {
     const reste = lignes.length - MAX_LIGNES_BRIEF;
-    return reste > 0 ? `<p>… et ${reste} autre(s) ligne(s) dans l'application.</p>` : '';
+    return reste > 0 ? `\n… et ${reste} autre(s) ligne(s) dans l'application.` : '';
 }
 
 /** Bloc du brief : titre, mention de mise à jour, puis la table (ou une liste en repli) */
-export function blocBrief(nom: string, lignes: Ligne[], forme: 'tableau' | 'liste', maintenant = new Date()) {
+export function blocBrief(nom: string, lignes: Ligne[], forme: 'tableau' | 'liste' | 'texte', maintenant = new Date()) {
     const visibles = lignes.slice(0, MAX_LIGNES_BRIEF);
-    const entete = `<h2>${TITRE_BRIEF} : ${echapper(nom)}</h2><p>Mis à jour depuis l'application le ${echapper(
+    // Texte riche ASANA : pas de <p>, les paragraphes sont séparés par des retours à la ligne
+    const entete = `\n<h2>${TITRE_BRIEF} : ${echapper(nom)}</h2>\nMis à jour depuis l'application le ${echapper(
         maintenant.toLocaleDateString('fr-FR')
-    )}. Ne rien écrire sous ce titre : le bloc est réécrit à chaque envoi.</p>`;
+    )}. Ne rien écrire sous ce titre : le bloc est réécrit à chaque envoi.\n`;
+    if (forme === 'texte')
+        // Dernier recours : lignes de texte simples, sans aucune balise de liste ou de table
+        return `${entete}${visibles.map(l => `\n${cellules(l).map(echapper).filter(Boolean).join(' | ')}`).join('')}${pied(lignes)}`;
     if (forme === 'liste')
         return `${entete}<ul>${visibles
             .map(l => `<li>${cellules(l).map(echapper).filter(Boolean).join(' | ')}</li>`)
@@ -80,7 +84,7 @@ export function fusionnerBrief(existant: string, bloc: string) {
 }
 
 export interface ResultatBrief {
-    etat: 'tableau' | 'liste' | 'erreur';
+    etat: 'tableau' | 'liste' | 'texte' | 'erreur';
     message?: string;
 }
 
@@ -95,7 +99,7 @@ export async function ecrireBrief(token: string, projet: string, nom: string, li
                       ?.html_text ?? ''
               )
             : '';
-        for (const forme of ['tableau', 'liste'] as const) {
+        for (const forme of ['tableau', 'liste', 'texte'] as const) {
             const html = fusionnerBrief(existant, blocBrief(nom, lignes, forme));
             try {
                 if (gidBrief)
@@ -110,7 +114,7 @@ export async function ecrireBrief(token: string, projet: string, nom: string, li
                     });
                 return { etat: forme };
             } catch (e) {
-                if (forme === 'liste') throw e;
+                if (forme === 'texte') throw e;
                 // table refusée (texte riche invalide) : on retente en liste
             }
         }

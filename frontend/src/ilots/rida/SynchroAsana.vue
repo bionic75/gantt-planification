@@ -150,6 +150,9 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                     <template v-else-if="rapport.brief.etat === 'liste'">
                         ✅ Écrit dans le brief sous forme de liste (ASANA a refusé la table).
                     </template>
+                    <template v-else-if="rapport.brief.etat === 'texte'">
+                        ✅ Écrit dans le brief sous forme de lignes de texte (ASANA a refusé table et liste).
+                    </template>
                     <template v-else>
                         <span class="rida-rouge">⚠ Brief non mis à jour : {{ rapport.brief.message }}</span>
                     </template>

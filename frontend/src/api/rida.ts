@@ -396,7 +396,7 @@ export interface RapportAsana {
         commentaires: number;
     };
     journal_id?: number;
-    brief?: { etat: 'tableau' | 'liste' | 'erreur'; message?: string };
+    brief?: { etat: 'tableau' | 'liste' | 'texte' | 'erreur'; message?: string };
 }
 
 export interface EntreeJournalAsana {
