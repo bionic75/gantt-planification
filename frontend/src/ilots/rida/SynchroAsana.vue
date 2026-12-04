@@ -15,6 +15,8 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; erreur: [string]; envoye: [] }>();
 
 const portee = ref<PorteeAsana>('modifiees');
+// Écrire aussi le tableau du RIDA dans le brief du projet (onglet Aperçu d'ASANA)
+const ecrireBrief = ref(false);
 const rapport = ref<RapportAsana | null>(null);
 const occupe = ref(false);
 const journal = ref<EntreeJournalAsana[]>([]);
@@ -47,7 +49,7 @@ const apercu = () =>
 
 const envoyer = () =>
     agir(async () => {
-        rapport.value = await apiRida.asanaEnvoyer(props.ridaId, corps());
+        rapport.value = await apiRida.asanaEnvoyer(props.ridaId, { ...corps(), brief: ecrireBrief.value });
         emit('envoye');
         await chargerJournal();
     });
@@ -110,12 +112,20 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                     </option>
                 </select>
             </label>
+            <label class="rida-asana__brief">
+                <input v-model="ecrireBrief" type="checkbox" />
+                Écrire aussi le tableau du RIDA dans le brief du projet (onglet Aperçu d'ASANA)
+            </label>
+            <small v-if="ecrireBrief" class="rida-asana__brief-aide">
+                Le brief est remplacé sous le titre « Tableau RIDA » ; le reste du brief est conservé. Ne rien écrire
+                sous ce titre.
+            </small>
             <div class="rida-export__actions">
                 <button type="button" :disabled="occupe" @click="apercu">👁 Aperçu</button>
                 <button
                     type="button"
                     class="rida-export__action"
-                    :disabled="occupe || !rapport || rapport.mode === 'envoi' || !aEnvoyer"
+                    :disabled="occupe || !rapport || rapport.mode === 'envoi' || (!aEnvoyer && !ecrireBrief)"
                     @click="envoyer"
                 >
                     ⬆ Envoyer vers ASANA
@@ -132,6 +142,17 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                     erreur(s) · {{ rapport.totaux.commentaires }} commentaire(s)
                     <template v-if="rapport.section === 'a_creer'"> · la section « RIDA » sera créée</template>
                     <template v-else-if="rapport.section === 'creee'"> · section « RIDA » créée</template>
+                </p>
+                <p v-if="rapport.brief" role="status">
+                    <template v-if="rapport.brief.etat === 'tableau'"
+                        >✅ Tableau écrit dans le brief du projet.</template
+                    >
+                    <template v-else-if="rapport.brief.etat === 'liste'">
+                        ✅ Écrit dans le brief sous forme de liste (ASANA a refusé la table).
+                    </template>
+                    <template v-else>
+                        <span class="rida-rouge">⚠ Brief non mis à jour : {{ rapport.brief.message }}</span>
+                    </template>
                 </p>
                 <ul v-if="rapport.avertissements.length" class="rida-asana__avert">
                     <li v-for="a in rapport.avertissements" :key="a">⚠ {{ a }}</li>

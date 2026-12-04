@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { apiRida, type Rida, type ThemeRida } from '@/api/rida';
+import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { dateHeureFr, GROUPES } from './calculs';
 import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
@@ -12,6 +13,7 @@ import SynchroAsana from './SynchroAsana.vue';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
 const props = defineProps<{ admin: boolean }>();
+const confirmer = useConfirmation();
 const emit = defineEmits<{ ouvrir: [Rida]; erreur: [string] }>();
 
 const ridas = ref<Rida[]>([]);
@@ -27,9 +29,57 @@ const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
 const nouveauType = ref<Rida['type']>('samu');
 
+// RIDA masqués de l'affichage (propre à ce navigateur) : rien n'est supprimé
+const CLE_MASQUES = 'rida.liste.masques';
+function lireMasques(): number[] {
+    try {
+        const v = JSON.parse(localStorage.getItem(CLE_MASQUES) ?? '[]');
+        return Array.isArray(v) ? v.filter(x => Number.isInteger(x)) : [];
+    } catch {
+        return [];
+    }
+}
+const masques = ref<number[]>(lireMasques());
+function memoriserMasques() {
+    try {
+        localStorage.setItem(CLE_MASQUES, JSON.stringify(masques.value));
+    } catch {
+        /* stockage indisponible */
+    }
+}
+function masquer(r: Rida) {
+    masques.value = [...masques.value, r.id];
+    selection.value = selection.value.filter(id => id !== r.id);
+    memoriserMasques();
+}
+function toutAfficher() {
+    masques.value = [];
+    memoriserMasques();
+}
+const nbMasques = computed(() => ridas.value.filter(r => masques.value.includes(r.id)).length);
+
+async function supprimerRida(r: Rida) {
+    if (
+        !(await confirmer(
+            `Supprimer définitivement le RIDA « ${r.nom} » avec ses lignes, commentaires et historique ? Cette action est irréversible.`,
+            'Supprimer'
+        ))
+    )
+        return;
+    try {
+        await apiRida.supprimer(r.id);
+        masques.value = masques.value.filter(id => id !== r.id);
+        memoriserMasques();
+        await charger();
+    } catch (e) {
+        emit('erreur', e instanceof Error ? e.message : 'Suppression impossible');
+    }
+}
+
 const filtrees = computed(() =>
     ridas.value.filter(
         r =>
+            !masques.value.includes(r.id) &&
             (filtre.value === 'tous' || r.statut === filtre.value) &&
             (!chefFiltre.value || String(r.chef_projet_id ?? '') === chefFiltre.value)
     )
@@ -199,6 +249,15 @@ defineExpose({ charger });
                 {{ total.diffuser }} à diffuser
             </span>
             <button
+                v-if="nbMasques"
+                type="button"
+                class="rida-liste__masques"
+                :title="`Réafficher les ${nbMasques} RIDA masqué(s)`"
+                @click="toutAfficher"
+            >
+                👁 Afficher les RIDA masqués ({{ nbMasques }})
+            </button>
+            <button
                 id="ridaExporter"
                 type="button"
                 :title="selection.length ? '' : 'Cochez les RIDA à exporter, ou exportez tous les RIDA affichés'"
@@ -338,6 +397,14 @@ defineExpose({ charger });
                     </td>
                     <td class="rida-actions">
                         <button type="button" class="rida-lien" @click="emit('ouvrir', r)">Ouvrir</button>
+                        <button
+                            type="button"
+                            :aria-label="`Masquer ${r.nom}`"
+                            title="Masquer ce RIDA de la liste"
+                            @click="masquer(r)"
+                        >
+                            👁
+                        </button>
                         <button type="button" :aria-label="`Exporter ${r.nom}`" @click="exporter(r, 'excel')">⬇</button>
                         <button type="button" :aria-label="`Mail de ${r.nom}`" @click="exporter(r, 'mail')">✉</button>
                         <button
@@ -347,6 +414,16 @@ defineExpose({ charger });
                             @click="asanaPour = r"
                         >
                             🔄
+                        </button>
+                        <button
+                            v-if="props.admin"
+                            type="button"
+                            class="rida-actions__suppression"
+                            :aria-label="`Supprimer ${r.nom}`"
+                            title="Supprimer ce RIDA (définitif)"
+                            @click="supprimerRida(r)"
+                        >
+                            🗑
                         </button>
                     </td>
                 </tr>

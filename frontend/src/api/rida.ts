@@ -396,6 +396,7 @@ export interface RapportAsana {
         commentaires: number;
     };
     journal_id?: number;
+    brief?: { etat: 'tableau' | 'liste' | 'erreur'; message?: string };
 }
 
 export interface EntreeJournalAsana {
@@ -417,6 +418,11 @@ export interface ChampsAsana {
     priorite: string;
     thematique: string;
     numero: string;
+    origine: string;
+    porteur: string;
+    ouverture: string;
+    cloture: string;
+    diffusion: string;
 }
 
 export interface CorrespondanceAsana {
@@ -504,7 +510,7 @@ export const apiRida = {
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),
-    asanaEnvoyer: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
+    asanaEnvoyer: (id: number, corps: { portee: PorteeAsana; lignes?: number[]; brief?: boolean }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
     asanaJournal: (id: number) => api.get<EntreeJournalAsana[]>(`/rida/${id}/asana/journal`),
     asanaJournalDetail: (id: number, journalId: number) =>

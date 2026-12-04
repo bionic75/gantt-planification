@@ -10,6 +10,7 @@ import { getSetting, setSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
 import { backgroundAppUrl } from '../cra/cra.notifications.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
+import { ecrireBrief, type ResultatBrief } from './rida.asana.brief.ts';
 
 export const NOM_SECTION = 'RIDA';
 const MAX_TITRE = 120;
@@ -62,17 +63,47 @@ export interface ChampAsana {
     sorte: string;
     options: Array<{ gid: string; nom: string }>;
 }
-type Champs = Partial<Record<'type' | 'statut' | 'priorite' | 'thematique' | 'numero', ChampAsana>>;
+type Champs = Partial<
+    Record<
+        | 'type'
+        | 'statut'
+        | 'priorite'
+        | 'thematique'
+        | 'numero'
+        | 'origine'
+        | 'porteur'
+        | 'ouverture'
+        | 'cloture'
+        | 'diffusion',
+        ChampAsana
+    >
+>;
 
 export type CleChamp = keyof Champs;
-export const CLES_CHAMPS: CleChamp[] = ['type', 'statut', 'priorite', 'thematique', 'numero'];
+export const CLES_CHAMPS: CleChamp[] = [
+    'type',
+    'statut',
+    'priorite',
+    'thematique',
+    'numero',
+    'origine',
+    'porteur',
+    'ouverture',
+    'cloture',
+    'diffusion'
+];
 /** Noms des champs personnalisés ASANA à remplir (modifiables par l'administrateur) */
 export const LIBELLES_CHAMPS_DEFAUT: Record<CleChamp, string> = {
     type: 'Type',
     statut: 'Statut',
     priorite: 'Priorité',
     thematique: 'Thématique',
-    numero: 'N° RIDA'
+    numero: 'N° RIDA',
+    origine: 'Origine',
+    porteur: 'Porteur',
+    ouverture: 'Ouverture',
+    cloture: 'Clôture',
+    diffusion: 'À diffuser'
 };
 const CLE_LIBELLES = 'rida_asana_champs';
 
@@ -154,6 +185,7 @@ export function champsConnus(settings: any[], libelles: Record<CleChamp, string>
 }
 
 function valeurChamp(champ: ChampAsana, valeur: string | number, avert: Set<string>, nom: string) {
+    if (champ.sorte === 'date') return valeur ? { date: String(valeur) } : null;
     if (champ.sorte === 'number') return typeof valeur === 'number' ? valeur : Number(valeur) || null;
     if (champ.sorte === 'enum') {
         const o = champ.options.find(x => normaliser(x.nom) === normaliser(String(valeur)));
@@ -170,7 +202,7 @@ export interface Charge {
     due_on: string | null;
     completed: boolean;
     assignee?: string;
-    custom_fields?: Record<string, string | number | null>;
+    custom_fields?: Record<string, string | number | { date: string } | null>;
 }
 
 export function construireCharge(
@@ -194,7 +226,12 @@ export function construireCharge(
         ['statut', 'Statut', l.statut],
         ['priorite', 'Priorité', l.priorite],
         ['thematique', 'Thématique', l.thematique],
-        ['numero', 'N° RIDA', l.numero]
+        ['numero', 'N° RIDA', l.numero],
+        ['origine', 'Origine', l.origine],
+        ['porteur', 'Porteur', l.porteur],
+        ['ouverture', 'Ouverture', l.date_ouverture ?? ''],
+        ['cloture', 'Clôture', l.date_cloture ?? ''],
+        ['diffusion', 'À diffuser', l.diffusable ? 'Oui' : 'Non']
     ];
     for (const [k, nom, v] of valeurs) {
         const champ = champs[k];
@@ -332,6 +369,8 @@ export interface Rapport {
         commentaires: number;
     };
     journal_id?: number;
+    /** Tableau écrit dans le brief du projet (sur demande) */
+    brief?: ResultatBrief;
 }
 
 const GID_URL = /\/(?:0|project)\/(\d{5,})/;
@@ -557,6 +596,15 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
         }
 
         if (!interrompu) await poserLienRida(ctx.token, ctx.projet, { id: ridaId, nom: ctx.rida.nom });
+        const brief =
+            !interrompu && corps?.brief === true
+                ? await ecrireBrief(
+                      ctx.token,
+                      ctx.projet,
+                      ctx.rida.nom,
+                      await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, orderBy: { numero: 'asc' } })
+                  )
+                : undefined;
 
         const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }, ridaId).catch(() => []);
         const t = totaux(lignes, orph.length, true);
@@ -584,7 +632,8 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
             orphelines: orph,
             avertissements: [...avert],
             totaux: t,
-            journal_id: journal.id
+            journal_id: journal.id,
+            brief
         };
     } finally {
         enCours.delete(ridaId);

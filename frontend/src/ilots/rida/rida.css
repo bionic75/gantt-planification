@@ -1615,3 +1615,20 @@ button.rida-pastille--active {
     width: auto;
     margin: 0;
 }
+
+.rida-asana__brief {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+.rida-asana__brief input {
+    width: auto;
+    margin: 0;
+}
+
+.rida-actions__suppression:hover {
+    background: #c0392b;
+    border-color: #c0392b;
+}
