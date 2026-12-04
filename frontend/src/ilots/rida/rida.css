@@ -1344,6 +1344,8 @@ button.rida-pastille--active {
     margin: 0;
     padding: 9px 0;
     border-top: 1px solid #ecf0f1;
+}
+
 /* Historique d'une ligne */
 .rida-historique {
     margin: 14px 0;
