@@ -3,6 +3,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { badRequest } from '../../lib/http-error.ts';
 import { samuNumber } from '../../lib/samu.ts';
+import { differences, journaliser, nomAuteur } from './rida.historique.ts';
 import { aujourdhuiParis } from './rida.service.ts';
 import { garantirReferentiels } from './rida.referentiels.ts';
 import { decouperCommentaires } from './import.commentaires.ts';
@@ -362,6 +363,7 @@ export async function importer(
             }))
         };
 
+        const auteur = await nomAuteur(userId);
         await prisma.$transaction(
             async tx => {
                 const existantes = await tx.ridaLigne.findMany({ where: { rida_id: cible.id } });
@@ -386,10 +388,24 @@ export async function importer(
                     if (doublon) consommees.add(doublon.id);
                     if (doublon) {
                         if (options.ecraser) {
-                            await tx.ridaLigne.update({
+                            const misAJour = await tx.ridaLigne.update({
                                 where: { id: doublon.id },
                                 data: { ...c.donnees, updated_by: userId }
                             });
+                            const changements = differences(doublon, misAJour);
+                            if (changements.length)
+                                await journaliser(
+                                    {
+                                        ligneId: doublon.id,
+                                        ridaId: cible.id,
+                                        userId,
+                                        action: 'import',
+                                        changements,
+                                        detail: 'Écrasée par un nouvel import du classeur'
+                                    },
+                                    tx,
+                                    auteur
+                                );
                             bilan.misesAJour++;
                         } else bilan.dejaPresentes++;
                         continue;
@@ -418,6 +434,18 @@ export async function importer(
                             updated_by: userId
                         }
                     });
+                    await journaliser(
+                        {
+                            ligneId: ligne.id,
+                            ridaId: cible.id,
+                            userId,
+                            action: 'creation',
+                            detail: 'Import du classeur Excel'
+                        },
+                        tx,
+                        auteur,
+                        false
+                    );
                     // Journal : les entrées sont enregistrées de la plus ancienne à la plus récente
                     for (const e of [...c.commentaires].reverse()) {
                         const commentaire = await tx.ridaCommentaire.create({

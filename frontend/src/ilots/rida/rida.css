@@ -750,3 +750,76 @@ button.rida-pastille {
     padding: 0;
     border: 0;
 }
+
+/* Historique d'une ligne */
+.rida-historique {
+    margin: 14px 0;
+    padding: 10px 12px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+}
+.rida-historique summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+.rida-historique__aide {
+    margin: 8px 0 12px;
+    color: #5d6d7e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.rida-historique__liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rida-historique__liste > li {
+    padding: 10px 0;
+    border-top: 1px solid #ecf0f1;
+}
+.rida-historique__annulee {
+    opacity: 0.6;
+}
+.rida-historique__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+.rida-historique__qui {
+    color: #2c3e50;
+}
+.rida-historique__entete time {
+    margin-left: auto;
+    color: #7f8c8d;
+    font-size: 12px;
+}
+.rida-historique__detail {
+    margin: 4px 0;
+    color: #5d6d7e;
+    font-style: italic;
+}
+.rida-historique__liste ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+}
+.rida-historique__liste ul li {
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+}
+.rida-historique__champ {
+    font-weight: 600;
+    margin-right: 6px;
+}
+.rida-historique del {
+    color: #c0392b;
+}
+.rida-historique ins {
+    color: #1e8449;
+    text-decoration: none;
+}
+.rida-historique__annuler {
+    margin-top: 8px;
+    padding: 6px 12px;
+}

@@ -2,9 +2,10 @@
      clic, modification, suppression), mentions à traiter, notes internes ANS signalées « privé ». -->
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { apiRida, type CommentaireRida, type LigneRida } from '@/api/rida';
+import { apiRida, type CommentaireRida, type EntreeHistorique, type LigneRida } from '@/api/rida';
 import { useConfirmation } from '@/composants/confirmation';
 import { aujourdhui, dateFr } from './calculs';
+import { LIBELLES_ACTIONS, LIBELLES_CHAMPS, horodatageFr, valeurHistorique } from './historique';
 import { decouperMentions } from './tableau';
 
 const props = defineProps<{ ridaId: number; ligne: LigneRida }>();
@@ -23,6 +24,35 @@ const nouvelleDate = ref(aujourdhui());
 const enEdition = ref<number | null>(null);
 const editTexte = ref('');
 const editDate = ref('');
+
+const historique = ref<EntreeHistorique[]>([]);
+const historiqueOuvert = ref(false);
+
+async function chargerHistorique() {
+    try {
+        historique.value = await apiRida.historique(props.ridaId, props.ligne.id);
+    } catch (e) {
+        emit('erreur', message(e));
+    }
+}
+
+async function annuler(h: EntreeHistorique) {
+    if (
+        !(await confirmer(
+            'Annuler cette modification et rétablir les valeurs précédentes ?',
+            'Annuler la modification'
+        ))
+    )
+        return;
+    try {
+        await apiRida.annulerModification(props.ridaId, props.ligne.id, h.id);
+        emit('modifie');
+        await chargerHistorique();
+    } catch (e) {
+        emit('erreur', message(e));
+        await chargerHistorique();
+    }
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 
@@ -96,8 +126,14 @@ watch(
     () => {
         enEdition.value = null;
         void charger();
+        void chargerHistorique();
     },
     { immediate: true }
+);
+// Une modification faite dans le tableau met à jour la date de la ligne : l'historique est relu
+watch(
+    () => props.ligne.updated_at,
+    () => void chargerHistorique()
 );
 </script>
 
@@ -191,6 +227,45 @@ watch(
                 </li>
             </ul>
         </section>
+
+        <details
+            class="rida-historique"
+            :open="historiqueOuvert"
+            @toggle="historiqueOuvert = ($event.target as HTMLDetailsElement).open"
+        >
+            <summary>Historique des modifications ({{ historique.length }})</summary>
+            <p class="rida-historique__aide">
+                Qui, quand, quoi. Les 5 dernières modifications peuvent être annulées, de la plus récente à la plus
+                ancienne.
+            </p>
+            <ol class="rida-historique__liste">
+                <li
+                    v-for="h in historique"
+                    :key="h.id"
+                    :class="{ 'rida-historique__annulee': h.annulee }"
+                    :data-action="h.action"
+                >
+                    <div class="rida-historique__entete">
+                        <strong>{{ LIBELLES_ACTIONS[h.action] }}</strong>
+                        <span class="rida-historique__qui">{{ h.auteur_nom || 'Auteur inconnu' }}</span>
+                        <time>{{ horodatageFr(h.date) }}</time>
+                        <span v-if="h.annulee" class="rida-badge">annulée</span>
+                    </div>
+                    <p v-if="h.detail" class="rida-historique__detail">{{ h.detail }}</p>
+                    <ul v-if="h.changements.length">
+                        <li v-for="c in h.changements" :key="c.champ">
+                            <span class="rida-historique__champ">{{ LIBELLES_CHAMPS[c.champ] ?? c.champ }}</span>
+                            <del>{{ valeurHistorique(c.champ, c.avant) }}</del>
+                            →
+                            <ins>{{ valeurHistorique(c.champ, c.apres) }}</ins>
+                        </li>
+                    </ul>
+                    <button v-if="h.annulable" type="button" class="rida-historique__annuler" @click="annuler(h)">
+                        ↶ Annuler cette modification
+                    </button>
+                </li>
+            </ol>
+        </details>
 
         <label class="rida-panneau__champ rida-panneau__prive">
             <span class="rida-badge rida-badge--prive">🔒 Privé</span> Notes internes ANS

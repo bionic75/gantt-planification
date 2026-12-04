@@ -1545,6 +1545,16 @@
         "guard": "rida"
     },
     {
+        "method": "GET",
+        "path": "/api/rida/:id/lignes/:ligneId/historique",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/lignes/:ligneId/historique/:histId/annuler",
+        "guard": "rida"
+    },
+    {
         "method": "PUT",
         "path": "/api/rida/:id/ordre",
         "guard": "rida"

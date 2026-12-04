@@ -3,6 +3,7 @@ import * as asana from './rida.asana.ts';
 import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
 import * as exports_ from './rida.export.ts';
+import * as historique from './rida.historique.ts';
 import * as tableau from './rida.tableau.service.ts';
 import * as themes from './rida.theme.ts';
 
@@ -319,4 +320,19 @@ export async function asanaSaveChamps(req: Request, res: Response) {
     const r = await asana.saveLibellesChamps(req.body);
     logUserAction(req, 'RIDA : noms des champs ASANA', r);
     res.json(r);
+}
+
+export async function historiqueLigne(req: Request, res: Response) {
+    res.json(await historique.historiqueLigne(req.params.id, req.params.ligneId));
+}
+
+export async function annulerModification(req: Request, res: Response) {
+    const ligne = await historique.annulerModification(
+        req.params.id,
+        req.params.ligneId,
+        req.params.histId,
+        userId(req)
+    );
+    logUserAction(req, 'RIDA : modification de ligne annulée', { rida: req.params.id, ligne: req.params.ligneId });
+    res.json(ligne);
 }

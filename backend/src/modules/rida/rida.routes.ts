@@ -76,6 +76,8 @@ router.put('/rida/:id/lignes/:ligneId', acces, h(ctrl.updateLigne));
 router.delete('/rida/:id/lignes/:ligneId', acces, h(ctrl.removeLigne));
 router.post('/rida/:id/lignes/:ligneId/dupliquer', acces, h(ctrl.dupliquerLigne));
 router.put('/rida/:id/ordre', acces, h(ctrl.ordonnerLignes));
+router.get('/rida/:id/lignes/:ligneId/historique', acces, h(ctrl.historiqueLigne));
+router.post('/rida/:id/lignes/:ligneId/historique/:histId/annuler', acces, h(ctrl.annulerModification));
 router.get('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.commentaires));
 router.post('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.addCommentaire));
 router.put('/rida/:id/lignes/:ligneId/commentaires/:commentaireId', acces, h(ctrl.updateCommentaire));

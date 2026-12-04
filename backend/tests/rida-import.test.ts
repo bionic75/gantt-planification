@@ -224,6 +224,17 @@ describe('aperçu et import', () => {
         expect(rejeu.data.total).toMatchObject({ importees: 0, dejaPresentes: 5 });
         expect((await admin.get(`/api/rida/${rida.id}/lignes`)).data).toHaveLength(5);
 
+        // Historique : création tracée à l'import ; un nouvel import avec écrasement trace la modification
+        const histo = async () =>
+            (await admin.get(`/api/rida/${rida.id}/lignes/${lignes[0].id}/historique`)).data as any[];
+        expect((await histo()).map(e => e.action)).toEqual(['creation']);
+        await admin.put(`/api/rida/${rida.id}/lignes/${lignes[0].id}`, { porteur: 'ZZ' });
+        const ecrase = await admin.post('/api/rida/import/executer', { ...corps, ecraser: true });
+        expect(ecrase.data.total.misesAJour).toBeGreaterThan(0);
+        const [dernier] = await histo();
+        expect(dernier).toMatchObject({ action: 'import' });
+        expect(dernier.changements).toEqual([{ champ: 'porteur', avant: 'ZZ', apres: 'ANS' }]);
+
         const journal = (await admin.get('/api/rida/import/journal')).data;
         expect(journal[0].total).toBeTruthy();
         expect((await admin.get(`/api/rida/import/journal/${r.data.id}`)).data.feuilles).toHaveLength(2);

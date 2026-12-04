@@ -27,6 +27,12 @@ Code : `backend/src/modules/rida/` et `frontend/src/ilots/rida/`. Routes : [api.
 - Glisser-déposer pour ordonner (sans filtre ni tri). Duplication de ligne.
 - **Grands RIDA** : au-delà de 150 lignes affichées, seules les lignes visibles sont rendues (hauteur de ligne fixe). 5 000 lignes s'ouvrent en moins d'une seconde.
 
+### Historique et retour en arrière
+
+Le panneau d'une ligne (icône 💬) contient « Historique des modifications » : date, auteur et valeurs avant/après de chaque champ modifié (création, modifications, mise à jour par un nouvel import, annulations). Les 200 entrées les plus récentes sont conservées par ligne ; la suppression d'une ligne efface son historique.
+
+**Annuler** : les 5 dernières modifications d'une ligne peuvent être défaites, de la plus récente à la plus ancienne. L'annulation rétablit les valeurs précédentes, demande confirmation et est elle-même tracée (elle n'est pas annulable). Les commentaires, l'ordre des lignes et la synchronisation ASANA ne font pas partie de l'historique.
+
 ### Par porteur
 
 Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` compte pour deux porteurs). Le bouton **Relancer** prépare un mail unique avec les actions ouvertes (ou en retard) du porteur dans tous les RIDA non historiques.
