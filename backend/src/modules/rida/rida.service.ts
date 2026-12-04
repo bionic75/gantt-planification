@@ -5,6 +5,7 @@ import { badRequest, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { estNature, garantirReferentiels, NATURES, STATUTS_FERMES } from './rida.referentiels.ts';
 import type { Nature } from './rida.referentiels.ts';
+import { themeExiste } from './rida.theme.ts';
 import { compteursCommentaires, supprimerCommentairesDe } from './rida.tableau.service.ts';
 
 const CLE_ACTIVATION = 'rida_active';
@@ -158,6 +159,7 @@ export async function updateRida(id: unknown, corps: any, userId: number) {
         data.statut = corps.statut;
     }
     if (corps.chef_projet_id !== undefined) data.chef_projet_id = await chefProjet(corps.chef_projet_id);
+    if (corps.theme_id !== undefined) data.theme_id = await themeExiste(corps.theme_id);
     if (corps.asana_project_url !== undefined)
         data.asana_project_url = texte(corps.asana_project_url, 'asana_project_url', 500) || null;
     if (corps.asana_project_gid !== undefined)

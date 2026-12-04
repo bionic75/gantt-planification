@@ -10,6 +10,7 @@ export interface Rida {
     chef_projet_nom: string | null;
     statut: 'actif' | 'transverse' | 'historique';
     asana_project_url: string | null;
+    theme_id: number | null;
     nb_lignes: number;
     nb_ouvertes: number;
     nb_en_retard: number;
@@ -209,6 +210,133 @@ export interface GroupePorteur {
     nb_en_retard: number;
 }
 
+export type Alignement = 'left' | 'center' | 'right';
+export type CleExport =
+    | 'numero'
+    | 'diffusable'
+    | 'origine'
+    | 'type'
+    | 'thematique'
+    | 'description'
+    | 'date_ouverture'
+    | 'date_cible'
+    | 'date_cloture'
+    | 'statut'
+    | 'priorite'
+    | 'porteur'
+    | 'commentaires'
+    | 'notes_internes_ans';
+
+export interface StyleColonneTheme {
+    fond?: string;
+    texte?: string;
+    alignement?: Alignement;
+    largeur?: number;
+}
+
+export interface ThemeConfig {
+    police: string;
+    tailleEntete: number;
+    tailleCorps: number;
+    entete: { fond: string; texte: string; gras: boolean; italique: boolean; alignement: Alignement };
+    corps: {
+        texte: string;
+        gras: boolean;
+        italique: boolean;
+        fondPair: string;
+        fondImpair: string;
+        alignement: Alignement;
+        retourLigne: boolean;
+    };
+    bordures: {
+        style: 'aucune' | 'fine' | 'moyenne' | 'epaisse' | 'pointillee' | 'tiretee';
+        couleur: string;
+        lignes: boolean;
+        colonnes: boolean;
+    };
+    hauteurLigne: number;
+    densite: 'compact' | 'confort';
+    colonnes: Partial<Record<CleExport, StyleColonneTheme>>;
+    figerEntete: boolean;
+    colonnesFigees: number;
+}
+
+export interface ThemeRida {
+    id: number;
+    nom: string;
+    usage: 'tous' | 'ecran' | 'excel' | 'mail';
+    config: ThemeConfig;
+}
+
+export interface ModeleMail {
+    id: number;
+    nom: string;
+    objet: string;
+    intro: string;
+    defaut: number;
+}
+
+export interface DemandeExport {
+    rida_ids: number[];
+    lignes?: Record<number, number[]>;
+    colonnes?: CleExport[];
+    theme_id?: number | null;
+    inclure_notes?: boolean;
+}
+
+export interface DemandeMail extends DemandeExport {
+    modele_id?: number | null;
+    objet?: string;
+    intro?: string;
+    destinataire?: string;
+    eml?: boolean;
+}
+
+export interface MailRida {
+    destinataire: string;
+    chef_projet: string;
+    rida_ids: number[];
+    rida_noms: string[];
+    nb_lignes: number;
+    objet: string;
+    intro: string;
+    html: string;
+    texte: string;
+    eml?: string;
+}
+
+/** Télécharge la réponse binaire d'une route POST (classeur, archive) sous le nom donné */
+async function telecharger(chemin: string, corps: unknown, nom: string) {
+    const reponse = await fetch(`/api${chemin}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corps)
+    });
+    if (!reponse.ok) {
+        let message = `Erreur ${reponse.status}`;
+        try {
+            message = ((await reponse.json()) as { error?: string }).error || message;
+        } catch {
+            /* corps non JSON */
+        }
+        throw new Error(message);
+    }
+    enregistrerFichier(await reponse.blob(), nom);
+}
+
+/** Propose un fichier au téléchargement */
+export function enregistrerFichier(contenu: Blob, nom: string) {
+    const url = URL.createObjectURL(contenu);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nom;
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export const apiRida = {
     importAnalyser: (contenu: string) => api.post<{ feuilles: FeuilleClasseur[] }>('/rida/import/analyse', { contenu }),
     importApercu: (contenu: string, feuilles: DemandeFeuille[], regles: ReglesImport) =>
@@ -259,5 +387,21 @@ export const apiRida = {
         api.post<{ id: number }>('/rida/vues', corps),
     modifierVue: (id: number, corps: { nom?: string; config?: unknown; partagee?: boolean }) =>
         api.put<{ success: boolean }>(`/rida/vues/${id}`, corps),
-    supprimerVue: (id: number) => api.delete<{ success: boolean }>(`/rida/vues/${id}`)
+    supprimerVue: (id: number) => api.delete<{ success: boolean }>(`/rida/vues/${id}`),
+    detail: (id: number) => api.get<Rida>(`/rida/${id}`),
+    themes: () => api.get<{ defaut: number | null; themes: ThemeRida[] }>('/rida/themes'),
+    ajouterTheme: (corps: { nom: string; usage: string; config: ThemeConfig }) =>
+        api.post<{ id: number }>('/rida/themes', corps),
+    modifierTheme: (id: number, corps: { nom?: string; usage?: string; config?: ThemeConfig }) =>
+        api.put<{ success: boolean }>(`/rida/themes/${id}`, corps),
+    supprimerTheme: (id: number) => api.delete<{ success: boolean }>(`/rida/themes/${id}`),
+    themeParDefaut: (id: number) => api.put<{ success: boolean }>('/rida/themes/defaut', { id }),
+    modelesMail: () => api.get<ModeleMail[]>('/rida/modeles-mail'),
+    ajouterModele: (corps: Partial<ModeleMail>) => api.post<{ id: number }>('/rida/modeles-mail', corps),
+    modifierModele: (id: number, corps: Partial<Omit<ModeleMail, 'defaut'>> & { defaut?: boolean }) =>
+        api.put<{ success: boolean }>(`/rida/modeles-mail/${id}`, corps),
+    supprimerModele: (id: number) => api.delete<{ success: boolean }>(`/rida/modeles-mail/${id}`),
+    exporterExcel: (corps: DemandeExport) => telecharger('/rida/export/xlsx', corps, 'RIDA.xlsx'),
+    mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
+    mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip')
 };

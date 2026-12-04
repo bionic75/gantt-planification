@@ -282,3 +282,12 @@ describe('decouperMentions', () => {
         expect(decouperMentions('')).toEqual([]);
     });
 });
+
+describe('normaliserConfig : thème de la vue', () => {
+    it('conserve un identifiant de thème valide, ignore le reste', () => {
+        expect(normaliserConfig({ themeId: 4 }).themeId).toBe(4);
+        expect(normaliserConfig({ themeId: 'x' }).themeId).toBeNull();
+        expect(normaliserConfig({ themeId: -1 }).themeId).toBeNull();
+        expect(normaliserConfig({}).themeId).toBeNull();
+    });
+});

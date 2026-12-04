@@ -8,6 +8,7 @@ import {
     apiRida,
     type LigneRida,
     type NatureReferentiel,
+    type ThemeRida,
     type Referentiels,
     type RegleFormat,
     type VueRida
@@ -15,9 +16,11 @@ import {
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { aujourdhui, enRetard } from './calculs';
+import ExportRida from './ExportRida.vue';
 import OutilsTableau from './OutilsTableau.vue';
 import PanneauLigne from './PanneauLigne.vue';
 import SyntheseRida from './SyntheseRida.vue';
+import { styleColonneTheme, THEME_ORIGINE, themeVersCss } from './themes';
 import {
     appliquerRegles,
     basculerTri,
@@ -44,6 +47,10 @@ const regles = ref<RegleFormat[]>([]);
 const vues = ref<VueRida[]>([]);
 const config = ref<ConfigVue>(configParDefaut());
 const vueId = ref<number | null>(null);
+const themes = ref<ThemeRida[]>([]);
+const themeDefaut = ref<number | null>(null);
+const themeRida = ref<number | null>(null);
+const exportOuvert = ref(false);
 const panneauId = ref<number | null>(null);
 const syntheseOuverte = ref(false);
 const etat = ref<'' | 'enregistrement' | 'enregistre' | 'erreur'>('');
@@ -60,6 +67,17 @@ const colonnes = computed(() => config.value.colonnes.filter(c => c.visible));
 const syn = computed(() => synthese(lignes.value, jour));
 const ordonnable = computed(() => !filtreActif(config.value) && !config.value.tri.length);
 const styles = computed(() => new Map(lignes.value.map(l => [l.id, appliquerRegles(l, regles.value, jour)])));
+const themesEcran = computed(() => themes.value.filter(t => t.usage === 'tous' || t.usage === 'ecran'));
+/** Thème appliqué : celui de la vue, sinon celui du RIDA, sinon le thème par défaut, sinon celui du classeur d'origine */
+const theme = computed(() => {
+    const cherche = (id: number | null) => themesEcran.value.find(t => t.id === id)?.config;
+    return cherche(config.value.themeId) ?? cherche(themeRida.value) ?? cherche(themeDefaut.value) ?? THEME_ORIGINE;
+});
+const variablesTheme = computed(() => themeVersCss(theme.value));
+const lignesExportees = computed(() =>
+    filtreActif(config.value) ? { [props.ridaId]: affichees.value.map(l => l.id) } : undefined
+);
+const colonnesVisibles = computed(() => colonnes.value.map(c => c.cle));
 const ligneOuverte = computed(() => lignes.value.find(l => l.id === panneauId.value) ?? null);
 const largeurTotale = computed(() => 30 + 92 + colonnes.value.reduce((s, c) => s + c.largeur, 0));
 
@@ -115,12 +133,21 @@ async function rechargerVues() {
 
 async function charger() {
     try {
-        [lignes.value, referentiels.value, regles.value, vues.value] = await Promise.all([
+        const [l, ref_, r, v, t, d] = await Promise.all([
             apiRida.lignes(props.ridaId),
             apiRida.referentiels(),
             apiRida.regles(),
-            apiRida.vues(props.ridaId)
+            apiRida.vues(props.ridaId),
+            apiRida.themes(),
+            apiRida.detail(props.ridaId)
         ]);
+        lignes.value = l;
+        referentiels.value = ref_;
+        regles.value = r;
+        vues.value = v;
+        themes.value = t.themes;
+        themeDefaut.value = t.defaut;
+        themeRida.value = d.theme_id;
     } catch (e) {
         emit('erreur', message(e));
     }
@@ -403,6 +430,8 @@ surReouverture(() => void charger());
                 :valeurs="valeursFiltre"
                 :vues="vues"
                 :vue-id="vueId"
+                :themes="themesEcran"
+                @exporter="exportOuvert = true"
                 @appliquer-vue="appliquerVue"
                 @enregistrer-vue="enregistrerVue"
                 @remplacer-vue="remplacerVue"
@@ -425,7 +454,10 @@ surReouverture(() => void charger());
         </datalist>
         <div class="rida-tableau__corps">
             <div class="rida-tableau__defilement">
-                <table class="rida-table rida-table--edition" :style="{ width: `${largeurTotale}px` }">
+                <table
+                    class="rida-table rida-table--edition rida-themable"
+                    :style="{ ...variablesTheme, width: `${largeurTotale}px` }"
+                >
                     <colgroup>
                         <col style="width: 30px" />
                         <col v-for="c in colonnes" :key="c.cle" :style="{ width: `${c.largeur}px` }" />
@@ -506,7 +538,11 @@ surReouverture(() => void charger());
                             <template v-for="(c, i) in colonnes" :key="c.cle">
                                 <td
                                     :class="{ 'rida-fige': i === 0, 'rida-num': c.cle === 'numero' }"
-                                    :style="{ ...styleFige(i), ...styles.get(l.id)?.cellules[c.cle] }"
+                                    :style="{
+                                        ...styleFige(i),
+                                        ...styleColonneTheme(theme, c.cle),
+                                        ...styles.get(l.id)?.cellules[c.cle]
+                                    }"
                                 >
                                     <template v-if="c.cle === 'numero'">{{ l.numero }}</template>
                                     <input
@@ -633,5 +669,14 @@ surReouverture(() => void charger());
                 @enregistrer="(champ, valeur) => ligneOuverte && enregistrer(ligneOuverte, champ, valeur)"
             />
         </div>
+        <ExportRida
+            v-if="exportOuvert"
+            :ridas="[{ id: ridaId, nom }]"
+            :lignes="lignesExportees"
+            :visibles="colonnesVisibles"
+            :theme-id="config.themeId ?? themeRida"
+            @close="exportOuvert = false"
+            @erreur="emit('erreur', $event)"
+        />
     </section>
 </template>

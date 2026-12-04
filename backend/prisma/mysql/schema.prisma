@@ -800,6 +800,8 @@ model Rida {
   statut            String @db.VarChar(191)  @default("actif")
   asana_project_gid String? @db.LongText
   asana_project_url String? @db.LongText
+  /// Thème de ce RIDA (null : thème par défaut)
+  theme_id          Int?
   /// Prochain numéro de ligne, jamais réutilisé
   prochain_numero   Int     @default(1)
   created_by        Int?
@@ -909,6 +911,30 @@ model RidaVue {
   created_at String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
 
   @@map("rida_vue")
+}
+
+/// Thème de mise en forme (écran, export Excel, mail) : configuration JSON validée par le serveur
+model RidaTheme {
+  id         Int     @id @default(autoincrement())
+  nom        String @db.VarChar(191)  @unique
+  /// tous | ecran | excel | mail
+  usage      String @db.VarChar(191)  @default("tous")
+  config     String @db.LongText
+  created_by Int?
+  created_at String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@map("rida_theme")
+}
+
+/// Modèle de mail : objet et introduction avec variables ({samu}, {chef_projet}, {date}, {nb_actions}…)
+model RidaModeleMail {
+  id     Int    @id @default(autoincrement())
+  nom    String @db.VarChar(191) @unique
+  objet  String @db.LongText
+  intro  String @db.LongText
+  defaut Int    @default(0)
+
+  @@map("rida_modele_mail")
 }
 
 /// Rapport d'un import du classeur Excel (JSON : lignes lues, importées, anomalies par onglet)

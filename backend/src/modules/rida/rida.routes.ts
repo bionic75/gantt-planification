@@ -34,6 +34,20 @@ router.delete('/rida/vues/:id', acces, h(ctrl.removeVue));
 router.get('/rida/par-porteur', acces, h(ctrl.parPorteur));
 router.put('/rida/mentions/:mentionId', acces, h(ctrl.traiterMention));
 
+// Thèmes, modèles de mail (écriture : administrateur) et exports (avant /rida/:id)
+router.get('/rida/themes', acces, h(ctrl.listThemes));
+router.post('/rida/themes', acces, requireAdmin, h(ctrl.addTheme));
+router.put('/rida/themes/defaut', acces, requireAdmin, h(ctrl.themeDefaut));
+router.put('/rida/themes/:id', acces, requireAdmin, h(ctrl.updateTheme));
+router.delete('/rida/themes/:id', acces, requireAdmin, h(ctrl.removeTheme));
+router.get('/rida/modeles-mail', acces, h(ctrl.modelesMail));
+router.post('/rida/modeles-mail', acces, requireAdmin, h(ctrl.addModele));
+router.put('/rida/modeles-mail/:id', acces, requireAdmin, h(ctrl.updateModele));
+router.delete('/rida/modeles-mail/:id', acces, requireAdmin, h(ctrl.removeModele));
+router.post('/rida/export/xlsx', acces, h(ctrl.exportExcel));
+router.post('/rida/export/mail', acces, h(ctrl.exportMail));
+router.post('/rida/export/mail/zip', acces, h(ctrl.exportMailZip));
+
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));
 
 router.get('/rida', acces, h(ctrl.list));
