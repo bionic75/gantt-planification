@@ -28,7 +28,8 @@ const asanaEtat = {
     echecs: [] as string[],
     champs: true as boolean | 'renommes',
     suivant: 100,
-    renommages: [] as Array<{ gid: string; nom: string }>
+    renommages: [] as Array<{ gid: string; nom: string }>,
+    notes: 'Description existante'
 };
 
 let asana: http.Server;
@@ -61,6 +62,17 @@ beforeAll(async () => {
             let m;
             if ((m = /^\/workspaces\/(\w+)\/users$/.exec(url.pathname)))
                 return json({ data: [{ gid: '555', name: 'Éric Sol', email: 'eric@exemple.fr' }] });
+            if (url.pathname === '/projects' && req.method === 'GET')
+                return json({
+                    data: [
+                        { gid: '7002002', name: 'Zèbre', permalink_url: 'https://app.asana.com/0/7002002/list' },
+                        { gid: PROJET, name: '[SAMU 22] SF4 - Déploiement' }
+                    ]
+                });
+            if (url.pathname === `/projects/${PROJET}`) {
+                if (req.method === 'PUT') asanaEtat.notes = corps.data.notes;
+                return json({ data: { notes: asanaEtat.notes } });
+            }
             if (url.pathname === `/projects/${PROJET}/sections`) {
                 if (req.method === 'POST') {
                     const s = { gid: gid(), name: corps.data.name };
@@ -480,5 +492,24 @@ describe('noms des champs personnalisés (administrateur)', () => {
         asanaEtat.renommages.length = 0;
         await admin.put('/api/rida/asana/champs', { type: 'Type' });
         expect(asanaEtat.renommages).toEqual([]);
+    });
+});
+
+describe('relier un RIDA à son projet ASANA', () => {
+    it('liste les projets ASANA, triés par nom', async () => {
+        const r = await simple.get('/api/rida/asana/projets');
+        expect(r.status).toBe(200);
+        expect(r.data.map((p: { nom: string }) => p.nom)).toEqual(['[SAMU 22] SF4 - Déploiement', 'Zèbre']);
+        expect(r.data[0].url).toBe(`https://app.asana.com/0/${PROJET}`);
+    });
+
+    it('un envoi pose, puis met à jour sans doublon, le lien du RIDA dans la description du projet', async () => {
+        asanaEtat.notes = 'Description existante';
+        await envoyer({ portee: 'selection', lignes: [ids.action] });
+        const lignes = asanaEtat.notes.split('\n');
+        expect(lignes[0]).toBe('Description existante');
+        expect(lignes.filter(l => l.startsWith('Lien RIDA : '))).toHaveLength(1);
+        await envoyer({ portee: 'selection', lignes: [ids.action] });
+        expect(asanaEtat.notes.split('\n').filter(l => l.startsWith('Lien RIDA : '))).toHaveLength(1);
     });
 });

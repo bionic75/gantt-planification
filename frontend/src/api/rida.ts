@@ -93,7 +93,14 @@ export interface FeuilleClasseur {
     ridaExistant: number | null;
 }
 
+export interface ProjetAsana {
+    gid: string;
+    nom: string;
+    url: string;
+}
+
 export interface DemandeFeuille {
+    asanaProjetGid?: string | null;
     nom: string;
     mapping?: MappingImport;
     ridaId?: number | null;
@@ -142,6 +149,24 @@ export interface MentionRida {
     commentaire_id: number;
     mention: string;
     traitee: number;
+}
+
+export interface ChangementHistorique {
+    champ: string;
+    avant: string | number | null;
+    apres: string | number | null;
+}
+
+export interface EntreeHistorique {
+    id: number;
+    date: string | null;
+    auteur_id: number | null;
+    auteur_nom: string;
+    action: 'creation' | 'modification' | 'import' | 'annulation';
+    detail: string;
+    changements: ChangementHistorique[];
+    annulee: boolean;
+    annulable: boolean;
 }
 
 export interface CommentaireRida {
@@ -437,6 +462,9 @@ export const apiRida = {
         api.put<{ success: boolean }>(`/rida/referentiels/${id}`, corps),
     dupliquerLigne: (id: number, ligne: number) => api.post<LigneRida>(`/rida/${id}/lignes/${ligne}/dupliquer`, {}),
     ordonner: (id: number, ids: number[]) => api.put<{ success: boolean }>(`/rida/${id}/ordre`, { ids }),
+    historique: (id: number, ligne: number) => api.get<EntreeHistorique[]>(`/rida/${id}/lignes/${ligne}/historique`),
+    annulerModification: (id: number, ligne: number, entree: number) =>
+        api.post<LigneRida>(`/rida/${id}/lignes/${ligne}/historique/${entree}/annuler`, {}),
     commentaires: (id: number, ligne: number) => api.get<CommentaireRida[]>(`/rida/${id}/lignes/${ligne}/commentaires`),
     ajouterCommentaire: (id: number, ligne: number, corps: { texte: string; date?: string }) =>
         api.post<{ id: number }>(`/rida/${id}/lignes/${ligne}/commentaires`, corps),
@@ -496,5 +524,6 @@ export const apiRida = {
     asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
         api.put<{ success: boolean }>('/rida/asana/correspondances', corps),
     asanaSupprimerCorrespondance: (id: number) => api.delete<{ success: boolean }>(`/rida/asana/correspondances/${id}`),
-    asanaUtilisateurs: () => api.get<UtilisateurAsana[]>('/rida/asana/utilisateurs')
+    asanaUtilisateurs: () => api.get<UtilisateurAsana[]>('/rida/asana/utilisateurs'),
+    asanaProjets: () => api.get<ProjetAsana[]>('/rida/asana/projets')
 };

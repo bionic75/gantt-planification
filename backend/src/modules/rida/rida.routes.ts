@@ -55,6 +55,7 @@ router.put('/rida/asana/correspondances', acces, requireAdmin, h(ctrl.asanaSaveC
 router.delete('/rida/asana/correspondances/:id', acces, requireAdmin, h(ctrl.asanaDeleteCorrespondance));
 router.get('/rida/asana/champs', acces, h(ctrl.asanaChamps));
 router.put('/rida/asana/champs', acces, requireAdmin, h(ctrl.asanaSaveChamps));
+router.get('/rida/asana/projets', acces, h(ctrl.asanaProjets));
 router.get('/rida/asana/utilisateurs', acces, requireAdmin, h(ctrl.asanaUtilisateurs));
 
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));
@@ -76,6 +77,8 @@ router.put('/rida/:id/lignes/:ligneId', acces, h(ctrl.updateLigne));
 router.delete('/rida/:id/lignes/:ligneId', acces, h(ctrl.removeLigne));
 router.post('/rida/:id/lignes/:ligneId/dupliquer', acces, h(ctrl.dupliquerLigne));
 router.put('/rida/:id/ordre', acces, h(ctrl.ordonnerLignes));
+router.get('/rida/:id/lignes/:ligneId/historique', acces, h(ctrl.historiqueLigne));
+router.post('/rida/:id/lignes/:ligneId/historique/:histId/annuler', acces, h(ctrl.annulerModification));
 router.get('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.commentaires));
 router.post('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.addCommentaire));
 router.put('/rida/:id/lignes/:ligneId/commentaires/:commentaireId', acces, h(ctrl.updateCommentaire));

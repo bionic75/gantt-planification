@@ -3,6 +3,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { badRequest } from '../../lib/http-error.ts';
 import { samuNumber } from '../../lib/samu.ts';
+import { differences, journaliser, nomAuteur } from './rida.historique.ts';
 import { aujourdhuiParis } from './rida.service.ts';
 import { garantirReferentiels } from './rida.referentiels.ts';
 import { decouperCommentaires } from './import.commentaires.ts';
@@ -33,6 +34,8 @@ export interface DemandeFeuille {
     mapping?: Mapping;
     /** RIDA existant, ou RIDA à créer */
     ridaId?: number | null;
+    /** Projet ASANA à relier au RIDA (identifiant) */
+    asanaProjetGid?: string | null;
     creer?: { nom?: string; type?: 'samu' | 'transverse' | 'modele'; statut?: 'actif' | 'transverse' | 'historique' };
 }
 
@@ -268,7 +271,26 @@ interface BilanFeuille {
     anomalies: Anomalie[];
 }
 
-async function ridaCible(d: DemandeFeuille, f: FeuilleLue, userId: number): Promise<{ id: number; nom: string }> {
+/** Relie le RIDA au projet ASANA choisi à l'import (sans effacer un lien existant si rien n'est choisi) */
+async function relierProjetAsana(cible: { id: number; nom: string }, gid: unknown) {
+    const projet = typeof gid === 'string' ? gid.trim() : '';
+    if (!/^\d{5,}$/.test(projet)) return cible;
+    await prisma.rida.update({
+        where: { id: cible.id },
+        data: { asana_project_gid: projet, asana_project_url: `https://app.asana.com/0/${projet}` }
+    });
+    return cible;
+}
+
+async function ridaCible(d: DemandeFeuille, f: FeuilleLue, userId: number) {
+    return relierProjetAsana(await ridaCibleSansLien(d, f, userId), d.asanaProjetGid);
+}
+
+async function ridaCibleSansLien(
+    d: DemandeFeuille,
+    f: FeuilleLue,
+    userId: number
+): Promise<{ id: number; nom: string }> {
     if (d.ridaId) {
         const r = await prisma.rida.findUnique({ where: { id: d.ridaId } });
         if (!r) throw badRequest(`RIDA introuvable pour l'onglet « ${d.nom} »`);
@@ -362,6 +384,7 @@ export async function importer(
             }))
         };
 
+        const auteur = await nomAuteur(userId);
         await prisma.$transaction(
             async tx => {
                 const existantes = await tx.ridaLigne.findMany({ where: { rida_id: cible.id } });
@@ -386,10 +409,24 @@ export async function importer(
                     if (doublon) consommees.add(doublon.id);
                     if (doublon) {
                         if (options.ecraser) {
-                            await tx.ridaLigne.update({
+                            const misAJour = await tx.ridaLigne.update({
                                 where: { id: doublon.id },
                                 data: { ...c.donnees, updated_by: userId }
                             });
+                            const changements = differences(doublon, misAJour);
+                            if (changements.length)
+                                await journaliser(
+                                    {
+                                        ligneId: doublon.id,
+                                        ridaId: cible.id,
+                                        userId,
+                                        action: 'import',
+                                        changements,
+                                        detail: 'Écrasée par un nouvel import du classeur'
+                                    },
+                                    tx,
+                                    auteur
+                                );
                             bilan.misesAJour++;
                         } else bilan.dejaPresentes++;
                         continue;
@@ -418,6 +455,18 @@ export async function importer(
                             updated_by: userId
                         }
                     });
+                    await journaliser(
+                        {
+                            ligneId: ligne.id,
+                            ridaId: cible.id,
+                            userId,
+                            action: 'creation',
+                            detail: 'Import du classeur Excel'
+                        },
+                        tx,
+                        auteur,
+                        false
+                    );
                     // Journal : les entrées sont enregistrées de la plus ancienne à la plus récente
                     for (const e of [...c.commentaires].reverse()) {
                         const commentaire = await tx.ridaCommentaire.create({

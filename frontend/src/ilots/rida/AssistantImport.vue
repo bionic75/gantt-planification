@@ -13,6 +13,7 @@ import {
     type NatureImport,
     type ReglesImport,
     type Referentiels,
+    type ProjetAsana,
     type Rida
 } from '@/api/rida';
 import { cleValeur, lots, rapportTexte, versBase64 } from './calculs';
@@ -51,6 +52,7 @@ interface Ligne extends FeuilleClasseur {
     choisie: boolean;
     cible: string;
     mappingEdite: FeuilleClasseur['mapping'];
+    asanaProjet: string;
 }
 
 const etape = ref<Etape>('fichier');
@@ -101,6 +103,9 @@ function decalerValeurs(cle: string, sens: -1 | 1) {
 }
 const minuscule = (v: unknown) => (typeof v === 'string' ? v.toLowerCase() : (v as number | null | undefined));
 const ridas = ref<Rida[]>([]);
+// Projets ASANA proposés pour relier chaque RIDA (vide si ASANA n'est pas configuré)
+const projetsAsana = ref<ProjetAsana[]>([]);
+const asanaIndisponible = ref('');
 const referentiels = ref<Referentiels | null>(null);
 const apercu = ref<ApercuImport | null>(null);
 const regles = reactive<Record<NatureImport, Record<string, string>>>({
@@ -150,10 +155,18 @@ async function choisirFichier(e: Event) {
         ]);
         ridas.value = liste;
         referentiels.value = ref;
+        try {
+            projetsAsana.value = await apiRida.asanaProjets();
+            asanaIndisponible.value = '';
+        } catch (err) {
+            projetsAsana.value = [];
+            asanaIndisponible.value = message(err);
+        }
         feuilles.value = analyse.feuilles.map(f => ({
             ...f,
             choisie: f.format !== 'hors' && f.nbLignes > 0 && f.type !== 'modele',
             cible: f.ridaExistant ? String(f.ridaExistant) : '',
+            asanaProjet: gidExistant(f.ridaExistant),
             mappingEdite: { ...f.mapping }
         }));
         etape.value = 'onglets';
@@ -164,11 +177,18 @@ async function choisirFichier(e: Event) {
     }
 }
 
+/** Projet ASANA déjà relié au RIDA existant, pour ne pas le perdre */
+function gidExistant(ridaId: number | null) {
+    const r = ridas.value.find(x => x.id === ridaId);
+    return r?.asana_project_gid || /\/(?:0|project)\/(\d{5,})/.exec(r?.asana_project_url ?? '')?.[1] || '';
+}
+
 const demandes = (): DemandeFeuille[] =>
     choisies.value.map(f => ({
         nom: f.nom,
         mapping: f.mappingEdite,
         ridaId: f.cible ? Number(f.cible) : null,
+        asanaProjetGid: f.asanaProjet || null,
         creer: { nom: f.nom, type: f.type, statut: f.statut }
     }));
 
@@ -274,6 +294,7 @@ function recommencer() {
                             :tri="triOnglets"
                             @trier="triOnglets = basculerTriSimple(triOnglets, $event)"
                         />
+                        <th scope="col">Projet ASANA</th>
                         <th scope="col">Colonnes</th>
                     </tr>
                 </thead>
@@ -306,6 +327,17 @@ function recommencer() {
                                 <option value="">Créer « {{ f.nom }} »</option>
                                 <option v-for="r in ridas" :key="r.id" :value="String(r.id)">{{ r.nom }}</option>
                             </select>
+                        </td>
+                        <td>
+                            <select
+                                v-if="f.format !== 'hors' && projetsAsana.length"
+                                v-model="f.asanaProjet"
+                                :aria-label="`Projet ASANA de ${f.nom}`"
+                            >
+                                <option value="">Aucun projet</option>
+                                <option v-for="p in projetsAsana" :key="p.gid" :value="p.gid">{{ p.nom }}</option>
+                            </select>
+                            <small v-else-if="f.format !== 'hors' && asanaIndisponible">ASANA indisponible</small>
                         </td>
                         <td>
                             <details v-if="f.format === 'herite'">

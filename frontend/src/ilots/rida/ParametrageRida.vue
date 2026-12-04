@@ -6,6 +6,7 @@ import AssistantImport from './AssistantImport.vue';
 import CorrespondancesAsana from './CorrespondancesAsana.vue';
 import ModelesMail from './ModelesMail.vue';
 import ReglesFormat from './ReglesFormat.vue';
+import RubriqueRida from './RubriqueRida.vue';
 import ThemesRida from './ThemesRida.vue';
 import { apiRida, type NatureReferentiel, type Referentiels } from '@/api/rida';
 
@@ -57,33 +58,61 @@ onMounted(() => void charger());
 
 <template>
     <section class="rida-param">
-        <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">
-            <h3>{{ n.titre }}</h3>
-            <ul>
-                <li v-for="v in referentiels?.[n.cle] ?? []" :key="v.id" :class="{ 'rida-param__inactif': !v.actif }">
-                    <label>
+        <RubriqueRida id="listes" teinte="lavande" titre="Listes de valeurs">
+            <div class="rida-param__listes">
+                <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">
+                    <h3>{{ n.titre }}</h3>
+                    <ul>
+                        <li
+                            v-for="v in referentiels?.[n.cle] ?? []"
+                            :key="v.id"
+                            :class="{ 'rida-param__inactif': !v.actif }"
+                        >
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    :checked="!!v.actif"
+                                    @change="basculer(v.id, ($event.target as HTMLInputElement).checked)"
+                                />
+                                {{ v.valeur }}
+                            </label>
+                        </li>
+                    </ul>
+                    <form @submit.prevent="ajouter(n.cle)">
                         <input
-                            type="checkbox"
-                            :checked="!!v.actif"
-                            @change="basculer(v.id, ($event.target as HTMLInputElement).checked)"
+                            v-model="ajouts[n.cle]"
+                            :aria-label="`Nouvelle valeur : ${n.titre}`"
+                            placeholder="Nouvelle valeur"
                         />
-                        {{ v.valeur }}
-                    </label>
-                </li>
-            </ul>
-            <form @submit.prevent="ajouter(n.cle)">
-                <input
-                    v-model="ajouts[n.cle]"
-                    :aria-label="`Nouvelle valeur : ${n.titre}`"
-                    placeholder="Nouvelle valeur"
-                />
-                <button type="submit">Ajouter</button>
-            </form>
-        </div>
-        <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
-        <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
-        <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
-        <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
-        <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
+                        <button type="submit">Ajouter</button>
+                    </form>
+                </div>
+            </div>
+        </RubriqueRida>
+        <RubriqueRida
+            id="regles"
+            teinte="vert"
+            titre="Mise en forme conditionnelle"
+            class="rida-rubrique--sans-sous-titre"
+        >
+            <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
+        </RubriqueRida>
+        <RubriqueRida
+            id="themes"
+            teinte="indigo"
+            titre="Thèmes (écran, Excel, mail)"
+            class="rida-rubrique--sans-sous-titre"
+        >
+            <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
+        </RubriqueRida>
+        <RubriqueRida id="modeles" teinte="jaune" titre="Modèles de mail" class="rida-rubrique--sans-sous-titre">
+            <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
+        </RubriqueRida>
+        <RubriqueRida id="asana" teinte="orange" titre="Intégration ASANA">
+            <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
+        </RubriqueRida>
+        <RubriqueRida id="import" teinte="rose" titre="Import du classeur Excel" class="rida-rubrique--sans-sous-titre">
+            <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
+        </RubriqueRida>
     </section>
 </template>

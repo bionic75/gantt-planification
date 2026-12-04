@@ -1545,6 +1545,16 @@
         "guard": "rida"
     },
     {
+        "method": "GET",
+        "path": "/api/rida/:id/lignes/:ligneId/historique",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/lignes/:ligneId/historique/:histId/annuler",
+        "guard": "rida"
+    },
+    {
         "method": "PUT",
         "path": "/api/rida/:id/ordre",
         "guard": "rida"
@@ -1573,6 +1583,11 @@
         "method": "DELETE",
         "path": "/api/rida/asana/correspondances/:id",
         "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/asana/projets",
+        "guard": "rida"
     },
     {
         "method": "GET",

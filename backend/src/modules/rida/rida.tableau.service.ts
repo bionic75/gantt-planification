@@ -6,6 +6,7 @@ import { badRequest, forbidden, notFound } from '../../lib/http-error.ts';
 import { enLots, parLots } from '../../lib/lots.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { mentionsDe } from './import.commentaires.ts';
+import { journaliser } from './rida.historique.ts';
 import { aujourdhuiParis } from './rida.service.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
 
@@ -250,7 +251,7 @@ export async function dupliquerLigne(ridaId: unknown, ligneId: unknown, userId: 
             where: { rida_id: source.rida_id, ordre: { gt: source.ordre } },
             data: { ordre: { increment: 1 } }
         });
-        return tx.ridaLigne.create({
+        const copie = await tx.ridaLigne.create({
             data: {
                 rida_id: source.rida_id,
                 numero: rida.prochain_numero - 1,
@@ -270,6 +271,17 @@ export async function dupliquerLigne(ridaId: unknown, ligneId: unknown, userId: 
                 updated_by: userId
             }
         });
+        await journaliser(
+            {
+                ligneId: copie.id,
+                ridaId: source.rida_id,
+                userId,
+                action: 'creation',
+                detail: `Ligne dupliquée de la ligne n° ${source.numero}`
+            },
+            tx
+        );
+        return copie;
     });
 }
 

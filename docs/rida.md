@@ -27,6 +27,12 @@ Code : `backend/src/modules/rida/` et `frontend/src/ilots/rida/`. Routes : [api.
 - Glisser-déposer pour ordonner (sans filtre ni tri). Duplication de ligne.
 - **Grands RIDA** : au-delà de 150 lignes affichées, seules les lignes visibles sont rendues (hauteur de ligne fixe). 5 000 lignes s'ouvrent en moins d'une seconde.
 
+### Historique et retour en arrière
+
+Le panneau d'une ligne (icône 💬) contient « Historique des modifications » : date, auteur et valeurs avant/après de chaque champ modifié (création, modifications, mise à jour par un nouvel import, annulations). Les 200 entrées les plus récentes sont conservées par ligne ; la suppression d'une ligne efface son historique.
+
+**Annuler** : les 5 dernières modifications d'une ligne peuvent être défaites, de la plus récente à la plus ancienne. L'annulation rétablit les valeurs précédentes, demande confirmation et est elle-même tracée (elle n'est pas annulable). Les commentaires, l'ordre des lignes et la synchronisation ASANA ne font pas partie de l'historique.
+
 ### Par porteur
 
 Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` compte pour deux porteurs). Le bouton **Relancer** prépare un mail unique avec les actions ouvertes (ou en retard) du porteur dans tous les RIDA non historiques.
@@ -41,11 +47,11 @@ Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` comp
 
 Bouton **Mettre à jour ASANA** : sens unique (application → ASANA), manuel.
 
-1. Renseigner l'adresse du projet ASANA du RIDA dans la liste.
+1. Renseigner l'adresse du projet ASANA du RIDA dans la liste, ou le choisir dans la liste déroulante « Projet ASANA » de l'assistant d'import (projets de l'espace de travail configuré en Administration).
 2. Choisir la portée (lignes nouvelles/modifiées, tout le RIDA, lignes affichées), lancer l'**aperçu** : créations, mises à jour, ignorées, tâches orphelines, avertissements. Rien n'est écrit.
 3. **Envoyer** : section « RIDA » créée si besoin, une tâche par ligne (titre `[Type] description`, notes, échéance, assigné, champs personnalisés, terminée si Clos/Annulé), commentaires poussés une seule fois.
 
-Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). Une ligne supprimée dans l'application n'est pas supprimée dans ASANA : elle est signalée orpheline. Le journal des envois est consultable dans la fenêtre.
+Chaque envoi pose (ou met à jour) dans la description du projet la ligne « Lien RIDA : … » vers l'application ; ASANA ne permet pas de créer un onglet de projet par l'API, la section « RIDA » en tient lieu. Pour voir les lignes dans un onglet « RIDA » d'ASANA, créer une fois par projet, à la main : **+** › Liste, renommer l'onglet en RIDA, filtrer sur la section « RIDA » (ou replier les autres), afficher les colonnes des champs personnalisés ; la marche à suivre est rappelée dans la fenêtre « Mettre à jour ASANA ». Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). Une ligne supprimée dans l'application n'est pas supprimée dans ASANA : elle est signalée orpheline. Le journal des envois est consultable dans la fenêtre.
 
 ## Administration
 

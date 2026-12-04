@@ -6,6 +6,7 @@ import { getSetting, setSetting } from '../../services/settings.ts';
 import { estNature, garantirReferentiels, NATURES, STATUTS_FERMES } from './rida.referentiels.ts';
 import type { Nature } from './rida.referentiels.ts';
 import { themeExiste } from './rida.theme.ts';
+import { differences, journaliser, supprimerHistoriqueDe } from './rida.historique.ts';
 import { compteursCommentaires, supprimerCommentairesDe } from './rida.tableau.service.ts';
 
 const CLE_ACTIVATION = 'rida_active';
@@ -199,6 +200,7 @@ export async function deleteRida(id: unknown) {
     const ridaId = idParam(id);
     const lignes = await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, select: { id: true } });
     await supprimerCommentairesDe(lignes.map(l => l.id));
+    await supprimerHistoriqueDe(lignes.map(l => l.id));
     await prisma.$transaction([
         prisma.ridaLigne.deleteMany({ where: { rida_id: ridaId } }),
         prisma.ridaSyncJournal.deleteMany({ where: { rida_id: ridaId } }),
@@ -257,23 +259,30 @@ export async function createLigne(id: unknown, corps: any, userId: number) {
                 updated_by: userId
             } as any
         });
+        await journaliser({ ligneId: ligne.id, ridaId, userId, action: 'creation' }, tx);
         return ligne;
     });
 }
 
 export async function updateLigne(ridaId: unknown, ligneId: unknown, corps: any, userId: number) {
     const data = await donneesLigne(corps, false);
-    const r = await prisma.ridaLigne.updateMany({
-        where: { id: idParam(ligneId), rida_id: idParam(ridaId) },
+    const avant = await prisma.ridaLigne.findFirst({ where: { id: idParam(ligneId), rida_id: idParam(ridaId) } });
+    if (!avant) throw notFound('Ligne introuvable');
+    await prisma.ridaLigne.update({
+        where: { id: avant.id },
         data: { ...(data as object), updated_by: userId, updated_at: sqlTimestamp() } as any
     });
-    if (!r.count) throw notFound('Ligne introuvable');
-    return prisma.ridaLigne.findUnique({ where: { id: idParam(ligneId) } });
+    const apres = await prisma.ridaLigne.findUnique({ where: { id: avant.id } });
+    const changements = differences(avant, apres ?? avant);
+    if (changements.length)
+        await journaliser({ ligneId: avant.id, ridaId: avant.rida_id, userId, action: 'modification', changements });
+    return apres;
 }
 
 export async function deleteLigne(ridaId: unknown, ligneId: unknown) {
     const ligne = await prisma.ridaLigne.findFirst({ where: { id: idParam(ligneId), rida_id: idParam(ridaId) } });
     if (ligne) await supprimerCommentairesDe([ligne.id]);
+    if (ligne) await supprimerHistoriqueDe([ligne.id]);
     const r = await prisma.ridaLigne.deleteMany({ where: { id: idParam(ligneId), rida_id: idParam(ridaId) } });
     if (!r.count) throw notFound('Ligne introuvable');
 }

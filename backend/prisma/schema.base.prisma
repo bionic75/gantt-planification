@@ -1047,6 +1047,27 @@ model RidaAsanaCorrespondance {
   @@map("rida_asana_correspondance")
 }
 
+/// Historique des modifications d'une ligne de RIDA : qui, quand, quoi (valeurs avant/après), annulation possible
+model RidaLigneHistorique {
+  id          Int     @id @default(autoincrement())
+  ligne_id    Int
+  rida_id     Int
+  date        String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
+  auteur_id   Int?
+  auteur_nom  String  @default("")
+  /// creation | modification | import | annulation
+  action      String
+  /// JSON : [{ champ, avant, apres }]
+  changements String  @default("[]")
+  /// Précision libre (ex. « dupliquée de la ligne n° 4 »)
+  detail      String  @default("")
+  /// Identifiant de l'entrée d'annulation qui a défait celle-ci
+  annule_par  Int?
+
+  @@index([ligne_id, id], map: "idx_rida_ligne_histo_ligne")
+  @@map("rida_ligne_historique")
+}
+
 /// Journal des synchronisations vers ASANA (aperçus et envois) : une entrée par exécution
 model RidaSyncJournal {
   id           Int     @id @default(autoincrement())

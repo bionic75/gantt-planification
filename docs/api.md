@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-394 routes, par module (`backend/src/modules/<module>`) :
+397 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -446,12 +446,15 @@ Protections :
 | PUT | `/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId` | rida |
 | DELETE | `/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId` | rida |
 | POST | `/api/rida/:id/lignes/:ligneId/dupliquer` | rida |
+| GET | `/api/rida/:id/lignes/:ligneId/historique` | rida |
+| POST | `/api/rida/:id/lignes/:ligneId/historique/:histId/annuler` | rida |
 | PUT | `/api/rida/:id/ordre` | rida |
 | GET | `/api/rida/asana/champs` | rida |
 | PUT | `/api/rida/asana/champs` | admin |
 | GET | `/api/rida/asana/correspondances` | rida |
 | PUT | `/api/rida/asana/correspondances` | admin |
 | DELETE | `/api/rida/asana/correspondances/:id` | admin |
+| GET | `/api/rida/asana/projets` | rida |
 | GET | `/api/rida/asana/utilisateurs` | admin |
 | POST | `/api/rida/export/mail` | rida |
 | POST | `/api/rida/export/mail/zip` | rida |

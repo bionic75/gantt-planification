@@ -8,6 +8,7 @@ import { enLots } from '../../lib/lots.ts';
 import { badRequest, HttpError, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
+import { backgroundAppUrl } from '../cra/cra.notifications.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
 
 export const NOM_SECTION = 'RIDA';
@@ -251,6 +252,49 @@ export async function utilisateursAsana() {
         `/workspaces/${encodeURIComponent(ws)}/users?opt_fields=name,email`
     );
     return liste.map((u: any) => ({ gid: String(u.gid), nom: String(u.name ?? ''), email: String(u.email ?? '') }));
+}
+
+/** Projets ASANA de l'espace de travail configuré (non archivés), pour relier un RIDA à son projet */
+export async function projetsAsana() {
+    const ws = await getSetting('asana_workspace_gid');
+    if (!ws)
+        throw badRequest("Espace de travail ASANA non configuré : voir la configuration Asana de l'administration");
+    const liste = await asanaPaged(
+        await asanaToken(),
+        `/projects?workspace=${encodeURIComponent(ws)}&archived=false&opt_fields=name,permalink_url`
+    );
+    return liste
+        .map((p: any) => ({
+            gid: String(p.gid),
+            nom: String(p.name ?? ''),
+            url: String(p.permalink_url ?? `https://app.asana.com/0/${p.gid}`)
+        }))
+        .sort((a: { nom: string }, b: { nom: string }) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+const PREFIXE_LIEN = 'Lien RIDA : ';
+
+/** Pose (ou met à jour) dans la description du projet ASANA le lien vers le RIDA de l'application. Sans effet sur
+ *  l'envoi si ASANA refuse : le lien est un confort, pas une donnée. */
+async function poserLienRida(token: string, projet: string, rida: { id: number; nom: string }) {
+    try {
+        const url = `${backgroundAppUrl().replace(/\/$/, '')}/rida`;
+        const ligne = `${PREFIXE_LIEN}${rida.nom} — ${url}`;
+        const r = await asanaApi(token, `/projects/${encodeURIComponent(projet)}?opt_fields=notes`);
+        const notes = String(r?.data?.notes ?? '');
+        const lignes = notes.split('\n');
+        const i = lignes.findIndex(l => l.startsWith(PREFIXE_LIEN));
+        if (i >= 0) lignes[i] = ligne;
+        else lignes.push(ligne);
+        const nouvelles = lignes.join('\n').replace(/^\n+/, '');
+        if (nouvelles !== notes)
+            await asanaApi(token, `/projects/${encodeURIComponent(projet)}`, {
+                method: 'PUT',
+                body: { data: { notes: nouvelles } }
+            });
+    } catch {
+        /* confort seulement */
+    }
 }
 
 // ---------- Plan et exécution ----------
@@ -511,6 +555,8 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
                 if ((e as any).statutAsana === 401) interrompu = true;
             }
         }
+
+        if (!interrompu) await poserLienRida(ctx.token, ctx.projet, { id: ridaId, nom: ctx.rida.nom });
 
         const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }, ridaId).catch(() => []);
         const t = totaux(lignes, orph.length, true);
