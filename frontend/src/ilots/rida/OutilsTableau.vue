@@ -22,6 +22,7 @@ const emit = defineEmits<{
     supprimerVue: [];
     partagerVue: [boolean];
     exporter: [];
+    asana: [];
 }>();
 
 const TITRES: Record<ChampFiltre, string> = {
@@ -202,6 +203,7 @@ const reinitialiser = () => emit('appliquerVue', null);
             </select>
         </label>
         <button type="button" class="rida-outils__export" @click="emit('exporter')">⬇ Exporter…</button>
+        <button type="button" class="rida-outils__asana" @click="emit('asana')">🔄 Mettre à jour ASANA</button>
 
         <span class="rida-vues">
             <label>

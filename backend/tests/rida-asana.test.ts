@@ -254,7 +254,8 @@ describe('envoi', () => {
     it('crée la section « RIDA », une tâche par ligne, champs, assigné, échéance, terminée, commentaires', async () => {
         const r = (await envoyer({ portee: 'tout' })).data;
         expect(r.section).toBe('creee');
-        expect(r.totaux).toMatchObject({ creees: 3, maj: 0, erreurs: 0, commentaires: 1 });
+        expect(r.totaux).toMatchObject({ creees: 3, maj: 0, erreurs: 0, commentaires: 1, orphelines: 0 });
+        expect(r.orphelines).toEqual([]);
         expect(asanaEtat.sections).toEqual([expect.objectContaining({ name: 'RIDA' })]);
         const t = tacheDe('Raccorder')!;
         expect(t.section).toBe(asanaEtat.sections[0]!.gid);

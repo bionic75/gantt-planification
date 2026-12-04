@@ -67,6 +67,16 @@ function basculerTout(coche: boolean) {
         : selection.value.filter(id => !ids.includes(id));
 }
 
+async function changerProjetAsana(r: Rida, valeur: string) {
+    try {
+        // Le projet se retrouve depuis l'adresse : l'ancien identifiant (et la section « RIDA » mémorisée) sont écartés
+        await apiRida.modifier(r.id, { asana_project_url: valeur.trim(), asana_project_gid: '' });
+        await charger();
+    } catch (e) {
+        emit('erreur', e instanceof Error ? e.message : 'Modification impossible');
+    }
+}
+
 async function changerStatut(r: Rida, valeur: string) {
     try {
         await apiRida.modifier(r.id, { statut: valeur as Rida['statut'] });
@@ -140,6 +150,7 @@ defineExpose({ charger });
                     <th>Chef de projet</th>
                     <th>Statut</th>
                     <th>Thème</th>
+                    <th>Projet ASANA</th>
                     <th>Lignes ouvertes</th>
                     <th>En retard</th>
                     <th>À diffuser</th>
@@ -190,13 +201,22 @@ defineExpose({ charger });
                             <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
                         </select>
                     </td>
+                    <td>
+                        <input
+                            type="url"
+                            :value="r.asana_project_url ?? ''"
+                            :aria-label="`Projet ASANA de ${r.nom}`"
+                            placeholder="https://app.asana.com/0/…"
+                            @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
+                        />
+                    </td>
                     <td>{{ r.nb_ouvertes }}</td>
                     <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>
                     <td>{{ r.nb_a_diffuser }}</td>
                     <td>{{ dateHeureFr(r.derniere_maj) }}</td>
                 </tr>
                 <tr v-if="!affiches.length">
-                    <td colspan="9" class="rida-vide">Aucun RIDA.</td>
+                    <td colspan="10" class="rida-vide">Aucun RIDA.</td>
                 </tr>
             </tbody>
         </table>

@@ -317,9 +317,11 @@ function planifier(ctx: Contexte, portee: Portee, ids: unknown, avert: Set<strin
     return { lignes, charges };
 }
 
-async function orphelines(ctx: Contexte) {
+async function orphelines(ctx: Contexte, ridaId: number) {
     if (!ctx.sectionGid) return [];
-    const connus = new Set(ctx.lignes.map(l => l.asana_gid).filter(Boolean));
+    // Identifiants relus en base : un envoi vient peut-être de créer des tâches
+    const lignes = await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, select: { asana_gid: true } });
+    const connus = new Set(lignes.map(l => l.asana_gid).filter(Boolean));
     const taches = await asanaPaged(ctx.token, `/sections/${encodeURIComponent(ctx.sectionGid)}/tasks?opt_fields=name`);
     return taches
         .filter((t: any) => !connus.has(String(t.gid)))
@@ -341,7 +343,7 @@ export async function apercu(id: unknown, corps: any): Promise<Rapport> {
     const ctx = await contexte(id);
     const avert = new Set<string>();
     const { lignes } = planifier(ctx, portee, corps?.lignes, avert);
-    const orph = portee === 'selection' ? [] : await orphelines(ctx);
+    const orph = portee === 'selection' ? [] : await orphelines(ctx, ctx.rida.id);
     return {
         rida_id: ctx.rida.id,
         mode: 'apercu',
@@ -446,7 +448,7 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
             }
         }
 
-        const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }).catch(() => []);
+        const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }, ridaId).catch(() => []);
         const t = totaux(lignes, orph.length, true);
         const detail = lignes.filter(l => l.action !== 'ignoree' || l.resultat).slice(0, MAX_DETAIL_JOURNAL);
         const journal = await prisma.ridaSyncJournal.create({
