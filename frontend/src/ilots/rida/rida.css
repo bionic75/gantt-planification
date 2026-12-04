@@ -435,6 +435,10 @@ button.rida-pastille {
     color: #0084b9;
     cursor: pointer;
 }
+.rida-synthese__bascule:hover,
+.rida-synthese__bascule:focus-visible {
+    color: #fff;
+}
 .rida-synthese__detail {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -471,11 +475,30 @@ button.rida-pastille {
     margin: 0;
     font-size: 15px;
 }
+.rida-panneau__entete {
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    margin: -10px -12px 0;
+    padding: 10px 12px;
+    background: #fff;
+    border-bottom: 1px solid #ecf0f1;
+}
 .rida-panneau__fermer {
     background: none;
     border: none;
-    font-size: 20px;
+    color: #e74c3c;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 10px;
+    border-radius: 4px;
     cursor: pointer;
+}
+.rida-panneau__fermer:hover,
+.rida-panneau__fermer:focus-visible {
+    background: #e74c3c;
+    color: #fff;
 }
 .rida-panneau__champ {
     display: flex;
