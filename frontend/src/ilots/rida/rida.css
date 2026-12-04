@@ -703,3 +703,12 @@ button.rida-pastille {
     border: 1px solid #d5dbdb;
     background: #fff;
 }
+.rida-export label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.rida-export__colonnes label {
+    display: inline-flex;
+}
