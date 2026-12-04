@@ -58,7 +58,7 @@ onMounted(() => void charger());
 
 <template>
     <section class="rida-param">
-        <RubriqueRida id="listes" titre="Listes de valeurs">
+        <RubriqueRida id="listes" teinte="lavande" titre="Listes de valeurs">
             <div class="rida-param__listes">
                 <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">
                     <h3>{{ n.titre }}</h3>
@@ -89,19 +89,29 @@ onMounted(() => void charger());
                 </div>
             </div>
         </RubriqueRida>
-        <RubriqueRida id="regles" titre="Mise en forme conditionnelle" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida
+            id="regles"
+            teinte="vert"
+            titre="Mise en forme conditionnelle"
+            class="rida-rubrique--sans-sous-titre"
+        >
             <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="themes" titre="Thèmes (écran, Excel, mail)" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida
+            id="themes"
+            teinte="indigo"
+            titre="Thèmes (écran, Excel, mail)"
+            class="rida-rubrique--sans-sous-titre"
+        >
             <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="modeles" titre="Modèles de mail" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida id="modeles" teinte="jaune" titre="Modèles de mail" class="rida-rubrique--sans-sous-titre">
             <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="asana" titre="Intégration ASANA">
+        <RubriqueRida id="asana" teinte="orange" titre="Intégration ASANA">
             <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="import" titre="Import du classeur Excel" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida id="import" teinte="rose" titre="Import du classeur Excel" class="rida-rubrique--sans-sous-titre">
             <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
         </RubriqueRida>
     </section>

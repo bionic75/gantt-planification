@@ -1427,20 +1427,20 @@ button.rida-pastille--active {
 }
 .rida-param__listes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
     align-items: start;
 }
-.rida-rubrique .rida-themes,
-.rida-rubrique .rida-modeles,
-.rida-rubrique .rida-correspondances {
+.rida-param .gp-section-admin__corps .rida-themes,
+.rida-param .gp-section-admin__corps .rida-modeles,
+.rida-param .gp-section-admin__corps .rida-correspondances {
     padding: 0;
     border: none;
     border-radius: 0;
     background: none;
 }
-.rida-rubrique--sans-sous-titre .rida-rubrique__corps h3:first-child,
-.rida-rubrique--sans-sous-titre .rida-rubrique__corps h3.rida-import__titre {
+.rida-rubrique--sans-sous-titre .gp-section-admin__corps h3:first-child,
+.rida-rubrique--sans-sous-titre .gp-section-admin__corps h3.rida-import__titre {
     display: none;
 }
 .rida-regles {
