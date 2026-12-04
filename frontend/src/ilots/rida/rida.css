@@ -1523,3 +1523,43 @@ button.rida-pastille--active {
     box-sizing: border-box;
     margin: 0;
 }
+
+/* Fenêtre d'export : colonnes en grille, case à cocher à gauche de son libellé */
+.rida-export {
+    gap: 16px;
+}
+.rida-export__colonnes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px 18px;
+    margin: 0;
+    padding: 14px 16px 16px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+}
+.rida-export__colonnes legend {
+    padding: 0 8px;
+    font-weight: 700;
+    color: #2c3e50;
+}
+.rida-export__colonnes label,
+.rida-export label.rida-export__notes {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-weight: 600;
+    color: #2c3e50;
+}
+.rida-export__colonnes input[type='checkbox'],
+.rida-export__notes input[type='checkbox'] {
+    flex: none;
+    margin: 0;
+}
+.rida-export > label:not(.rida-export__notes) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    font-weight: 600;
+}
