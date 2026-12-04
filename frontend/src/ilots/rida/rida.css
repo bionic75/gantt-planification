@@ -1632,3 +1632,8 @@ button.rida-pastille--active {
     background: #c0392b;
     border-color: #c0392b;
 }
+
+.rida-asana__etapes {
+    color: #566573;
+    line-height: 1.5;
+}

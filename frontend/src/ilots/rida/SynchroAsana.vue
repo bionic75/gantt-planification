@@ -30,6 +30,14 @@ const corps = () => ({
 });
 const LIBELLE = { creation: 'Création', maj: 'Mise à jour', ignoree: 'Ignorée' } as const;
 const aEnvoyer = computed(() => !!rapport.value && rapport.value.totaux.creees + rapport.value.totaux.maj > 0);
+// Raison pour laquelle l'envoi est indisponible (infobulle du bouton grisé et phrase d'aide)
+const raisonBlocage = computed(() => {
+    if (!rapport.value) return "Lancez d'abord l'aperçu.";
+    if (rapport.value.mode === 'envoi') return "Relancez l'aperçu pour envoyer à nouveau.";
+    if (!aEnvoyer.value && !ecrireBrief.value)
+        return "Rien à envoyer : choisissez « Tout le RIDA » ou cochez l'écriture dans le brief.";
+    return '';
+});
 
 async function agir(action: () => Promise<void>) {
     occupe.value = true;
@@ -125,12 +133,18 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                 <button
                     type="button"
                     class="rida-export__action"
-                    :disabled="occupe || !rapport || rapport.mode === 'envoi' || (!aEnvoyer && !ecrireBrief)"
+                    :disabled="occupe || !!raisonBlocage"
+                    :title="raisonBlocage || 'Envoyer vers ASANA'"
                     @click="envoyer"
                 >
                     ⬆ Envoyer vers ASANA
                 </button>
             </div>
+            <small class="rida-asana__etapes">
+                <template v-if="raisonBlocage">{{ raisonBlocage }}</template>
+                <template v-else>Aperçu prêt : vous pouvez envoyer vers ASANA.</template>
+                L'envoi se fait toujours en deux temps : 1. Aperçu (rien n'est écrit), 2. Envoyer vers ASANA.
+            </small>
 
             <section v-if="rapport" class="rida-asana__rapport" aria-live="polite">
                 <h4>{{ rapport.mode === 'apercu' ? 'Aperçu (rien n’a été envoyé)' : 'Résultat de l’envoi' }}</h4>
