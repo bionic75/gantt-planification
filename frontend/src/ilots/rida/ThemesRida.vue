@@ -304,15 +304,15 @@ onMounted(() => void charger());
 
                 <details>
                     <summary>Réglages par colonne</summary>
-                    <table class="rida-themes__colonnes">
+                    <table class="rida-themes__colonnes" aria-label="Réglages par colonne">
                         <thead>
                             <tr>
-                                <th>Colonne</th>
-                                <th>Fond</th>
-                                <th>Texte</th>
-                                <th>Alignement</th>
-                                <th>Largeur</th>
-                                <th></th>
+                                <th scope="col">Colonne</th>
+                                <th scope="col">Fond</th>
+                                <th scope="col">Texte</th>
+                                <th scope="col">Alignement</th>
+                                <th scope="col">Largeur</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -373,12 +373,12 @@ onMounted(() => void charger());
 
                 <div class="rida-themes__apercu" aria-label="Aperçu du thème">
                     <h4>Aperçu</h4>
-                    <table class="rida-table rida-themable" :style="css">
+                    <table class="rida-table rida-themable" :style="css" aria-label="Aperçu du thème">
                         <thead>
                             <tr>
-                                <th>N°</th>
-                                <th>Statut</th>
-                                <th>Description</th>
+                                <th scope="col">N°</th>
+                                <th scope="col">Statut</th>
+                                <th scope="col">Description</th>
                             </tr>
                         </thead>
                         <tbody>

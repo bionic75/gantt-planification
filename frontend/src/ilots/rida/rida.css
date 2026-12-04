@@ -729,3 +729,24 @@ button.rida-pastille {
 .rida-asana__rapport .rida-table {
     font-size: 12px;
 }
+
+/* ---------- Grands RIDA : affichage fenêtré, lignes de hauteur fixe ---------- */
+.rida-table--virtuelle tbody tr:not(.rida-espace) {
+    height: 52px;
+}
+.rida-table--virtuelle tbody tr:not(.rida-espace) td {
+    height: 52px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+.rida-table--virtuelle tbody textarea {
+    height: 44px;
+    min-height: 0;
+    resize: none;
+}
+.rida-espace td {
+    padding: 0;
+    border: 0;
+}

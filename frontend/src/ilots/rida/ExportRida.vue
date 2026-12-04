@@ -30,10 +30,11 @@ const props = defineProps<{
     /** Colonnes visibles à l'écran, cochées au départ */
     visibles?: string[];
     themeId?: number | null;
+    ongletInitial?: 'excel' | 'mail';
 }>();
 const emit = defineEmits<{ close: []; erreur: [string] }>();
 
-const onglet = ref<'excel' | 'mail'>('excel');
+const onglet = ref<'excel' | 'mail'>(props.ongletInitial ?? 'excel');
 const colonnes = ref<CleExport[]>(colonnesInitiales(props.visibles));
 const inclureNotes = ref(false);
 const portee = ref<'toutes' | 'filtrees'>(props.lignes ? 'filtrees' : 'toutes');

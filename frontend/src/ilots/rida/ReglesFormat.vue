@@ -104,20 +104,20 @@ onMounted(() => void charger());
         <p class="rida-regles__aide">
             Règles appliquées dans l'ordre ; la dernière qui s'applique l'emporte, propriété par propriété.
         </p>
-        <table class="rida-table">
+        <table class="rida-table" aria-label="Règles de mise en forme">
             <thead>
                 <tr>
-                    <th>Actif</th>
-                    <th>Nom</th>
-                    <th>Champ</th>
-                    <th>Condition</th>
-                    <th>Valeur</th>
-                    <th>Cible</th>
-                    <th>Texte</th>
-                    <th>Fond</th>
-                    <th>Barré</th>
-                    <th>Gras</th>
-                    <th></th>
+                    <th scope="col">Actif</th>
+                    <th scope="col">Nom</th>
+                    <th scope="col">Champ</th>
+                    <th scope="col">Condition</th>
+                    <th scope="col">Valeur</th>
+                    <th scope="col">Cible</th>
+                    <th scope="col">Texte</th>
+                    <th scope="col">Fond</th>
+                    <th scope="col">Barré</th>
+                    <th scope="col">Gras</th>
+                    <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>

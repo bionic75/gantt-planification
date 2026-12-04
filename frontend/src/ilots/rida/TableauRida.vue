@@ -3,7 +3,7 @@
      masquables / réordonnables / redimensionnables, vues enregistrées, règles de mise en forme conditionnelle, bandeau de
      synthèse, duplication, glisser-déposer des lignes, panneau de détail avec journal de commentaires. -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
     apiRida,
     type LigneRida,
@@ -21,6 +21,7 @@ import OutilsTableau from './OutilsTableau.vue';
 import PanneauLigne from './PanneauLigne.vue';
 import SyntheseRida from './SyntheseRida.vue';
 import SynchroAsana from './SynchroAsana.vue';
+import { fenetreVisible, HAUTEUR_LIGNE, scrollPourLigne, SEUIL_FENETRE } from './fenetre';
 import { styleColonneTheme, THEME_ORIGINE, themeVersCss } from './themes';
 import {
     appliquerRegles,
@@ -58,6 +59,38 @@ const syntheseOuverte = ref(false);
 const etat = ref<'' | 'enregistrement' | 'enregistre' | 'erreur'>('');
 const jour = aujourdhui();
 const racine = ref<HTMLElement | null>(null);
+const defilement = ref<HTMLElement | null>(null);
+const zone = ref({ haut: 0, hauteur: 600 });
+
+// Affichage fenêtré : au-delà du seuil, seules les lignes visibles (et un tampon) sont dans le DOM
+const virtuel = computed(() => affichees.value.length > SEUIL_FENETRE);
+const fenetre = computed(() =>
+    virtuel.value
+        ? fenetreVisible(zone.value.haut, zone.value.hauteur, affichees.value.length)
+        : { debut: 0, fin: affichees.value.length }
+);
+const visibles = computed(() =>
+    virtuel.value ? affichees.value.slice(fenetre.value.debut, fenetre.value.fin) : affichees.value
+);
+function lireZone() {
+    if (!defilement.value) return;
+    zone.value = { haut: defilement.value.scrollTop, hauteur: defilement.value.clientHeight || 600 };
+}
+function surDefilement() {
+    if (virtuel.value) lireZone();
+}
+const apresImage = () => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
+
+/** Amène la ligne de rang donné dans la zone visible (et donc dans le DOM) */
+async function allerALigne(rang: number) {
+    if (!defilement.value || rang < 0) return;
+    if (virtuel.value) {
+        defilement.value.scrollTop = scrollPourLigne(rang, defilement.value.clientHeight);
+        lireZone();
+    }
+    await nextTick();
+    await apresImage();
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 const cleStockage = () => `rida.config.${props.ridaId}`;
@@ -202,6 +235,7 @@ async function ajouter() {
         lignes.value.push(nouvelle);
         emit('modifie');
         await nextTick();
+        await allerALigne(affichees.value.findIndex(l => l.id === nouvelle.id));
         racine.value?.querySelector<HTMLElement>(`[data-cell="${nouvelle.id}:description"]`)?.focus();
     } catch (e) {
         emit('erreur', message(e));
@@ -282,9 +316,15 @@ function naviguer(e: KeyboardEvent) {
     const cible = affichees.value[rang + dy];
     const colCible = colonnes.value[col + dx];
     if (rang < 0 || col < 0 || !cible || !colCible) return;
-    const suivant = racine.value?.querySelector<HTMLElement>(`[data-cell="${cible.id}:${colCible.cle}"]`);
-    suivant?.focus();
-    if (suivant instanceof HTMLInputElement && suivant.type !== 'date') suivant.select();
+    const chercher = () => racine.value?.querySelector<HTMLElement>(`[data-cell="${cible.id}:${colCible.cle}"]`);
+    const aller = async () => {
+        // Ligne hors fenêtre : on défile jusqu'à elle avant de prendre le focus
+        if (!chercher()) await allerALigne(rang + dy);
+        const suivant = chercher();
+        suivant?.focus();
+        if (suivant instanceof HTMLInputElement && suivant.type !== 'date') suivant.select();
+    };
+    void aller();
 }
 
 // ---------- Colonnes : tri, largeur, figement ----------
@@ -396,13 +436,25 @@ function ouvrirLigne(id: number) {
         diffusable: false,
         masquerFermees: false
     };
-    void nextTick(() => racine.value?.querySelector(`[data-ligne="${id}"]`)?.scrollIntoView({ block: 'center' }));
+    void nextTick(async () => {
+        await allerALigne(affichees.value.findIndex(l => l.id === id));
+        racine.value?.querySelector(`[data-ligne="${id}"]`)?.scrollIntoView({ block: 'center' });
+    });
 }
 
 onMounted(() => {
+    lireZone();
+    window.addEventListener('resize', lireZone);
     lireConfigLocale();
     void charger();
 });
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', lireZone);
+});
+watch(
+    () => affichees.value.length,
+    () => void nextTick(lireZone)
+);
 watch(
     () => props.ridaId,
     () => {
@@ -456,9 +508,12 @@ surReouverture(() => void charger());
             <option v-for="p in porteurs" :key="p" :value="p" />
         </datalist>
         <div class="rida-tableau__corps">
-            <div class="rida-tableau__defilement">
+            <div ref="defilement" class="rida-tableau__defilement" @scroll.passive="surDefilement">
                 <table
                     class="rida-table rida-table--edition rida-themable"
+                    :class="{ 'rida-table--virtuelle': virtuel }"
+                    :aria-rowcount="affichees.length + 1"
+                    :aria-label="`Lignes du RIDA ${nom}`"
                     :style="{ ...variablesTheme, width: `${largeurTotale}px` }"
                 >
                     <colgroup>
@@ -469,6 +524,7 @@ surReouverture(() => void charger());
                     <thead>
                         <tr>
                             <th
+                                scope="col"
                                 class="rida-fige"
                                 style="position: sticky; left: 0; z-index: 4"
                                 aria-label="Déplacer"
@@ -476,6 +532,7 @@ surReouverture(() => void charger());
                             <th
                                 v-for="(c, i) in colonnes"
                                 :key="c.cle"
+                                scope="col"
                                 :class="{ 'rida-fige': i === 0 }"
                                 :style="i === 0 ? { ...styleFige(i), zIndex: 4 } : {}"
                                 :aria-sort="
@@ -505,14 +562,21 @@ surReouverture(() => void charger());
                                     @pointerdown.prevent="redimensionner(c.cle, $event)"
                                 ></span>
                             </th>
-                            <th></th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
+                        <tr v-if="virtuel && fenetre.debut" class="rida-espace" aria-hidden="true">
+                            <td
+                                :colspan="colonnes.length + 2"
+                                :style="{ height: `${fenetre.debut * HAUTEUR_LIGNE}px` }"
+                            ></td>
+                        </tr>
                         <tr
-                            v-for="l in affichees"
+                            v-for="(l, ir) in visibles"
                             :key="l.id"
                             :data-ligne="l.id"
+                            :aria-rowindex="fenetre.debut + ir + 2"
                             :style="styles.get(l.id)?.ligne"
                             :class="{
                                 'rida-ligne--ouverte': panneauId === l.id,
@@ -649,6 +713,12 @@ surReouverture(() => void charger());
                                     🗑
                                 </button>
                             </td>
+                        </tr>
+                        <tr v-if="virtuel && fenetre.fin < affichees.length" class="rida-espace" aria-hidden="true">
+                            <td
+                                :colspan="colonnes.length + 2"
+                                :style="{ height: `${(affichees.length - fenetre.fin) * HAUTEUR_LIGNE}px` }"
+                            ></td>
                         </tr>
                         <tr v-if="!affichees.length">
                             <td :colspan="colonnes.length + 2" class="rida-vide">

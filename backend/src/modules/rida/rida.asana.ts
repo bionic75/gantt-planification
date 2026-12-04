@@ -4,8 +4,9 @@
 import crypto from 'node:crypto';
 import { prisma } from '../../db/prisma.ts';
 import { idParam, sqlTimestamp } from '../../db/values.ts';
+import { enLots } from '../../lib/lots.ts';
 import { badRequest, HttpError, notFound } from '../../lib/http-error.ts';
-import { getSetting } from '../../services/settings.ts';
+import { getSetting, setSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
 
@@ -62,22 +63,83 @@ export interface ChampAsana {
 }
 type Champs = Partial<Record<'type' | 'statut' | 'priorite' | 'thematique' | 'numero', ChampAsana>>;
 
-const NOMS_CHAMPS: Record<string, keyof Champs> = {
-    type: 'type',
-    statut: 'statut',
-    priorite: 'priorite',
-    thematique: 'thematique',
-    nrida: 'numero',
-    numerorida: 'numero',
-    numero: 'numero'
+export type CleChamp = keyof Champs;
+export const CLES_CHAMPS: CleChamp[] = ['type', 'statut', 'priorite', 'thematique', 'numero'];
+/** Noms des champs personnalisés ASANA à remplir (modifiables par l'administrateur) */
+export const LIBELLES_CHAMPS_DEFAUT: Record<CleChamp, string> = {
+    type: 'Type',
+    statut: 'Statut',
+    priorite: 'Priorité',
+    thematique: 'Thématique',
+    numero: 'N° RIDA'
 };
+const CLE_LIBELLES = 'rida_asana_champs';
 
-/** Champs personnalisés du projet qui portent un nom connu ; les autres sont ignorés */
-export function champsConnus(settings: any[]): Champs {
+/** Noms configurés ; un nom vide désactive le champ */
+export async function libellesChamps(): Promise<Record<CleChamp, string>> {
+    let stockes: Record<string, unknown> = {};
+    try {
+        stockes = JSON.parse((await getSetting(CLE_LIBELLES)) || '{}');
+    } catch {
+        /* réglage illisible : noms par défaut */
+    }
+    const r = { ...LIBELLES_CHAMPS_DEFAUT };
+    for (const k of CLES_CHAMPS) if (typeof stockes[k] === 'string') r[k] = (stockes[k] as string).trim();
+    return r;
+}
+
+export async function saveLibellesChamps(corps: any) {
+    const avant = await libellesChamps();
+    const r = { ...avant };
+    for (const k of CLES_CHAMPS) {
+        if (corps?.[k] === undefined) continue;
+        const v = String(corps[k]).trim();
+        if (v.length > 100) throw badRequest('Nom de champ trop long (100 caractères au plus)');
+        r[k] = v;
+    }
+    const pris = CLES_CHAMPS.map(k => normaliser(r[k])).filter(Boolean);
+    if (new Set(pris).size !== pris.length) throw badRequest('Deux champs ne peuvent pas porter le même nom');
+    // Renommer dans ASANA avant d'enregistrer : en cas d'échec, les noms restent cohérents
+    const renommes = corps?.renommer_asana_rida_id
+        ? await renommerChampsAsana(corps.renommer_asana_rida_id, avant, r)
+        : [];
+    await setSetting(CLE_LIBELLES, JSON.stringify(r));
+    return { ...r, renommes };
+}
+
+/**
+ * Renomme dans ASANA les champs dont le nom configuré change. Un champ personnalisé appartient à
+ * l'espace de travail : le renommage vaut pour tous les projets qui l'utilisent.
+ */
+async function renommerChampsAsana(ridaId: unknown, avant: Record<CleChamp, string>, apres: Record<CleChamp, string>) {
+    const projet = gidProjet(await chargerRida(ridaId));
+    if (!projet) throw badRequest("Ce RIDA n'a pas de projet ASANA : renseignez-le dans la liste des RIDA");
+    const token = await asanaToken();
+    const settings = await asanaPaged(
+        token,
+        `/projects/${encodeURIComponent(projet)}/custom_field_settings?opt_fields=custom_field.name`
+    );
+    const renommes: Array<{ ancien: string; nouveau: string }> = [];
+    for (const k of CLES_CHAMPS) {
+        if (!avant[k] || !apres[k] || normaliser(avant[k]) === normaliser(apres[k])) continue;
+        const champ = settings.find(s => normaliser(String(s?.custom_field?.name ?? '')) === normaliser(avant[k]));
+        if (!champ?.custom_field?.gid) continue;
+        await asanaApi(token, `/custom_fields/${encodeURIComponent(String(champ.custom_field.gid))}`, {
+            method: 'PUT',
+            body: { data: { name: apres[k] } }
+        });
+        renommes.push({ ancien: String(champ.custom_field.name), nouveau: apres[k] });
+    }
+    return renommes;
+}
+
+/** Champs personnalisés du projet qui portent l'un des noms configurés ; les autres sont ignorés */
+export function champsConnus(settings: any[], libelles: Record<CleChamp, string> = LIBELLES_CHAMPS_DEFAUT): Champs {
     const champs: Champs = {};
     for (const s of settings) {
         const c = s?.custom_field;
-        const cible = NOMS_CHAMPS[normaliser(String(c?.name ?? ''))];
+        const nom = normaliser(String(c?.name ?? ''));
+        const cible = nom ? CLES_CHAMPS.find(k => normaliser(libelles[k]) === nom) : undefined;
         if (!c?.gid || !cible || champs[cible]) continue;
         champs[cible] = {
             gid: String(c.gid),
@@ -272,10 +334,12 @@ async function contexte(id: unknown): Promise<Contexte> {
         listCorrespondances(),
         prisma.ridaLigne.findMany({ where: { rida_id: rida.id }, orderBy: [{ ordre: 'asc' }, { numero: 'asc' }] })
     ]);
-    const attente = await prisma.ridaCommentaire.findMany({
-        where: { ligne_id: { in: lignes.map(l => l.id) }, asana_gid: null },
-        orderBy: [{ date: 'asc' }, { id: 'asc' }]
-    });
+    const attente = (
+        await enLots(
+            lignes.map(l => l.id),
+            lot => prisma.ridaCommentaire.findMany({ where: { ligne_id: { in: lot }, asana_gid: null } })
+        )
+    ).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.id - b.id);
     const parLigne = new Map<number, Contexte['commentairesEnAttente'] extends Map<number, infer V> ? V : never>();
     for (const c of attente) parLigne.set(c.ligne_id, [...(parLigne.get(c.ligne_id) ?? []), c]);
     return {
@@ -283,7 +347,7 @@ async function contexte(id: unknown): Promise<Contexte> {
         projet,
         token,
         sectionGid,
-        champs: champsConnus(settings),
+        champs: champsConnus(settings, await libellesChamps()),
         correspondances: new Map(corr.map(c => [cle(c.porteur), c.asana_user_gid])),
         lignes,
         commentairesEnAttente: parLigne

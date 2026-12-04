@@ -4,8 +4,9 @@ import JSZip from 'jszip';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { prisma } from '../../db/prisma.ts';
 import { badRequest } from '../../lib/http-error.ts';
+import { enLots } from '../../lib/lots.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
-import { aujourdhuiParis } from './rida.service.ts';
+import { aujourdhuiParis, enRetard } from './rida.service.ts';
 import { garantirRegles } from './rida.tableau.service.ts';
 import { COLONNES_EXPORT, modeleMail, resoudreTheme, type ColonneExport, type ThemeConfig } from './rida.theme.ts';
 
@@ -130,10 +131,12 @@ async function charger(
         where: { rida_id: { in: ridaIds } },
         orderBy: [{ ordre: 'asc' }, { numero: 'asc' }]
     });
-    const commentaires = await prisma.ridaCommentaire.findMany({
-        where: { ligne_id: { in: lignes.map(l => l.id) } },
-        orderBy: [{ date: 'desc' }, { id: 'desc' }]
-    });
+    const commentaires = (
+        await enLots(
+            lignes.map(l => l.id),
+            lot => prisma.ridaCommentaire.findMany({ where: { ligne_id: { in: lot } } })
+        )
+    ).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.id - a.id);
     const texteCommentaires = new Map<number, string[]>();
     for (const c of commentaires) {
         const liste = texteCommentaires.get(c.ligne_id) ?? [];
@@ -628,6 +631,68 @@ const courriel = (v: unknown) => {
     return s;
 };
 
+interface EntreeMail {
+    groupe: RidaExport[];
+    colonnes: ColonneExport[];
+    themeChoisi: number | null;
+    regles: Regle[];
+    jour: string;
+    objetModele: string;
+    introModele: string;
+    destinataire: string;
+    /** Chef de projet (mail du RIDA) ou porteur (relance) : sert aux variables et au nom de fichier */
+    nom: string;
+    variablesSup: Record<string, string>;
+}
+
+/** Un message (HTML aux styles en ligne + texte) pour un groupe de RIDA */
+async function fabriquerMail(e: EntreeMail): Promise<MailPrepare> {
+    const { groupe, colonnes, regles, jour } = e;
+    const theme = await resoudreTheme(e.themeChoisi, groupe[0].theme_id);
+    const nbLignes = groupe.reduce((n, r) => n + r.lignes.length, 0);
+    const variables = {
+        samu: groupe.map(r => r.nom).join(', '),
+        rida: groupe.map(r => r.nom).join(', '),
+        chef_projet: e.nom,
+        date: dateFr(jour),
+        nb_actions: String(nbLignes),
+        ...e.variablesSup
+    };
+    const objet = remplacerVariables(e.objetModele, variables).replace(/[\r\n]+/g, ' ');
+    const intro = remplacerVariables(e.introModele, variables);
+    const tables = groupe
+        .map(
+            r =>
+                `<h3 style="font-family:${theme.police}, Arial, sans-serif;font-size:${theme.tailleEntete + 2}pt">${echapperHtml(r.nom)} (${r.lignes.length})</h3>${tableauHtml(r, colonnes, theme, regles, jour)}`
+        )
+        .join('<br>');
+    const html =
+        `<div style="font-family:${theme.police}, Arial, sans-serif;font-size:${theme.tailleCorps + 1}pt">` +
+        `<p>${echapperHtml(intro).replace(/\n/g, '<br>')}</p>${tables}</div>`;
+    const texte =
+        `${intro}\n\n` +
+        groupe
+            .map(
+                r =>
+                    `${r.nom} (${r.lignes.length})\n` +
+                    r.lignes
+                        .map(l => colonnes.map(c => String(valeur(l, c)).replace(/\s*\n\s*/g, ' / ')).join('\t'))
+                        .join('\n')
+            )
+            .join('\n\n');
+    return {
+        destinataire: e.destinataire,
+        chef_projet: e.nom,
+        rida_ids: groupe.map(r => r.id),
+        rida_noms: groupe.map(r => r.nom),
+        nb_lignes: nbLignes,
+        objet,
+        intro,
+        html,
+        texte
+    };
+}
+
 /** Un mail par chef de projet (tous ses RIDA dans le même message) ; présélection : à diffuser et non clos */
 export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]> {
     const ridaIds = listeIds(demande.rida_ids, 'rida_ids');
@@ -647,50 +712,78 @@ export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]
     }
     const mails: MailPrepare[] = [];
     for (const groupe of groupes.values()) {
-        const theme = await resoudreTheme(themeChoisi, groupe[0].theme_id);
-        const nbLignes = groupe.reduce((n, r) => n + r.lignes.length, 0);
-        const variables = {
-            samu: groupe.map(r => r.nom).join(', '),
-            rida: groupe.map(r => r.nom).join(', '),
-            chef_projet: groupe[0].chef_projet_nom,
-            date: dateFr(jour),
-            nb_actions: String(nbLignes)
-        };
-        const objet = remplacerVariables(objetModele, variables).replace(/[\r\n]+/g, ' ');
-        const intro = remplacerVariables(introModele, variables);
-        const tables = groupe
-            .map(
-                r =>
-                    `<h3 style="font-family:${theme.police}, Arial, sans-serif;font-size:${theme.tailleEntete + 2}pt">${echapperHtml(r.nom)} (${r.lignes.length})</h3>${tableauHtml(r, colonnes, theme, regles, jour)}`
-            )
-            .join('<br>');
-        const html =
-            `<div style="font-family:${theme.police}, Arial, sans-serif;font-size:${theme.tailleCorps + 1}pt">` +
-            `<p>${echapperHtml(intro).replace(/\n/g, '<br>')}</p>${tables}</div>`;
-        const texte =
-            `${intro}\n\n` +
-            groupe
-                .map(
-                    r =>
-                        `${r.nom} (${r.lignes.length})\n` +
-                        r.lignes
-                            .map(l => colonnes.map(c => String(valeur(l, c)).replace(/\s*\n\s*/g, ' / ')).join('\t'))
-                            .join('\n')
-                )
-                .join('\n\n');
-        mails.push({
-            destinataire: forcee ?? groupe[0].chef_projet_email,
-            chef_projet: groupe[0].chef_projet_nom,
-            rida_ids: groupe.map(r => r.id),
-            rida_noms: groupe.map(r => r.nom),
-            nb_lignes: nbLignes,
-            objet,
-            intro,
-            html,
-            texte
-        });
+        mails.push(
+            await fabriquerMail({
+                groupe,
+                colonnes,
+                themeChoisi,
+                regles,
+                jour,
+                objetModele,
+                introModele,
+                destinataire: forcee ?? groupe[0].chef_projet_email,
+                nom: groupe[0].chef_projet_nom,
+                variablesSup: {}
+            })
+        );
     }
     return mails;
+}
+
+/** Porteurs d'une ligne (« ANS/ES » = deux porteurs, comme dans la page « Par porteur ») */
+const porteursDe = (v: string) =>
+    v
+        .split('/')
+        .map(p => p.trim().toLowerCase())
+        .filter(Boolean);
+
+export const RELANCE_PAR_DEFAUT = {
+    objet: 'Relance RIDA : {nb_actions} action(s) ouverte(s) au {date}',
+    intro: 'Bonjour {porteur},\n\nVoici les {nb_actions} action(s) ouverte(s) dont vous êtes porteur (RIDA {samu}) au {date}.\nMerci de faire le point sur chacune.\n\nCordialement,'
+};
+
+export interface DemandeRelance extends DemandeMail {
+    porteur?: unknown;
+    /** Seulement les lignes en retard (sinon toutes les lignes ouvertes du porteur) */
+    seulement_retard?: unknown;
+}
+
+/** Relance d'un porteur : ses lignes ouvertes (ou en retard) de tous les RIDA non historiques, dans un seul mail.
+ *  Même moteur que l'export mail ; le destinataire se saisit (le porteur est un texte libre, sans adresse). */
+export async function preparerRelance(demande: DemandeRelance): Promise<MailPrepare[]> {
+    const porteur = String(demande.porteur ?? '').trim();
+    if (!porteur) throw badRequest('Porteur obligatoire');
+    const tous = await prisma.rida.findMany({ where: { statut: { not: 'historique' } }, select: { id: true } });
+    const ridaIds = demande.rida_ids === undefined ? tous.map(r => r.id) : listeIds(demande.rida_ids, 'rida_ids');
+    const colonnes = colonnesDemandees(demande.colonnes, demande.inclure_notes === true);
+    const jour = aujourdhuiParis();
+    const seulementRetard = demande.seulement_retard === true;
+    const ridas = (
+        await charger(
+            ridaIds,
+            undefined,
+            l =>
+                porteursDe(l.porteur).includes(porteur.toLowerCase()) &&
+                !STATUTS_FERMES.includes(l.statut) &&
+                (!seulementRetard || enRetard(l, jour))
+        )
+    ).filter(r => r.lignes.length);
+    if (!ridas.length) return [];
+    return [
+        await fabriquerMail({
+            groupe: ridas,
+            colonnes,
+            themeChoisi: demande.theme_id ? Number(demande.theme_id) : null,
+            regles: await reglesActives(),
+            jour,
+            objetModele: demande.objet === undefined ? RELANCE_PAR_DEFAUT.objet : String(demande.objet).slice(0, 200),
+            introModele: demande.intro === undefined ? RELANCE_PAR_DEFAUT.intro : String(demande.intro).slice(0, 5000),
+            destinataire:
+                demande.destinataire === undefined || demande.destinataire === '' ? '' : courriel(demande.destinataire),
+            nom: porteur,
+            variablesSup: { porteur }
+        })
+    ];
 }
 
 /** Message .eml ouvrable comme brouillon (X-Unsent) : jamais envoyé par l'application */

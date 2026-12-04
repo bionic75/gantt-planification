@@ -1551,6 +1551,16 @@
     },
     {
         "method": "GET",
+        "path": "/api/rida/asana/champs",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/asana/champs",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
         "path": "/api/rida/asana/correspondances",
         "guard": "rida"
     },
@@ -1683,6 +1693,11 @@
         "method": "DELETE",
         "path": "/api/rida/regles/:id",
         "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/relance",
+        "guard": "rida"
     },
     {
         "method": "GET",

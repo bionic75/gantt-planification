@@ -11,6 +11,9 @@ export interface Rida {
     statut: 'actif' | 'transverse' | 'historique';
     asana_project_url: string | null;
     asana_project_gid: string | null;
+    asana_derniere_synchro: string | null;
+    asana_erreurs: number;
+    asana_a_envoyer: number;
     theme_id: number | null;
     nb_lignes: number;
     nb_ouvertes: number;
@@ -383,6 +386,14 @@ export interface EntreeJournalAsana {
     nb_commentaires: number;
 }
 
+export interface ChampsAsana {
+    type: string;
+    statut: string;
+    priorite: string;
+    thematique: string;
+    numero: string;
+}
+
 export interface CorrespondanceAsana {
     id: number;
     porteur: string;
@@ -462,6 +473,8 @@ export const apiRida = {
     supprimerModele: (id: number) => api.delete<{ success: boolean }>(`/rida/modeles-mail/${id}`),
     exporterExcel: (corps: DemandeExport) => telecharger('/rida/export/xlsx', corps, 'RIDA.xlsx'),
     mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
+    relance: (corps: DemandeMail & { porteur: string; seulement_retard?: boolean }) =>
+        api.post<{ mails: MailRida[] }>('/rida/relance', corps),
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),
@@ -476,6 +489,9 @@ export const apiRida = {
                 avertissements?: string[];
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
+    asanaChamps: () => api.get<ChampsAsana>('/rida/asana/champs'),
+    asanaEnregistrerChamps: (corps: Partial<ChampsAsana> & { renommer_asana_rida_id?: number }) =>
+        api.put<ChampsAsana & { renommes: Array<{ ancien: string; nouveau: string }> }>('/rida/asana/champs', corps),
     asanaCorrespondances: () => api.get<CorrespondanceAsana[]>('/rida/asana/correspondances'),
     asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
         api.put<{ success: boolean }>('/rida/asana/correspondances', corps),

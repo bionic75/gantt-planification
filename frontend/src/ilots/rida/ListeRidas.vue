@@ -5,7 +5,9 @@ import { computed, onMounted, ref } from 'vue';
 import { apiRida, type Rida, type ThemeRida } from '@/api/rida';
 import { surReouverture } from '@/ilots/activation';
 import { dateHeureFr, GROUPES } from './calculs';
+import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
 import ExportRida from './ExportRida.vue';
+import SynchroAsana from './SynchroAsana.vue';
 
 const props = defineProps<{ admin: boolean }>();
 const emit = defineEmits<{ ouvrir: [Rida]; erreur: [string] }>();
@@ -15,11 +17,27 @@ const utilisateurs = ref<Array<{ id: number; nom: string }>>([]);
 const themes = ref<ThemeRida[]>([]);
 const selection = ref<number[]>([]);
 const exportOuvert = ref(false);
+const ongletExport = ref<'excel' | 'mail'>('excel');
+const exportUnique = ref<Rida | null>(null);
+const asanaPour = ref<Rida | null>(null);
+const chefFiltre = ref('');
 const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
 const nouveauType = ref<Rida['type']>('samu');
 
-const affiches = computed(() => ridas.value.filter(r => filtre.value === 'tous' || r.statut === filtre.value));
+const affiches = computed(() =>
+    ridas.value.filter(
+        r =>
+            (filtre.value === 'tous' || r.statut === filtre.value) &&
+            (!chefFiltre.value || String(r.chef_projet_id ?? '') === chefFiltre.value)
+    )
+);
+const consolide = computed(() => consoliderParChef(ridas.value));
+const exporter = (r: Rida | null, onglet: 'excel' | 'mail') => {
+    exportUnique.value = r;
+    ongletExport.value = onglet;
+    exportOuvert.value = true;
+};
 const total = computed(() => ({
     ouvertes: affiches.value.reduce((n, r) => n + r.nb_ouvertes, 0),
     retard: affiches.value.reduce((n, r) => n + r.nb_en_retard, 0),
@@ -112,6 +130,13 @@ defineExpose({ charger });
                     <option v-for="g in GROUPES" :key="g.cle" :value="g.cle">{{ g.titre }}</option>
                 </select>
             </label>
+            <label>
+                Chef de projet
+                <select v-model="chefFiltre" aria-label="Filtrer par chef de projet">
+                    <option value="">Tous</option>
+                    <option v-for="u in utilisateurs" :key="u.id" :value="String(u.id)">{{ u.nom }}</option>
+                </select>
+            </label>
             <span id="ridaTotaux" class="rida-liste__totaux">
                 {{ affiches.length }} RIDA · {{ total.ouvertes }} ligne(s) ouverte(s) ·
                 <strong :class="{ 'rida-rouge': total.retard }">{{ total.retard }} en retard</strong> ·
@@ -121,12 +146,17 @@ defineExpose({ charger });
                 id="ridaExporter"
                 type="button"
                 :title="selection.length ? '' : 'Cochez les RIDA à exporter, ou exportez tous les RIDA affichés'"
-                @click="exportOuvert = true"
+                @click="exporter(null, 'excel')"
             >
                 ⬇ Exporter {{ selection.length ? `la sélection (${selection.length})` : 'les RIDA affichés' }}…
             </button>
             <form v-if="props.admin" class="rida-liste__creation" @submit.prevent="creer">
-                <input id="ridaNouveauNom" v-model="nouveau" placeholder="Nouveau RIDA (ex. 49_Angers)" />
+                <input
+                    id="ridaNouveauNom"
+                    v-model="nouveau"
+                    aria-label="Nom du nouveau RIDA"
+                    placeholder="Nouveau RIDA (ex. 49_Angers)"
+                />
                 <select v-model="nouveauType" aria-label="Type de RIDA">
                     <option value="samu">SAMU</option>
                     <option value="transverse">Transverse</option>
@@ -135,10 +165,41 @@ defineExpose({ charger });
                 <button id="ridaCreer" type="submit">Créer</button>
             </form>
         </div>
-        <table id="ridaTableListe" class="rida-table">
+        <details class="rida-consolide" open>
+            <summary>Vue consolidée des RIDA actifs ({{ consolide.length }} chef(s) de projet)</summary>
+            <table class="rida-table" aria-label="Vue consolidée par chef de projet">
+                <thead>
+                    <tr>
+                        <th scope="col">Chef de projet</th>
+                        <th scope="col">RIDA</th>
+                        <th scope="col">Ouvertes</th>
+                        <th scope="col">En retard</th>
+                        <th scope="col">À diffuser</th>
+                        <th scope="col">Dernière mise à jour</th>
+                        <th scope="col">ASANA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="c in consolide" :key="c.chef">
+                        <th scope="row">{{ c.chef }}</th>
+                        <td>{{ c.nbRida }}</td>
+                        <td>{{ c.ouvertes }}</td>
+                        <td :class="{ 'rida-rouge': c.enRetard }">{{ c.enRetard }}</td>
+                        <td>{{ c.aDiffuser }}</td>
+                        <td>{{ dateHeureFr(c.derniereMaj) }}</td>
+                        <td :class="{ 'rida-rouge': c.asanaErreurs }">
+                            <template v-if="c.asanaErreurs">⚠ {{ c.asanaErreurs }} erreur(s)</template>
+                            <template v-else-if="c.asanaAEnvoyer">{{ c.asanaAEnvoyer }} ligne(s) à envoyer</template>
+                            <template v-else>À jour</template>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </details>
+        <table id="ridaTableListe" class="rida-table" aria-label="Liste des RIDA">
             <thead>
                 <tr>
-                    <th>
+                    <th scope="col">
                         <input
                             type="checkbox"
                             aria-label="Sélectionner tous les RIDA affichés"
@@ -146,15 +207,17 @@ defineExpose({ charger });
                             @change="basculerTout(($event.target as HTMLInputElement).checked)"
                         />
                     </th>
-                    <th>RIDA</th>
-                    <th>Chef de projet</th>
-                    <th>Statut</th>
-                    <th>Thème</th>
-                    <th>Projet ASANA</th>
-                    <th>Lignes ouvertes</th>
-                    <th>En retard</th>
-                    <th>À diffuser</th>
-                    <th>Dernière mise à jour</th>
+                    <th scope="col">RIDA</th>
+                    <th scope="col">Chef de projet</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Thème</th>
+                    <th scope="col">Projet ASANA</th>
+                    <th scope="col">Lignes ouvertes</th>
+                    <th scope="col">En retard</th>
+                    <th scope="col">À diffuser</th>
+                    <th scope="col">Dernière mise à jour</th>
+                    <th scope="col">ASANA</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -214,17 +277,43 @@ defineExpose({ charger });
                     <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>
                     <td>{{ r.nb_a_diffuser }}</td>
                     <td>{{ dateHeureFr(r.derniere_maj) }}</td>
+                    <td :class="{ 'rida-rouge': etatAsana(r) === 'erreurs' }">
+                        {{ LIBELLE_ETAT[etatAsana(r)]
+                        }}<template v-if="etatAsana(r) === 'a-envoyer'"> ({{ r.asana_a_envoyer }})</template>
+                    </td>
+                    <td class="rida-actions">
+                        <button type="button" class="rida-lien" @click="emit('ouvrir', r)">Ouvrir</button>
+                        <button type="button" :aria-label="`Exporter ${r.nom}`" @click="exporter(r, 'excel')">⬇</button>
+                        <button type="button" :aria-label="`Mail de ${r.nom}`" @click="exporter(r, 'mail')">✉</button>
+                        <button
+                            type="button"
+                            :aria-label="`Mettre à jour ASANA pour ${r.nom}`"
+                            :disabled="etatAsana(r) === 'sans-projet'"
+                            @click="asanaPour = r"
+                        >
+                            🔄
+                        </button>
+                    </td>
                 </tr>
                 <tr v-if="!affiches.length">
-                    <td colspan="10" class="rida-vide">Aucun RIDA.</td>
+                    <td colspan="12" class="rida-vide">Aucun RIDA.</td>
                 </tr>
             </tbody>
         </table>
         <ExportRida
             v-if="exportOuvert"
-            :ridas="selectionnes.length ? selectionnes : affiches"
+            :ridas="exportUnique ? [exportUnique] : selectionnes.length ? selectionnes : affiches"
+            :onglet-initial="ongletExport"
             @close="exportOuvert = false"
             @erreur="emit('erreur', $event)"
+        />
+        <SynchroAsana
+            v-if="asanaPour"
+            :rida-id="asanaPour.id"
+            :nom="asanaPour.nom"
+            @close="asanaPour = null"
+            @erreur="emit('erreur', $event)"
+            @envoye="charger"
         />
     </section>
 </template>

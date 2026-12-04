@@ -296,3 +296,27 @@ export async function asanaDeleteCorrespondance(req: Request, res: Response) {
 export async function asanaUtilisateurs(_req: Request, res: Response) {
     res.json(await asana.utilisateursAsana());
 }
+
+export async function exportRelance(req: Request, res: Response) {
+    const mails = await exports_.preparerRelance(req.body ?? {});
+    const avecEml = req.body?.eml === true;
+    logUserAction(req, 'RIDA : relance préparée', { porteur: req.body?.porteur, mails: mails.length });
+    res.json({
+        mails: await Promise.all(
+            mails.map(async m => ({
+                ...m,
+                ...(avecEml ? { eml: (await exports_.construireEml(m)).toString('base64') } : {})
+            }))
+        )
+    });
+}
+
+export async function asanaChamps(_req: Request, res: Response) {
+    res.json(await asana.libellesChamps());
+}
+
+export async function asanaSaveChamps(req: Request, res: Response) {
+    const r = await asana.saveLibellesChamps(req.body);
+    logUserAction(req, 'RIDA : noms des champs ASANA', r);
+    res.json(r);
+}
