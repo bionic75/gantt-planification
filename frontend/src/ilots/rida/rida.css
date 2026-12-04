@@ -1491,3 +1491,31 @@ button.rida-pastille--active {
     font-size: 16px;
     color: #2c3e50;
 }
+
+/* Thèmes : champs alignés sur une même ligne de base (étiquettes au-dessus, cases à cocher à hauteur des champs) */
+.rida-themes__edition fieldset {
+    align-items: flex-end;
+    gap: 14px 26px;
+}
+.rida-themes__edition fieldset label {
+    font-weight: 600;
+    color: #566573;
+}
+.rida-themes__edition fieldset label:has(> input[type='checkbox']) {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+}
+.rida-themes__edition fieldset input[type='color'] {
+    width: 52px;
+    height: 38px;
+    padding: 2px;
+    margin: 0;
+}
+.rida-themes__edition fieldset select,
+.rida-themes__edition fieldset input[type='number'] {
+    height: 38px;
+    box-sizing: border-box;
+    margin: 0;
+}
