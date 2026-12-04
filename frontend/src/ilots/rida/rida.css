@@ -89,7 +89,7 @@
 }
 .rida-onglet {
     display: inline-flex;
-    align-items: center;
+    align-items: stretch;
 }
 .rida-onglet__fermer {
     background: none;
@@ -99,8 +99,8 @@
     font-size: 20px;
     font-weight: 700;
     line-height: 1;
-    padding: 2px 8px;
-    border-radius: 4px;
+    padding: 0 12px;
+    border-radius: 0;
 }
 .rida-onglet__fermer:hover,
 .rida-onglet__fermer:focus-visible {
