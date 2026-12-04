@@ -896,12 +896,16 @@ button.rida-pastille {
     white-space: nowrap;
 }
 .rida-regles .rida-table [data-col='actions'] {
-    width: 150px;
+    width: 160px;
 }
 .rida-regles .rida-table td.rida-actions {
-    display: flex;
-    gap: 6px;
-    justify-content: flex-end;
+    text-align: right;
+}
+.rida-regles .rida-table td.rida-actions button {
+    min-width: 0;
+    width: 40px;
+    padding: 6px 0;
+    margin-left: 6px;
 }
 .rida-regles > button {
     margin-top: 14px;
