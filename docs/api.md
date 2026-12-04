@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-371 routes, par module (`backend/src/modules/<module>`) :
+383 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -443,12 +443,19 @@ Protections :
 | DELETE | `/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId` | rida |
 | POST | `/api/rida/:id/lignes/:ligneId/dupliquer` | rida |
 | PUT | `/api/rida/:id/ordre` | rida |
+| POST | `/api/rida/export/mail` | rida |
+| POST | `/api/rida/export/mail/zip` | rida |
+| POST | `/api/rida/export/xlsx` | rida |
 | POST | `/api/rida/import/analyse` | admin |
 | POST | `/api/rida/import/apercu` | admin |
 | POST | `/api/rida/import/executer` | admin |
 | GET | `/api/rida/import/journal` | admin |
 | GET | `/api/rida/import/journal/:id` | admin |
 | PUT | `/api/rida/mentions/:mentionId` | rida |
+| GET | `/api/rida/modeles-mail` | rida |
+| POST | `/api/rida/modeles-mail` | admin |
+| PUT | `/api/rida/modeles-mail/:id` | admin |
+| DELETE | `/api/rida/modeles-mail/:id` | admin |
 | GET | `/api/rida/par-porteur` | rida |
 | GET | `/api/rida/parametres` | auth |
 | PUT | `/api/rida/parametres` | admin |
@@ -459,6 +466,11 @@ Protections :
 | POST | `/api/rida/regles` | admin |
 | PUT | `/api/rida/regles/:id` | admin |
 | DELETE | `/api/rida/regles/:id` | admin |
+| GET | `/api/rida/themes` | rida |
+| POST | `/api/rida/themes` | admin |
+| PUT | `/api/rida/themes/:id` | admin |
+| DELETE | `/api/rida/themes/:id` | admin |
+| PUT | `/api/rida/themes/defaut` | admin |
 | GET | `/api/rida/utilisateurs` | rida |
 | GET | `/api/rida/vues` | rida |
 | POST | `/api/rida/vues` | rida |

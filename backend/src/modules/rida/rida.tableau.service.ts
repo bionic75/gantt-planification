@@ -331,7 +331,7 @@ const REGLES_INITIALES = [
 ];
 
 /** Insère les règles d'origine une seule fois (l'administrateur peut ensuite toutes les supprimer) */
-async function garantirRegles() {
+export async function garantirRegles() {
     if ((await getSetting(CLE_REGLES_INITIALES)) === '1') return;
     const existantes = await prisma.ridaRegleFormat.count();
     if (!existantes)

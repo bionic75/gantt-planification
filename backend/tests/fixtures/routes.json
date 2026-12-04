@@ -1531,6 +1531,21 @@
     },
     {
         "method": "POST",
+        "path": "/api/rida/export/mail",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/export/mail/zip",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/export/xlsx",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
         "path": "/api/rida/import/analyse",
         "guard": "admin"
     },
@@ -1558,6 +1573,26 @@
         "method": "PUT",
         "path": "/api/rida/mentions/:mentionId",
         "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/modeles-mail",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/modeles-mail",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/modeles-mail/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/modeles-mail/:id",
+        "guard": "admin"
     },
     {
         "method": "GET",
@@ -1607,6 +1642,31 @@
     {
         "method": "DELETE",
         "path": "/api/rida/regles/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/themes",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/themes",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/themes/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/themes/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/themes/defaut",
         "guard": "admin"
     },
     {

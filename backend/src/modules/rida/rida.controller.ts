@@ -1,7 +1,9 @@
 import { logUserAction } from '../../services/action-log.ts';
 import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
+import * as exports_ from './rida.export.ts';
 import * as tableau from './rida.tableau.service.ts';
+import * as themes from './rida.theme.ts';
 
 import type { Request, Response } from 'express';
 
@@ -180,4 +182,78 @@ export async function updateVue(req: Request, res: Response) {
 export async function removeVue(req: Request, res: Response) {
     await tableau.deleteVue(req.params.id, userId(req), estAdmin(req));
     res.json({ success: true });
+}
+
+export async function listThemes(_req: Request, res: Response) {
+    res.json(await themes.listThemes());
+}
+
+export async function addTheme(req: Request, res: Response) {
+    res.json({ id: await themes.addTheme(req.body ?? {}, userId(req)) });
+}
+
+export async function updateTheme(req: Request, res: Response) {
+    await themes.updateTheme(req.params.id, req.body ?? {});
+    res.json({ success: true });
+}
+
+export async function removeTheme(req: Request, res: Response) {
+    await themes.deleteTheme(req.params.id);
+    res.json({ success: true });
+}
+
+export async function themeDefaut(req: Request, res: Response) {
+    await themes.definirThemeDefaut(req.body?.id);
+    res.json({ success: true });
+}
+
+export async function modelesMail(_req: Request, res: Response) {
+    res.json(await themes.listModeles());
+}
+
+export async function addModele(req: Request, res: Response) {
+    res.json({ id: await themes.addModele(req.body ?? {}) });
+}
+
+export async function updateModele(req: Request, res: Response) {
+    await themes.updateModele(req.params.id, req.body ?? {});
+    res.json({ success: true });
+}
+
+export async function removeModele(req: Request, res: Response) {
+    await themes.deleteModele(req.params.id);
+    res.json({ success: true });
+}
+
+export async function exportExcel(req: Request, res: Response) {
+    const r = await exports_.exporterExcel(req.body ?? {});
+    logUserAction(req, 'RIDA : export Excel', {
+        rida: r.nbRida,
+        lignes: r.nbLignes,
+        notes: req.body?.inclure_notes === true
+    });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=RIDA_${service.aujourdhuiParis()}.xlsx`);
+    res.send(r.contenu);
+}
+
+export async function exportMail(req: Request, res: Response) {
+    const mails = await exports_.preparerMails(req.body ?? {});
+    const avecEml = req.body?.eml === true;
+    res.json({
+        mails: await Promise.all(
+            mails.map(async m => ({
+                ...m,
+                ...(avecEml ? { eml: (await exports_.construireEml(m)).toString('base64') } : {})
+            }))
+        )
+    });
+}
+
+export async function exportMailZip(req: Request, res: Response) {
+    const mails = await exports_.preparerMails(req.body ?? {});
+    logUserAction(req, 'RIDA : export des mails', { mails: mails.length, notes: req.body?.inclure_notes === true });
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename=RIDA_mails_${service.aujourdhuiParis()}.zip`);
+    res.send(await exports_.emlEnZip(mails));
 }
