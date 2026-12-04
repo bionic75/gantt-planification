@@ -1685,6 +1685,11 @@
         "guard": "admin"
     },
     {
+        "method": "POST",
+        "path": "/api/rida/relance",
+        "guard": "rida"
+    },
+    {
         "method": "GET",
         "path": "/api/rida/themes",
         "guard": "rida"

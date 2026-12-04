@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { prisma } from '../../db/prisma.ts';
 import { idParam, sqlTimestamp } from '../../db/values.ts';
+import { enLots } from '../../lib/lots.ts';
 import { badRequest, HttpError, notFound } from '../../lib/http-error.ts';
 import { getSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
@@ -272,10 +273,12 @@ async function contexte(id: unknown): Promise<Contexte> {
         listCorrespondances(),
         prisma.ridaLigne.findMany({ where: { rida_id: rida.id }, orderBy: [{ ordre: 'asc' }, { numero: 'asc' }] })
     ]);
-    const attente = await prisma.ridaCommentaire.findMany({
-        where: { ligne_id: { in: lignes.map(l => l.id) }, asana_gid: null },
-        orderBy: [{ date: 'asc' }, { id: 'asc' }]
-    });
+    const attente = (
+        await enLots(
+            lignes.map(l => l.id),
+            lot => prisma.ridaCommentaire.findMany({ where: { ligne_id: { in: lot }, asana_gid: null } })
+        )
+    ).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.id - b.id);
     const parLigne = new Map<number, Contexte['commentairesEnAttente'] extends Map<number, infer V> ? V : never>();
     for (const c of attente) parLigne.set(c.ligne_id, [...(parLigne.get(c.ligne_id) ?? []), c]);
     return {

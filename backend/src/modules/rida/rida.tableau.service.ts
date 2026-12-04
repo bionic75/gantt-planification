@@ -3,6 +3,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { flag, idParam, sqlTimestamp } from '../../db/values.ts';
 import { badRequest, forbidden, notFound } from '../../lib/http-error.ts';
+import { enLots, parLots } from '../../lib/lots.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { mentionsDe } from './import.commentaires.ts';
 import { aujourdhuiParis } from './rida.service.ts';
@@ -117,25 +118,33 @@ export async function deleteCommentaire(ridaId: unknown, ligneId: unknown, id: u
 export async function supprimerCommentairesDe(ligneIds: number[]) {
     if (!ligneIds.length) return;
     const ids = (
-        await prisma.ridaCommentaire.findMany({ where: { ligne_id: { in: ligneIds } }, select: { id: true } })
+        await enLots(ligneIds, lot =>
+            prisma.ridaCommentaire.findMany({ where: { ligne_id: { in: lot } }, select: { id: true } })
+        )
     ).map(c => c.id);
     if (!ids.length) return;
-    await prisma.ridaMention.deleteMany({ where: { commentaire_id: { in: ids } } });
-    await prisma.ridaCommentaire.deleteMany({ where: { id: { in: ids } } });
+    await parLots(ids, lot => prisma.ridaMention.deleteMany({ where: { commentaire_id: { in: lot } } }));
+    await parLots(ids, lot => prisma.ridaCommentaire.deleteMany({ where: { id: { in: lot } } }));
 }
 
 /** Nombre de commentaires et de mentions à traiter par ligne d'un RIDA */
 export async function compteursCommentaires(ridaId: number) {
     const lignes = await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, select: { id: true } });
     const ids = lignes.map(l => l.id);
-    const commentaires = await prisma.ridaCommentaire.findMany({
-        where: { ligne_id: { in: ids } },
-        select: { id: true, ligne_id: true, a_revoir: true }
-    });
-    const mentions = await prisma.ridaMention.findMany({
-        where: { commentaire_id: { in: commentaires.map(c => c.id) }, traitee: 0 },
-        select: { commentaire_id: true }
-    });
+    const commentaires = await enLots(ids, lot =>
+        prisma.ridaCommentaire.findMany({
+            where: { ligne_id: { in: lot } },
+            select: { id: true, ligne_id: true, a_revoir: true }
+        })
+    );
+    const mentions = await enLots(
+        commentaires.map(c => c.id),
+        lot =>
+            prisma.ridaMention.findMany({
+                where: { commentaire_id: { in: lot }, traitee: 0 },
+                select: { commentaire_id: true }
+            })
+    );
     const ligneDe = new Map(commentaires.map(c => [c.id, c.ligne_id]));
     const resultat = new Map<number, { nb_commentaires: number; nb_mentions: number; a_revoir: number }>();
     const entree = (id: number) => {
@@ -166,13 +175,16 @@ export async function parPorteur() {
     const nomRida = new Map(ridas.map(r => [r.id, r.nom]));
     const ouvertes = lignes.filter(l => nomRida.has(l.rida_id));
     const idsLignes = ouvertes.map(l => l.id);
-    const commentaires = await prisma.ridaCommentaire.findMany({
-        where: { ligne_id: { in: idsLignes } },
-        select: { id: true, ligne_id: true, date: true, texte: true, auteur_nom: true }
-    });
-    const mentions = await prisma.ridaMention.findMany({
-        where: { traitee: 0, commentaire_id: { in: commentaires.map(c => c.id) } }
-    });
+    const commentaires = await enLots(idsLignes, lot =>
+        prisma.ridaCommentaire.findMany({
+            where: { ligne_id: { in: lot } },
+            select: { id: true, ligne_id: true, date: true, texte: true, auteur_nom: true }
+        })
+    );
+    const mentions = await enLots(
+        commentaires.map(c => c.id),
+        lot => prisma.ridaMention.findMany({ where: { traitee: 0, commentaire_id: { in: lot } } })
+    );
     const commentaireDe = new Map(commentaires.map(c => [c.id, c]));
     const ligneDe = new Map(ouvertes.map(l => [l.id, l]));
 

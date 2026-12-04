@@ -78,22 +78,35 @@ async function donneesLigne(corps: any, complet: boolean) {
 
 // ---------- RIDA ----------
 
-const enRetard = (l: { date_cible: string | null; statut: string }, aujourdhui: string) =>
+export const enRetard = (l: { date_cible: string | null; statut: string }, aujourdhui: string) =>
     !!l.date_cible && l.date_cible < aujourdhui && !STATUTS_FERMES.includes(l.statut);
 
 /** Date du jour à Paris, AAAA-MM-JJ */
 export const aujourdhuiParis = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
 
 export async function listRidas() {
-    const [ridas, lignes, users] = await Promise.all([
+    const [ridas, lignes, users, envois] = await Promise.all([
         prisma.rida.findMany({ orderBy: [{ nom: 'asc' }] }),
         prisma.ridaLigne.findMany({
-            select: { rida_id: true, statut: true, date_cible: true, diffusable: true, updated_at: true }
+            select: {
+                rida_id: true,
+                statut: true,
+                date_cible: true,
+                diffusable: true,
+                updated_at: true,
+                asana_gid: true,
+                asana_synced_at: true
+            }
         }),
-        prisma.user.findMany({ select: { id: true, prenom: true, nom: true } })
+        prisma.user.findMany({ select: { id: true, prenom: true, nom: true } }),
+        prisma.ridaSyncJournal.findMany({
+            orderBy: { id: 'asc' },
+            select: { rida_id: true, debut: true, nb_erreurs: true }
+        })
     ]);
     const nomsUsers = new Map(users.map(u => [u.id, `${u.prenom} ${u.nom}`.trim()]));
     const jour = aujourdhuiParis();
+    const dernierEnvoi = new Map(envois.map(e => [e.rida_id, e]));
     return ridas.map(r => {
         const siennes = lignes.filter(l => l.rida_id === r.id);
         const ouvertes = siennes.filter(l => !STATUTS_FERMES.includes(l.statut));
@@ -104,6 +117,12 @@ export async function listRidas() {
             nb_ouvertes: ouvertes.length,
             nb_en_retard: siennes.filter(l => enRetard(l, jour)).length,
             nb_a_diffuser: ouvertes.filter(l => l.diffusable === 1).length,
+            // État ASANA : dernier envoi, ses erreurs, lignes jamais envoyées ou modifiées depuis
+            asana_derniere_synchro: dernierEnvoi.get(r.id)?.debut ?? null,
+            asana_erreurs: dernierEnvoi.get(r.id)?.nb_erreurs ?? 0,
+            asana_a_envoyer: siennes.filter(
+                l => !l.asana_gid || !l.asana_synced_at || (l.updated_at ?? '') > l.asana_synced_at
+            ).length,
             derniere_maj: siennes.reduce<string | null>(
                 (m, l) => (l.updated_at && (!m || l.updated_at > m) ? l.updated_at : m),
                 null

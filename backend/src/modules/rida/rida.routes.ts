@@ -47,6 +47,7 @@ router.delete('/rida/modeles-mail/:id', acces, requireAdmin, h(ctrl.removeModele
 router.post('/rida/export/xlsx', acces, h(ctrl.exportExcel));
 router.post('/rida/export/mail', acces, h(ctrl.exportMail));
 router.post('/rida/export/mail/zip', acces, h(ctrl.exportMailZip));
+router.post('/rida/relance', acces, h(ctrl.exportRelance));
 
 // Synchronisation ASANA : correspondances (administrateur), aperçu, envoi et journal par RIDA
 router.get('/rida/asana/correspondances', acces, h(ctrl.asanaCorrespondances));
