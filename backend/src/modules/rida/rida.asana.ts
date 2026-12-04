@@ -6,7 +6,7 @@ import { prisma } from '../../db/prisma.ts';
 import { idParam, sqlTimestamp } from '../../db/values.ts';
 import { enLots } from '../../lib/lots.ts';
 import { badRequest, HttpError, notFound } from '../../lib/http-error.ts';
-import { getSetting } from '../../services/settings.ts';
+import { getSetting, setSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
 
@@ -63,22 +63,52 @@ export interface ChampAsana {
 }
 type Champs = Partial<Record<'type' | 'statut' | 'priorite' | 'thematique' | 'numero', ChampAsana>>;
 
-const NOMS_CHAMPS: Record<string, keyof Champs> = {
-    type: 'type',
-    statut: 'statut',
-    priorite: 'priorite',
-    thematique: 'thematique',
-    nrida: 'numero',
-    numerorida: 'numero',
-    numero: 'numero'
+export type CleChamp = keyof Champs;
+export const CLES_CHAMPS: CleChamp[] = ['type', 'statut', 'priorite', 'thematique', 'numero'];
+/** Noms des champs personnalisés ASANA à remplir (modifiables par l'administrateur) */
+export const LIBELLES_CHAMPS_DEFAUT: Record<CleChamp, string> = {
+    type: 'Type',
+    statut: 'Statut',
+    priorite: 'Priorité',
+    thematique: 'Thématique',
+    numero: 'N° RIDA'
 };
+const CLE_LIBELLES = 'rida_asana_champs';
 
-/** Champs personnalisés du projet qui portent un nom connu ; les autres sont ignorés */
-export function champsConnus(settings: any[]): Champs {
+/** Noms configurés ; un nom vide désactive le champ */
+export async function libellesChamps(): Promise<Record<CleChamp, string>> {
+    let stockes: Record<string, unknown> = {};
+    try {
+        stockes = JSON.parse((await getSetting(CLE_LIBELLES)) || '{}');
+    } catch {
+        /* réglage illisible : noms par défaut */
+    }
+    const r = { ...LIBELLES_CHAMPS_DEFAUT };
+    for (const k of CLES_CHAMPS) if (typeof stockes[k] === 'string') r[k] = (stockes[k] as string).trim();
+    return r;
+}
+
+export async function saveLibellesChamps(corps: any) {
+    const r = { ...(await libellesChamps()) };
+    for (const k of CLES_CHAMPS) {
+        if (corps?.[k] === undefined) continue;
+        const v = String(corps[k]).trim();
+        if (v.length > 100) throw badRequest('Nom de champ trop long (100 caractères au plus)');
+        r[k] = v;
+    }
+    const pris = CLES_CHAMPS.map(k => normaliser(r[k])).filter(Boolean);
+    if (new Set(pris).size !== pris.length) throw badRequest('Deux champs ne peuvent pas porter le même nom');
+    await setSetting(CLE_LIBELLES, JSON.stringify(r));
+    return r;
+}
+
+/** Champs personnalisés du projet qui portent l'un des noms configurés ; les autres sont ignorés */
+export function champsConnus(settings: any[], libelles: Record<CleChamp, string> = LIBELLES_CHAMPS_DEFAUT): Champs {
     const champs: Champs = {};
     for (const s of settings) {
         const c = s?.custom_field;
-        const cible = NOMS_CHAMPS[normaliser(String(c?.name ?? ''))];
+        const nom = normaliser(String(c?.name ?? ''));
+        const cible = nom ? CLES_CHAMPS.find(k => normaliser(libelles[k]) === nom) : undefined;
         if (!c?.gid || !cible || champs[cible]) continue;
         champs[cible] = {
             gid: String(c.gid),
@@ -286,7 +316,7 @@ async function contexte(id: unknown): Promise<Contexte> {
         projet,
         token,
         sectionGid,
-        champs: champsConnus(settings),
+        champs: champsConnus(settings, await libellesChamps()),
         correspondances: new Map(corr.map(c => [cle(c.porteur), c.asana_user_gid])),
         lignes,
         commentairesEnAttente: parLigne

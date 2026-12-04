@@ -26,7 +26,7 @@ const asanaEtat = {
     limite: 0,
     /** Titres (sous-chaîne) dont l'écriture échoue en 500 */
     echecs: [] as string[],
-    champs: true,
+    champs: true as boolean | 'renommes',
     suivant: 100
 };
 
@@ -75,7 +75,7 @@ beforeAll(async () => {
                               {
                                   custom_field: {
                                       gid: 'cf-type',
-                                      name: 'Type',
+                                      name: asanaEtat.champs === 'renommes' ? 'Nature' : 'Type',
                                       resource_subtype: 'enum',
                                       enum_options: [
                                           { gid: 'o-action', name: 'Action', enabled: true },
@@ -83,7 +83,13 @@ beforeAll(async () => {
                                       ]
                                   }
                               },
-                              { custom_field: { gid: 'cf-num', name: 'N° RIDA', resource_subtype: 'number' } },
+                              {
+                                  custom_field: {
+                                      gid: 'cf-num',
+                                      name: asanaEtat.champs === 'renommes' ? 'Numéro de ligne' : 'N° RIDA',
+                                      resource_subtype: 'number'
+                                  }
+                              },
                               { custom_field: { gid: 'cf-autre', name: 'Budget', resource_subtype: 'number' } }
                           ]
                         : []
@@ -428,5 +434,31 @@ describe('cas limites', () => {
         await admin.put('/api/rida/parametres', { actif: false });
         expect((await simple.post(`/api/rida/${ridaId}/asana/apercu`, {})).status).toBe(403);
         await admin.put('/api/rida/parametres', { actif: true });
+    });
+});
+
+describe('noms des champs personnalisés (administrateur)', () => {
+    it('noms par défaut ; écriture réservée à l’administrateur ; doublons refusés', async () => {
+        expect((await simple.get('/api/rida/asana/champs')).data).toEqual({
+            type: 'Type',
+            statut: 'Statut',
+            priorite: 'Priorité',
+            thematique: 'Thématique',
+            numero: 'N° RIDA'
+        });
+        expect((await simple.put('/api/rida/asana/champs', { type: 'Nature' })).status).toBe(403);
+        expect((await admin.put('/api/rida/asana/champs', { type: 'Statut' })).status).toBe(400);
+    });
+
+    it('un champ renommé est retrouvé sous son nouveau nom ; un nom vidé désactive le champ', async () => {
+        const champsEnvoyes = () => Object.keys(tacheDe('Raccorder')!.data.custom_fields ?? {}).sort();
+        expect(champsEnvoyes()).toContain('cf-type');
+        await admin.put('/api/rida/asana/champs', { type: 'Nature', numero: 'Numéro de ligne' });
+        asanaEtat.champs = 'renommes';
+        await envoyer({ portee: 'selection', lignes: [ids.action] });
+        expect(champsEnvoyes()).toEqual(['cf-num', 'cf-type']);
+        await admin.put('/api/rida/asana/champs', { type: '' });
+        await envoyer({ portee: 'selection', lignes: [ids.action] });
+        expect(champsEnvoyes()).toEqual(['cf-num']);
     });
 });

@@ -1,7 +1,7 @@
 <!-- RIDA › correspondances porteur ↔ utilisateur ASANA (administrateur) : saisie manuelle, jamais déduite. -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { apiRida, type CorrespondanceAsana, type UtilisateurAsana } from '@/api/rida';
+import { apiRida, type ChampsAsana, type CorrespondanceAsana, type UtilisateurAsana } from '@/api/rida';
 
 const emit = defineEmits<{ erreur: [string] }>();
 
@@ -53,11 +53,55 @@ async function retirer(c: CorrespondanceAsana) {
     }
 }
 
-onMounted(() => void charger());
+const LIBELLES: Array<[keyof ChampsAsana, string]> = [
+    ['type', 'Type'],
+    ['statut', 'Statut'],
+    ['priorite', 'Priorité'],
+    ['thematique', 'Thématique'],
+    ['numero', 'N° RIDA']
+];
+const champs = ref<ChampsAsana | null>(null);
+const champsOk = ref(false);
+
+async function chargerChamps() {
+    try {
+        champs.value = await apiRida.asanaChamps();
+    } catch (e) {
+        emit('erreur', message(e));
+    }
+}
+
+async function enregistrerChamps() {
+    if (!champs.value) return;
+    try {
+        champs.value = await apiRida.asanaEnregistrerChamps(champs.value);
+        champsOk.value = true;
+    } catch (e) {
+        emit('erreur', message(e));
+    }
+}
+
+onMounted(() => {
+    void charger();
+    void chargerChamps();
+});
 </script>
 
 <template>
     <section class="rida-correspondances" aria-label="Correspondances ASANA">
+        <h3>Champs personnalisés ASANA</h3>
+        <small>
+            Nom des champs du projet ASANA à remplir. Le champ est retrouvé par son nom ; un nom vide désactive le
+            champ.
+        </small>
+        <form v-if="champs" @submit.prevent="enregistrerChamps">
+            <label v-for="[cle, defaut] in LIBELLES" :key="cle">
+                {{ defaut }}
+                <input v-model="champs[cle]" :placeholder="defaut" maxlength="100" @input="champsOk = false" />
+            </label>
+            <button type="submit">Enregistrer les noms</button>
+            <span v-if="champsOk" role="status">Enregistré</span>
+        </form>
         <h3>Porteurs ↔ utilisateurs ASANA</h3>
         <small>Un porteur sans correspondance est synchronisé sans assigné.</small>
         <ul>

@@ -55,6 +55,7 @@ Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). 
     - règles de mise en forme conditionnelle (reprise des règles du classeur) ;
     - **thèmes** (police, couleurs, bordures, densité, volets figés, réglages par colonne), thème par défaut, import/export JSON. Ordre de résolution : choix de l'export ou de la vue, puis thème du RIDA, puis thème par défaut, puis thème d'origine (Calibri 9, en-tête `#0084B9`, bordures pointillées) ;
     - **modèles de mail** ;
+    - **noms des champs personnalisés ASANA** (Type, Statut, Priorité, Thématique, N° RIDA par défaut) : le champ du projet ASANA portant ce nom est rempli ; un nom vide désactive le champ. Ne renomme pas le champ dans ASANA : il faut garder les deux noms identiques ;
     - **correspondances porteur ↔ utilisateur ASANA** (saisie manuelle, comparaison sans tenir compte de la casse) ;
     - **import du classeur Excel** (un onglet = un RIDA, normalisation validée avant import, rapport sans perte de ligne).
 - **Configuration ASANA** : celle de l'application de planification (jeton, espace de travail, équipe), le jeton reste côté serveur et chiffré. Le client ASANA est partagé ; les écritures RIDA rejouent un 429 après le délai demandé par ASANA.

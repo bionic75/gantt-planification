@@ -386,6 +386,14 @@ export interface EntreeJournalAsana {
     nb_commentaires: number;
 }
 
+export interface ChampsAsana {
+    type: string;
+    statut: string;
+    priorite: string;
+    thematique: string;
+    numero: string;
+}
+
 export interface CorrespondanceAsana {
     id: number;
     porteur: string;
@@ -481,6 +489,8 @@ export const apiRida = {
                 avertissements?: string[];
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
+    asanaChamps: () => api.get<ChampsAsana>('/rida/asana/champs'),
+    asanaEnregistrerChamps: (corps: Partial<ChampsAsana>) => api.put<ChampsAsana>('/rida/asana/champs', corps),
     asanaCorrespondances: () => api.get<CorrespondanceAsana[]>('/rida/asana/correspondances'),
     asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
         api.put<{ success: boolean }>('/rida/asana/correspondances', corps),

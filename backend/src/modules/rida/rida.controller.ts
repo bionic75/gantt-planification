@@ -310,3 +310,13 @@ export async function exportRelance(req: Request, res: Response) {
         )
     });
 }
+
+export async function asanaChamps(_req: Request, res: Response) {
+    res.json(await asana.libellesChamps());
+}
+
+export async function asanaSaveChamps(req: Request, res: Response) {
+    const r = await asana.saveLibellesChamps(req.body);
+    logUserAction(req, 'RIDA : noms des champs ASANA', r);
+    res.json(r);
+}
