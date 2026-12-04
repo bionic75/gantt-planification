@@ -1,9 +1,11 @@
 <!-- RIDA › éditeur des règles de mise en forme conditionnelle (administrateur) : condition simple sur un champ, cible
      (ligne ou cellule) et style. Les règles sont appliquées dans l'ordre : la dernière qui s'applique l'emporte. -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { apiRida, type RegleFormat } from '@/api/rida';
 import { useConfirmation } from '@/composants/confirmation';
+import EnteteTri from './EnteteTri.vue';
+import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
 const emit = defineEmits<{ erreur: [string] }>();
 const confirmer = useConfirmation();
@@ -29,6 +31,30 @@ const OPERATEURS: Array<{ cle: RegleFormat['operateur']; titre: string; valeur: 
 ];
 
 const regles = ref<RegleFormat[]>([]);
+
+// Tri d'affichage seulement : l'ordre réel des règles (la dernière l'emporte) ne change pas
+const COLONNES = [
+    { cle: 'actif', titre: 'Actif' },
+    { cle: 'nom', titre: 'Nom' },
+    { cle: 'champ', titre: 'Champ' },
+    { cle: 'operateur', titre: 'Condition' },
+    { cle: 'valeur', titre: 'Valeur' },
+    { cle: 'cible', titre: 'Cible' },
+    { cle: 'couleur_texte', titre: 'Texte' },
+    { cle: 'couleur_fond', titre: 'Fond' },
+    { cle: 'barre', titre: 'Barré' },
+    { cle: 'gras', titre: 'Gras' }
+];
+const tri = ref<EtatTri | null>(null);
+const valeurTri = (r: RegleFormat, cle: string) => {
+    if (cle === 'champ') return CHAMPS.find(c => c.cle === r.champ)?.titre ?? r.champ;
+    if (cle === 'operateur') return OPERATEURS.find(o => o.cle === r.operateur)?.titre ?? r.operateur;
+    if (cle === 'cible') return r.cible === 'ligne' ? 'Ligne' : 'Cellule';
+    const v = (r as unknown as Record<string, string | number | null>)[cle];
+    return typeof v === 'string' ? v.toLowerCase() : v;
+};
+const affichees = computed(() => trierPar(regles.value, tri.value, valeurTri));
+
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 const avecValeur = (op: string) => OPERATEURS.find(o => o.cle === op)?.valeur ?? false;
 
@@ -77,6 +103,7 @@ async function supprimer(r: RegleFormat) {
 }
 
 async function deplacer(index: number, sens: -1 | 1) {
+    if (tri.value) return;
     const autre = regles.value[index + sens];
     const r = regles.value[index];
     if (!autre || !r) return;
@@ -107,21 +134,19 @@ onMounted(() => void charger());
         <table class="rida-table" aria-label="Règles de mise en forme">
             <thead>
                 <tr>
-                    <th scope="col">Actif</th>
-                    <th scope="col">Nom</th>
-                    <th scope="col">Champ</th>
-                    <th scope="col">Condition</th>
-                    <th scope="col">Valeur</th>
-                    <th scope="col">Cible</th>
-                    <th scope="col">Texte</th>
-                    <th scope="col">Fond</th>
-                    <th scope="col">Barré</th>
-                    <th scope="col">Gras</th>
+                    <EnteteTri
+                        v-for="c in COLONNES"
+                        :key="c.cle"
+                        :cle="c.cle"
+                        :titre="c.titre"
+                        :tri="tri"
+                        @trier="tri = basculerTriSimple(tri, $event)"
+                    />
                     <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="(r, i) in regles" :key="r.id" :data-regle="r.nom">
+                <tr v-for="(r, i) in affichees" :key="r.id" :data-regle="r.nom">
                     <td>
                         <input
                             type="checkbox"
@@ -218,12 +243,19 @@ onMounted(() => void charger());
                         />
                     </td>
                     <td class="rida-actions">
-                        <button type="button" :disabled="i === 0" aria-label="Monter la règle" @click="deplacer(i, -1)">
+                        <button
+                            type="button"
+                            :disabled="!!tri || i === 0"
+                            :title="tri ? 'Retirez le tri pour changer l\'ordre' : undefined"
+                            aria-label="Monter la règle"
+                            @click="deplacer(i, -1)"
+                        >
                             ▲
                         </button>
                         <button
                             type="button"
-                            :disabled="i === regles.length - 1"
+                            :disabled="!!tri || i === regles.length - 1"
+                            :title="tri ? 'Retirez le tri pour changer l\'ordre' : undefined"
                             aria-label="Descendre la règle"
                             @click="deplacer(i, 1)"
                         >
