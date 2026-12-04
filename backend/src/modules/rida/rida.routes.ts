@@ -55,6 +55,7 @@ router.put('/rida/asana/correspondances', acces, requireAdmin, h(ctrl.asanaSaveC
 router.delete('/rida/asana/correspondances/:id', acces, requireAdmin, h(ctrl.asanaDeleteCorrespondance));
 router.get('/rida/asana/champs', acces, h(ctrl.asanaChamps));
 router.put('/rida/asana/champs', acces, requireAdmin, h(ctrl.asanaSaveChamps));
+router.get('/rida/asana/projets', acces, h(ctrl.asanaProjets));
 router.get('/rida/asana/utilisateurs', acces, requireAdmin, h(ctrl.asanaUtilisateurs));
 
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));

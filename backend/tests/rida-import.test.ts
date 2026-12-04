@@ -220,6 +220,21 @@ describe('aperçu et import', () => {
         expect(lignes[3]).toMatchObject({ diffusable: 0, type: 'Action', statut: 'En cours' });
         expect((await admin.post(`/api/rida/${rida.id}/lignes`, { description: 'suite' })).data.numero).toBe(5);
 
+        // Projet ASANA choisi à l'import : relie le RIDA (adresse déduite), un identifiant invalide est ignoré
+        await admin.post('/api/rida/import/executer', {
+            ...corps,
+            feuilles: [
+                { nom: '49_Angers', asanaProjetGid: '7001001' },
+                { nom: '12_Rodez_RIDA', asanaProjetGid: 'pas-un-gid' }
+            ]
+        });
+        const relie = (await admin.get('/api/rida')).data;
+        expect(relie.find((x: any) => x.nom === '49_Angers')).toMatchObject({
+            asana_project_gid: '7001001',
+            asana_project_url: 'https://app.asana.com/0/7001001'
+        });
+        expect(relie.find((x: any) => x.nom === '12_Rodez_RIDA').asana_project_gid).toBeFalsy();
+
         const rejeu = await admin.post('/api/rida/import/executer', corps);
         expect(rejeu.data.total).toMatchObject({ importees: 0, dejaPresentes: 5 });
         expect((await admin.get(`/api/rida/${rida.id}/lignes`)).data).toHaveLength(5);

@@ -298,6 +298,10 @@ export async function asanaUtilisateurs(_req: Request, res: Response) {
     res.json(await asana.utilisateursAsana());
 }
 
+export async function asanaProjets(_req: Request, res: Response) {
+    res.json(await asana.projetsAsana());
+}
+
 export async function exportRelance(req: Request, res: Response) {
     const mails = await exports_.preparerRelance(req.body ?? {});
     const avecEml = req.body?.eml === true;

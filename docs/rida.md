@@ -47,11 +47,11 @@ Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` comp
 
 Bouton **Mettre à jour ASANA** : sens unique (application → ASANA), manuel.
 
-1. Renseigner l'adresse du projet ASANA du RIDA dans la liste.
+1. Renseigner l'adresse du projet ASANA du RIDA dans la liste, ou le choisir dans la liste déroulante « Projet ASANA » de l'assistant d'import (projets de l'espace de travail configuré en Administration).
 2. Choisir la portée (lignes nouvelles/modifiées, tout le RIDA, lignes affichées), lancer l'**aperçu** : créations, mises à jour, ignorées, tâches orphelines, avertissements. Rien n'est écrit.
 3. **Envoyer** : section « RIDA » créée si besoin, une tâche par ligne (titre `[Type] description`, notes, échéance, assigné, champs personnalisés, terminée si Clos/Annulé), commentaires poussés une seule fois.
 
-Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). Une ligne supprimée dans l'application n'est pas supprimée dans ASANA : elle est signalée orpheline. Le journal des envois est consultable dans la fenêtre.
+Chaque envoi pose (ou met à jour) dans la description du projet la ligne « Lien RIDA : … » vers l'application ; ASANA ne permet pas de créer un onglet de projet par l'API, la section « RIDA » en tient lieu. Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). Une ligne supprimée dans l'application n'est pas supprimée dans ASANA : elle est signalée orpheline. Le journal des envois est consultable dans la fenêtre.
 
 ## Administration
 

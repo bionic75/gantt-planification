@@ -93,7 +93,14 @@ export interface FeuilleClasseur {
     ridaExistant: number | null;
 }
 
+export interface ProjetAsana {
+    gid: string;
+    nom: string;
+    url: string;
+}
+
 export interface DemandeFeuille {
+    asanaProjetGid?: string | null;
     nom: string;
     mapping?: MappingImport;
     ridaId?: number | null;
@@ -517,5 +524,6 @@ export const apiRida = {
     asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
         api.put<{ success: boolean }>('/rida/asana/correspondances', corps),
     asanaSupprimerCorrespondance: (id: number) => api.delete<{ success: boolean }>(`/rida/asana/correspondances/${id}`),
-    asanaUtilisateurs: () => api.get<UtilisateurAsana[]>('/rida/asana/utilisateurs')
+    asanaUtilisateurs: () => api.get<UtilisateurAsana[]>('/rida/asana/utilisateurs'),
+    asanaProjets: () => api.get<ProjetAsana[]>('/rida/asana/projets')
 };

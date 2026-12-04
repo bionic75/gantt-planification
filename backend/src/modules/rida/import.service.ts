@@ -34,6 +34,8 @@ export interface DemandeFeuille {
     mapping?: Mapping;
     /** RIDA existant, ou RIDA à créer */
     ridaId?: number | null;
+    /** Projet ASANA à relier au RIDA (identifiant) */
+    asanaProjetGid?: string | null;
     creer?: { nom?: string; type?: 'samu' | 'transverse' | 'modele'; statut?: 'actif' | 'transverse' | 'historique' };
 }
 
@@ -269,7 +271,26 @@ interface BilanFeuille {
     anomalies: Anomalie[];
 }
 
-async function ridaCible(d: DemandeFeuille, f: FeuilleLue, userId: number): Promise<{ id: number; nom: string }> {
+/** Relie le RIDA au projet ASANA choisi à l'import (sans effacer un lien existant si rien n'est choisi) */
+async function relierProjetAsana(cible: { id: number; nom: string }, gid: unknown) {
+    const projet = typeof gid === 'string' ? gid.trim() : '';
+    if (!/^\d{5,}$/.test(projet)) return cible;
+    await prisma.rida.update({
+        where: { id: cible.id },
+        data: { asana_project_gid: projet, asana_project_url: `https://app.asana.com/0/${projet}` }
+    });
+    return cible;
+}
+
+async function ridaCible(d: DemandeFeuille, f: FeuilleLue, userId: number) {
+    return relierProjetAsana(await ridaCibleSansLien(d, f, userId), d.asanaProjetGid);
+}
+
+async function ridaCibleSansLien(
+    d: DemandeFeuille,
+    f: FeuilleLue,
+    userId: number
+): Promise<{ id: number; nom: string }> {
     if (d.ridaId) {
         const r = await prisma.rida.findUnique({ where: { id: d.ridaId } });
         if (!r) throw badRequest(`RIDA introuvable pour l'onglet « ${d.nom} »`);
