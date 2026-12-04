@@ -85,6 +85,13 @@ export const ROUTES: RouteRecordRaw[] = [
         },
         meta: { application: 'affectation' }
     },
+    {
+        path: CHEMINS_APPLICATIONS.rida,
+        components: {
+            application: vueApplication('ridaContainer', () => import('@/ilots/rida/ApplicationRida.vue'))
+        },
+        meta: { application: 'rida' }
+    },
     { path: '/:chemin(.*)*', name: 'inconnue', component: VueVide }
 ];
 

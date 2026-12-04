@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-335 routes, par module (`backend/src/modules/<module>`) :
+350 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -423,6 +423,26 @@ Protections :
 | PUT | `/api/resources/:id/samu-assignments` | admin |
 | POST | `/api/resources/:id/toggle` | admin |
 | GET | `/api/resources/experts-map` | auth |
+
+## rida
+
+| Méthode | Chemin | Protection |
+| --- | --- | --- |
+| GET | `/api/rida` | rida |
+| POST | `/api/rida` | admin |
+| GET | `/api/rida/:id` | rida |
+| PUT | `/api/rida/:id` | rida |
+| DELETE | `/api/rida/:id` | admin |
+| GET | `/api/rida/:id/lignes` | rida |
+| POST | `/api/rida/:id/lignes` | rida |
+| PUT | `/api/rida/:id/lignes/:ligneId` | rida |
+| DELETE | `/api/rida/:id/lignes/:ligneId` | rida |
+| GET | `/api/rida/parametres` | auth |
+| PUT | `/api/rida/parametres` | admin |
+| GET | `/api/rida/referentiels` | rida |
+| POST | `/api/rida/referentiels` | admin |
+| PUT | `/api/rida/referentiels/:id` | admin |
+| GET | `/api/rida/utilisateurs` | rida |
 
 ## schedule
 

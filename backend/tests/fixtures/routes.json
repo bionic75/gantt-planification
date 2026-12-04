@@ -1456,6 +1456,81 @@
     },
     {
         "method": "GET",
+        "path": "/api/rida",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/:id",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/:id",
+        "guard": "rida"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/:id/lignes",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/lignes",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/:id/lignes/:ligneId",
+        "guard": "rida"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/:id/lignes/:ligneId",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/parametres",
+        "guard": "auth"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/parametres",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/referentiels",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/referentiels",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/referentiels/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/utilisateurs",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
         "path": "/api/schedule",
         "guard": "auth"
     },

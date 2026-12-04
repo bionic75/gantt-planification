@@ -21,6 +21,7 @@ const GUARDS: Record<string, string> = {
     requireAffectationAccess: 'affectation',
     requireDeploiementsLecture: 'deploiements',
     requireDeplacementsAccess: 'deplacements',
+    requireRidaAccess: 'rida',
     requireMfaPending: 'mfaPending',
     requireApiKey: 'apiKey'
 };
