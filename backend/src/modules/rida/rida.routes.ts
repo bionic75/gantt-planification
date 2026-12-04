@@ -65,6 +65,7 @@ router.delete('/rida/:id', acces, requireAdmin, h(ctrl.remove));
 
 router.post('/rida/:id/asana/apercu', acces, h(ctrl.asanaApercu));
 router.post('/rida/:id/asana/envoyer', acces, h(ctrl.asanaEnvoyer));
+router.get('/rida/:id/asana/progression', acces, h(ctrl.asanaProgression));
 router.get('/rida/:id/asana/journal', acces, h(ctrl.asanaJournal));
 router.get('/rida/:id/asana/journal/:journalId', acces, h(ctrl.asanaJournalDetail));
 

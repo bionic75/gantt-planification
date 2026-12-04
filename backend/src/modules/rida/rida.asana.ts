@@ -10,7 +10,7 @@ import { getSetting, setSetting } from '../../services/settings.ts';
 import { asanaApi, asanaPaged, asanaToken } from '../affectation/asana.service.ts';
 import { backgroundAppUrl } from '../cra/cra.notifications.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
-import { ecrireBrief, type ResultatBrief } from './rida.asana.brief.ts';
+import { ecrireBrief, joindreClasseur, type ResultatBrief, type ResultatPieceJointe } from './rida.asana.brief.ts';
 
 export const NOM_SECTION = 'RIDA';
 const MAX_TITRE = 120;
@@ -26,6 +26,16 @@ const cle = (s: string) => s.trim().toLowerCase();
 
 /** Un RIDA à la fois : un second clic pendant l'envoi serait un doublon de tâches */
 const enCours = new Set<number>();
+
+/** Avancement de l'envoi en cours, lu par l'écran pour montrer ce qui s'écrit */
+export interface Progression {
+    etape: string;
+    total: number;
+    faites: number;
+    derniere: string;
+}
+const progressions = new Map<number, Progression>();
+export const progressionEnvoi = (id: unknown) => progressions.get(idParam(id)) ?? null;
 
 // ---------- Contenu poussé ----------
 
@@ -371,6 +381,8 @@ export interface Rapport {
     journal_id?: number;
     /** Tableau écrit dans le brief du projet (sur demande) */
     brief?: ResultatBrief;
+    /** Classeur Excel joint au projet (sur demande) */
+    piece_jointe?: ResultatPieceJointe;
 }
 
 const GID_URL = /\/(?:0|project)\/(\d{5,})/;
@@ -521,6 +533,20 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
         const ctx = await contexte(ridaId);
         const avert = new Set<string>();
         const { lignes, charges } = planifier(ctx, portee, corps?.lignes, avert);
+        // Mode « tableau » : aucune tâche n'est créée ni modifiée, seuls le brief et le classeur sont publiés
+        const avecTaches = corps?.taches !== false;
+        if (!avecTaches)
+            for (const l of lignes) {
+                l.action = 'ignoree';
+                l.raison = 'tâches non publiées (mode tableau)';
+            }
+        const suivi: Progression = {
+            etape: avecTaches ? 'Écriture des tâches dans ASANA' : 'Préparation',
+            total: lignes.filter(l => l.action !== 'ignoree').length,
+            faites: 0,
+            derniere: ''
+        };
+        progressions.set(ridaId, suivi);
 
         let sectionGid = ctx.sectionGid;
         let section: Rapport['section'] = sectionGid ? 'existante' : 'a_creer';
@@ -605,9 +631,13 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
                 res.message = messageErreur(e);
                 if ((e as any).statutAsana === 401) interrompu = true;
             }
+            suivi.faites++;
+            suivi.derniere = charge.name;
         }
 
+        suivi.etape = "Lien vers l'application dans la description du projet";
         if (!interrompu) await poserLienRida(ctx.token, ctx.projet, { id: ridaId, nom: ctx.rida.nom });
+        if (corps?.brief === true) suivi.etape = 'Écriture du tableau dans le brief du projet';
         const brief =
             !interrompu && corps?.brief === true
                 ? await ecrireBrief(
@@ -617,6 +647,13 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
                       await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, orderBy: { numero: 'asc' } })
                   )
                 : undefined;
+
+        if (corps?.piece_jointe === true) suivi.etape = 'Envoi du classeur Excel (onglet Connaissances)';
+        const piece_jointe =
+            !interrompu && corps?.piece_jointe === true
+                ? await joindreClasseur(ctx.token, ctx.projet, ridaId, ctx.rida.nom)
+                : undefined;
+        suivi.etape = 'Journal';
 
         const orph = portee === 'selection' ? [] : await orphelines({ ...ctx, sectionGid }, ridaId).catch(() => []);
         const t = totaux(lignes, orph.length, true);
@@ -645,10 +682,12 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
             avertissements: [...avert],
             totaux: t,
             journal_id: journal.id,
-            brief
+            brief,
+            piece_jointe
         };
     } finally {
         enCours.delete(ridaId);
+        progressions.delete(ridaId);
     }
 }
 

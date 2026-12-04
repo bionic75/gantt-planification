@@ -379,6 +379,14 @@ export interface LigneSynchro {
     message?: string;
 }
 
+/** Avancement d'un envoi en cours (lu toutes les ~600 ms pendant l'envoi) */
+export interface ProgressionAsana {
+    etape: string;
+    total: number;
+    faites: number;
+    derniere: string;
+}
+
 export interface RapportAsana {
     rida_id: number;
     mode: 'apercu' | 'envoi';
@@ -397,6 +405,7 @@ export interface RapportAsana {
     };
     journal_id?: number;
     brief?: { etat: 'tableau' | 'liste' | 'texte' | 'erreur'; message?: string };
+    piece_jointe?: { etat: 'ok' | 'erreur'; nom?: string; message?: string };
 }
 
 export interface EntreeJournalAsana {
@@ -510,8 +519,11 @@ export const apiRida = {
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),
-    asanaEnvoyer: (id: number, corps: { portee: PorteeAsana; lignes?: number[]; brief?: boolean }) =>
-        api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
+    asanaEnvoyer: (
+        id: number,
+        corps: { portee: PorteeAsana; lignes?: number[]; taches?: boolean; brief?: boolean; piece_jointe?: boolean }
+    ) => api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
+    asanaProgression: (id: number) => api.get<ProgressionAsana | null>(`/rida/${id}/asana/progression`),
     asanaJournal: (id: number) => api.get<EntreeJournalAsana[]>(`/rida/${id}/asana/journal`),
     asanaJournalDetail: (id: number, journalId: number) =>
         api.get<{

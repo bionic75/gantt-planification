@@ -287,6 +287,10 @@ export async function asanaUtilisateurs(_req: Request, res: Response) {
     res.json(await asana.utilisateursAsana());
 }
 
+export async function asanaProgression(req: Request, res: Response) {
+    res.json(asana.progressionEnvoi(req.params.id));
+}
+
 export async function asanaProjets(_req: Request, res: Response) {
     res.json(await asana.projetsAsana());
 }

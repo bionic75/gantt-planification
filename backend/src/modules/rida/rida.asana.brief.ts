@@ -1,7 +1,9 @@
 // RIDA › tableau du RIDA écrit dans le brief du projet ASANA (onglet Aperçu), sur demande. Le brief est un texte riche
 // unique : le bloc « Tableau RIDA » est remplacé à chaque envoi, le reste du brief est conservé. Si ASANA refuse la
 // table, le même contenu est écrit sous forme de liste. Les notes internes ANS ne sont jamais écrites.
-import { asanaApi } from '../affectation/asana.service.ts';
+import { asanaApi, asanaPaged } from '../affectation/asana.service.ts';
+import { env } from '../../config/env.ts';
+import { exporterExcel } from './rida.export.ts';
 import type { prisma } from '../../db/prisma.ts';
 
 type Ligne = Awaited<ReturnType<typeof prisma.ridaLigne.findMany>>[number];
@@ -119,6 +121,67 @@ export async function ecrireBrief(token: string, projet: string, nom: string, li
             }
         }
         return { etat: 'erreur' };
+    } catch (e) {
+        return { etat: 'erreur', message: e instanceof Error ? e.message : 'Erreur inconnue' };
+    }
+}
+
+export interface ResultatPieceJointe {
+    etat: 'ok' | 'erreur';
+    nom?: string;
+    message?: string;
+}
+
+/** Classeur Excel du RIDA joint au projet (onglet Connaissances) ; l'ancienne version du même nom est retirée après
+ *  l'envoi réussi de la nouvelle. Ne lève jamais : le résultat est rapporté. */
+export async function joindreClasseur(
+    token: string,
+    projet: string,
+    ridaId: number,
+    nom: string
+): Promise<ResultatPieceJointe> {
+    const fichier = `RIDA ${nom}.xlsx`;
+    try {
+        const { contenu } = await exporterExcel({ rida_ids: [ridaId] });
+        const form = new FormData();
+        form.set('parent', projet);
+        form.set('name', fichier);
+        form.set(
+            'file',
+            new Blob([new Uint8Array(contenu)], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }),
+            fichier
+        );
+        const r = await fetch(`${env.ASANA_API_BASE}/attachments`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            body: form,
+            signal: AbortSignal.timeout(60000)
+        });
+        if (!r.ok) {
+            let msg = '';
+            try {
+                msg = ((await r.json()) as any)?.errors?.[0]?.message ?? '';
+            } catch {
+                /* corps non JSON */
+            }
+            throw new Error(`Erreur Asana ${r.status}${msg ? ` — ${msg}` : ''}`);
+        }
+        const nouveau = String(((await r.json()) as any)?.data?.gid ?? '');
+        // Anciennes versions du même nom : retirées (échec sans conséquence)
+        try {
+            const existantes = await asanaPaged(
+                token,
+                `/attachments?parent=${encodeURIComponent(projet)}&opt_fields=name`
+            );
+            for (const a of existantes)
+                if (String(a.gid) !== nouveau && String(a.name) === fichier)
+                    await asanaApi(token, `/attachments/${encodeURIComponent(String(a.gid))}`, { method: 'DELETE' });
+        } catch {
+            /* ancienne version conservée */
+        }
+        return { etat: 'ok', nom: fichier };
     } catch (e) {
         return { etat: 'erreur', message: e instanceof Error ? e.message : 'Erreur inconnue' };
     }

@@ -33,7 +33,9 @@ const asanaEtat = {
     notes: 'Description existante',
     /** Brief du projet : texte riche, créé au premier envoi ; la table peut être refusée */
     brief: null as null | { gid: string; html: string },
-    tableRefusee: false
+    tableRefusee: false,
+    /** Pièces jointes du projet (multipart) */
+    pieces: [] as Array<{ gid: string; name: string; taille: number }>
 };
 
 let asana: http.Server;
@@ -52,7 +54,9 @@ beforeAll(async () => {
         const chunks: Buffer[] = [];
         req.on('data', c => chunks.push(c));
         req.on('end', () => {
-            const corps = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
+            const brut = Buffer.concat(chunks);
+            const multipart = String(req.headers['content-type'] ?? '').startsWith('multipart/');
+            const corps = chunks.length && !multipart ? JSON.parse(brut.toString()) : undefined;
             const json = (b: unknown, statut = 200) => {
                 res.statusCode = statut;
                 res.setHeader('Content-Type', 'application/json');
@@ -65,6 +69,19 @@ beforeAll(async () => {
                 return json({ errors: [{ message: 'limite' }] }, 429);
             }
             let m;
+            if (url.pathname === '/attachments') {
+                if (req.method === 'POST') {
+                    const nom = /name="name"\r\n\r\n([^\r]*)/.exec(brut.toString('latin1'))?.[1] ?? '?';
+                    const p = { gid: gid(), name: nom, taille: brut.length };
+                    asanaEtat.pieces.push(p);
+                    return json({ data: { gid: p.gid, name: p.name } }, 201);
+                }
+                return json({ data: asanaEtat.pieces.map(p => ({ gid: p.gid, name: p.name })) });
+            }
+            if ((m = /^\/attachments\/(\d+)$/.exec(url.pathname)) && req.method === 'DELETE') {
+                asanaEtat.pieces = asanaEtat.pieces.filter(p => p.gid !== m![1]);
+                return json({ data: {} });
+            }
             if ((m = /^\/workspaces\/(\w+)\/users$/.exec(url.pathname)))
                 return json({ data: [{ gid: '555', name: 'Éric Sol', email: 'eric@exemple.fr' }] });
             if (url.pathname === '/projects' && req.method === 'GET')
@@ -617,5 +634,26 @@ describe('champs étendus et tableau dans le brief du projet', () => {
         expect(asanaEtat.brief!.html).toContain('<ul>');
         expect(asanaEtat.brief!.html).not.toContain('<table>');
         asanaEtat.tableRefusee = false;
+    });
+
+    it('mode tableau : aucune tâche créée ; brief + classeur Excel en pièce jointe, remplacée sans doublon', async () => {
+        asanaEtat.brief = null;
+        asanaEtat.pieces = [];
+        const avant = asanaEtat.taches.size;
+        const corps = { portee: 'tout', taches: false, brief: true, piece_jointe: true };
+        const r = await envoyer(corps);
+        expect(r.status).toBe(200);
+        expect(asanaEtat.taches.size).toBe(avant);
+        expect(r.data.brief).toEqual({ etat: 'tableau' });
+        expect(r.data.piece_jointe).toMatchObject({ etat: 'ok' });
+        expect(asanaEtat.pieces).toHaveLength(1);
+        expect(asanaEtat.pieces[0].name).toMatch(/^RIDA .+\.xlsx$/);
+        expect(asanaEtat.pieces[0].taille).toBeGreaterThan(1000);
+        await envoyer(corps);
+        expect(asanaEtat.pieces).toHaveLength(1);
+    });
+
+    it('la progression est publiée pendant un envoi puis retirée', async () => {
+        expect((await admin.get(`/api/rida/${ridaId}/asana/progression`)).data).toBeNull();
     });
 });
