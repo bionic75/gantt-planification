@@ -490,7 +490,8 @@ export const apiRida = {
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
     asanaChamps: () => api.get<ChampsAsana>('/rida/asana/champs'),
-    asanaEnregistrerChamps: (corps: Partial<ChampsAsana>) => api.put<ChampsAsana>('/rida/asana/champs', corps),
+    asanaEnregistrerChamps: (corps: Partial<ChampsAsana> & { renommer_asana_rida_id?: number }) =>
+        api.put<ChampsAsana & { renommes: Array<{ ancien: string; nouveau: string }> }>('/rida/asana/champs', corps),
     asanaCorrespondances: () => api.get<CorrespondanceAsana[]>('/rida/asana/correspondances'),
     asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
         api.put<{ success: boolean }>('/rida/asana/correspondances', corps),

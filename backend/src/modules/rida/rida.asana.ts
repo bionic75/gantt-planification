@@ -89,7 +89,8 @@ export async function libellesChamps(): Promise<Record<CleChamp, string>> {
 }
 
 export async function saveLibellesChamps(corps: any) {
-    const r = { ...(await libellesChamps()) };
+    const avant = await libellesChamps();
+    const r = { ...avant };
     for (const k of CLES_CHAMPS) {
         if (corps?.[k] === undefined) continue;
         const v = String(corps[k]).trim();
@@ -98,8 +99,38 @@ export async function saveLibellesChamps(corps: any) {
     }
     const pris = CLES_CHAMPS.map(k => normaliser(r[k])).filter(Boolean);
     if (new Set(pris).size !== pris.length) throw badRequest('Deux champs ne peuvent pas porter le même nom');
+    // Renommer dans ASANA avant d'enregistrer : en cas d'échec, les noms restent cohérents
+    const renommes = corps?.renommer_asana_rida_id
+        ? await renommerChampsAsana(corps.renommer_asana_rida_id, avant, r)
+        : [];
     await setSetting(CLE_LIBELLES, JSON.stringify(r));
-    return r;
+    return { ...r, renommes };
+}
+
+/**
+ * Renomme dans ASANA les champs dont le nom configuré change. Un champ personnalisé appartient à
+ * l'espace de travail : le renommage vaut pour tous les projets qui l'utilisent.
+ */
+async function renommerChampsAsana(ridaId: unknown, avant: Record<CleChamp, string>, apres: Record<CleChamp, string>) {
+    const projet = gidProjet(await chargerRida(ridaId));
+    if (!projet) throw badRequest("Ce RIDA n'a pas de projet ASANA : renseignez-le dans la liste des RIDA");
+    const token = await asanaToken();
+    const settings = await asanaPaged(
+        token,
+        `/projects/${encodeURIComponent(projet)}/custom_field_settings?opt_fields=custom_field.name`
+    );
+    const renommes: Array<{ ancien: string; nouveau: string }> = [];
+    for (const k of CLES_CHAMPS) {
+        if (!avant[k] || !apres[k] || normaliser(avant[k]) === normaliser(apres[k])) continue;
+        const champ = settings.find(s => normaliser(String(s?.custom_field?.name ?? '')) === normaliser(avant[k]));
+        if (!champ?.custom_field?.gid) continue;
+        await asanaApi(token, `/custom_fields/${encodeURIComponent(String(champ.custom_field.gid))}`, {
+            method: 'PUT',
+            body: { data: { name: apres[k] } }
+        });
+        renommes.push({ ancien: String(champ.custom_field.name), nouveau: apres[k] });
+    }
+    return renommes;
 }
 
 /** Champs personnalisés du projet qui portent l'un des noms configurés ; les autres sont ignorés */

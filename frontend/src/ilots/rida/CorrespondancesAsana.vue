@@ -1,7 +1,7 @@
 <!-- RIDA › correspondances porteur ↔ utilisateur ASANA (administrateur) : saisie manuelle, jamais déduite. -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { apiRida, type ChampsAsana, type CorrespondanceAsana, type UtilisateurAsana } from '@/api/rida';
+import { apiRida, type ChampsAsana, type Rida, type CorrespondanceAsana, type UtilisateurAsana } from '@/api/rida';
 
 const emit = defineEmits<{ erreur: [string] }>();
 
@@ -62,6 +62,19 @@ const LIBELLES: Array<[keyof ChampsAsana, string]> = [
 ];
 const champs = ref<ChampsAsana | null>(null);
 const champsOk = ref(false);
+const renommer = ref(false);
+const ridaProjet = ref<number | ''>('');
+const ridas = ref<Rida[]>([]);
+const renommes = ref<Array<{ ancien: string; nouveau: string }>>([]);
+
+async function chargerRidas() {
+    if (ridas.value.length) return;
+    try {
+        ridas.value = (await apiRida.liste()).filter(r => r.asana_project_url || r.asana_project_gid);
+    } catch (e) {
+        emit('erreur', message(e));
+    }
+}
 
 async function chargerChamps() {
     try {
@@ -74,7 +87,12 @@ async function chargerChamps() {
 async function enregistrerChamps() {
     if (!champs.value) return;
     try {
-        champs.value = await apiRida.asanaEnregistrerChamps(champs.value);
+        const { renommes: faits, ...noms } = await apiRida.asanaEnregistrerChamps({
+            ...champs.value,
+            ...(renommer.value && ridaProjet.value ? { renommer_asana_rida_id: Number(ridaProjet.value) } : {})
+        });
+        champs.value = noms;
+        renommes.value = faits;
         champsOk.value = true;
     } catch (e) {
         emit('erreur', message(e));
@@ -99,7 +117,24 @@ onMounted(() => {
                 {{ defaut }}
                 <input v-model="champs[cle]" :placeholder="defaut" maxlength="100" @input="champsOk = false" />
             </label>
-            <button type="submit">Enregistrer les noms</button>
+            <label>
+                <input v-model="renommer" type="checkbox" @change="chargerRidas" />
+                Renommer aussi le champ dans ASANA
+            </label>
+            <template v-if="renommer">
+                <select v-model="ridaProjet" aria-label="Projet ASANA où retrouver les champs">
+                    <option value="">Projet ASANA…</option>
+                    <option v-for="r in ridas" :key="r.id" :value="r.id">{{ r.nom }}</option>
+                </select>
+                <small>
+                    Un champ appartient à l'espace de travail ASANA : le renommage vaut pour tous les projets qui
+                    l'utilisent.
+                </small>
+            </template>
+            <button type="submit" :disabled="renommer && !ridaProjet">Enregistrer les noms</button>
+            <span v-if="renommes.length" role="status">
+                Renommé dans ASANA : {{ renommes.map(r => `${r.ancien} → ${r.nouveau}`).join(', ') }}
+            </span>
             <span v-if="champsOk" role="status">Enregistré</span>
         </form>
         <h3>Porteurs ↔ utilisateurs ASANA</h3>

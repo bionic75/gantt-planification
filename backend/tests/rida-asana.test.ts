@@ -27,7 +27,8 @@ const asanaEtat = {
     /** Titres (sous-chaîne) dont l'écriture échoue en 500 */
     echecs: [] as string[],
     champs: true as boolean | 'renommes',
-    suivant: 100
+    suivant: 100,
+    renommages: [] as Array<{ gid: string; nom: string }>
 };
 
 let asana: http.Server;
@@ -125,6 +126,10 @@ beforeAll(async () => {
                 if (!t) return json({ errors: [{ message: 'introuvable' }] }, 404);
                 t.stories.push(corps.data.text);
                 return json({ data: { gid: gid() } }, 201);
+            }
+            if ((m = /^\/custom_fields\/([\w-]+)$/.exec(url.pathname)) && req.method === 'PUT') {
+                asanaEtat.renommages.push({ gid: m[1]!, nom: corps.data.name });
+                return json({ data: { gid: m[1] } });
             }
             json({ errors: [{ message: 'inconnu' }] }, 404);
         });
@@ -460,5 +465,20 @@ describe('noms des champs personnalisés (administrateur)', () => {
         await admin.put('/api/rida/asana/champs', { type: '' });
         await envoyer({ portee: 'selection', lignes: [ids.action] });
         expect(champsEnvoyes()).toEqual(['cf-num']);
+    });
+
+    it('renomme aussi le champ dans ASANA, sur demande, avant d’enregistrer', async () => {
+        await admin.put('/api/rida/asana/champs', { type: 'Type', numero: 'N° RIDA' });
+        asanaEtat.champs = true;
+        asanaEtat.renommages.length = 0;
+        const r = await admin.put('/api/rida/asana/champs', { type: 'Nature', renommer_asana_rida_id: ridaId });
+        expect(r.status).toBe(200);
+        expect(r.data.renommes).toEqual([{ ancien: 'Type', nouveau: 'Nature' }]);
+        expect(asanaEtat.renommages).toEqual([{ gid: 'cf-type', nom: 'Nature' }]);
+        expect((await admin.get('/api/rida/asana/champs')).data.type).toBe('Nature');
+        // sans demande : aucun appel ASANA
+        asanaEtat.renommages.length = 0;
+        await admin.put('/api/rida/asana/champs', { type: 'Type' });
+        expect(asanaEtat.renommages).toEqual([]);
     });
 });
