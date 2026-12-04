@@ -1146,3 +1146,82 @@ th[draggable='true'] {
     margin: 0 0 14px;
     line-height: 1.5;
 }
+
+/* Menu « Colonnes » : lisible et aéré */
+.rida-menu__corps {
+    width: 320px;
+    padding: 14px 16px 16px;
+    gap: 12px;
+}
+.rida-menu__colonnes {
+    display: flex;
+    flex-direction: column;
+}
+.rida-menu__colonnes li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+.rida-menu__colonnes li:last-child {
+    border-bottom: none;
+}
+.rida-menu__colonnes label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.rida-menu__colonnes input[type='checkbox'] {
+    width: auto;
+    flex: none;
+    margin: 0;
+}
+.rida-menu__colonnes button {
+    width: 34px;
+    height: 30px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1;
+}
+.rida-menu__corps > button {
+    align-self: flex-start;
+    padding: 8px 14px;
+}
+.rida-menu__corps > small {
+    color: #5d6d7e;
+    line-height: 1.5;
+    padding-top: 4px;
+    border-top: 1px solid #ecf0f1;
+}
+
+/* Menus Filtres et Colonnes : cases à gauche, libellés alignés à gauche */
+.rida-menu__corps label {
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.rida-menu__corps input[type='checkbox'] {
+    width: auto;
+    flex: none;
+    margin: 0;
+}
+.rida-menu__corps fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-radius: 4px;
+}
+.rida-menu__corps legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
