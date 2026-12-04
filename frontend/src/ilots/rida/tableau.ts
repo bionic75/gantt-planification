@@ -73,6 +73,8 @@ export interface ConfigVue {
     masquerFermees: boolean;
     tri: Tri[];
     colonnes: ColonneVue[];
+    /** Thème choisi pour cette vue (null : celui du RIDA, sinon le thème par défaut) */
+    themeId: number | null;
 }
 
 export const configParDefaut = (): ConfigVue => ({
@@ -82,7 +84,8 @@ export const configParDefaut = (): ConfigVue => ({
     diffusable: false,
     masquerFermees: false,
     tri: [],
-    colonnes: COLONNES.map(c => ({ cle: c.cle, visible: true, largeur: c.largeur }))
+    colonnes: COLONNES.map(c => ({ cle: c.cle, visible: true, largeur: c.largeur })),
+    themeId: null
 });
 
 /** Reconstruit une configuration complète depuis ce qui est stocké (vue ancienne, champ inconnu, valeur douteuse) */
@@ -95,6 +98,7 @@ export function normaliserConfig(brut: unknown): ConfigVue {
         retard?: unknown;
         diffusable?: unknown;
         masquerFermees?: unknown;
+        themeId?: unknown;
         tri?: Array<{ champ?: unknown; sens?: unknown } | null>;
         colonnes?: Array<{ cle?: unknown; visible?: unknown; largeur?: unknown } | null>;
     };
@@ -132,6 +136,7 @@ export function normaliserConfig(brut: unknown): ConfigVue {
         diffusable: b.diffusable === true,
         masquerFermees: b.masquerFermees === true,
         tri,
+        themeId: Number.isInteger(b.themeId) && (b.themeId as number) > 0 ? (b.themeId as number) : null,
         colonnes: vues
     };
 }

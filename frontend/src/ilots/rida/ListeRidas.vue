@@ -2,15 +2,19 @@
      à diffuser), filtre par statut ; l'administrateur crée un RIDA. -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { apiRida, type Rida } from '@/api/rida';
+import { apiRida, type Rida, type ThemeRida } from '@/api/rida';
 import { surReouverture } from '@/ilots/activation';
 import { dateHeureFr, GROUPES } from './calculs';
+import ExportRida from './ExportRida.vue';
 
 const props = defineProps<{ admin: boolean }>();
 const emit = defineEmits<{ ouvrir: [Rida]; erreur: [string] }>();
 
 const ridas = ref<Rida[]>([]);
 const utilisateurs = ref<Array<{ id: number; nom: string }>>([]);
+const themes = ref<ThemeRida[]>([]);
+const selection = ref<number[]>([]);
+const exportOuvert = ref(false);
 const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
 const nouveauType = ref<Rida['type']>('samu');
@@ -24,7 +28,11 @@ const total = computed(() => ({
 
 async function charger() {
     try {
-        [ridas.value, utilisateurs.value] = await Promise.all([apiRida.liste(), apiRida.utilisateurs()]);
+        const [r, u, t] = await Promise.all([apiRida.liste(), apiRida.utilisateurs(), apiRida.themes()]);
+        ridas.value = r;
+        utilisateurs.value = u;
+        themes.value = t.themes;
+        selection.value = selection.value.filter(id => r.some(x => x.id === id));
     } catch (e) {
         emit('erreur', e instanceof Error ? e.message : 'Chargement impossible');
     }
@@ -37,6 +45,26 @@ async function changerChef(r: Rida, valeur: string) {
     } catch (e) {
         emit('erreur', e instanceof Error ? e.message : 'Modification impossible');
     }
+}
+
+async function changerTheme(r: Rida, valeur: string) {
+    try {
+        await apiRida.modifier(r.id, { theme_id: valeur ? Number(valeur) : null });
+        await charger();
+    } catch (e) {
+        emit('erreur', e instanceof Error ? e.message : 'Modification impossible');
+    }
+}
+
+const selectionnes = computed(() => ridas.value.filter(r => selection.value.includes(r.id)));
+const toutCoche = computed(
+    () => affiches.value.length > 0 && affiches.value.every(r => selection.value.includes(r.id))
+);
+function basculerTout(coche: boolean) {
+    const ids = affiches.value.map(r => r.id);
+    selection.value = coche
+        ? [...new Set([...selection.value, ...ids])]
+        : selection.value.filter(id => !ids.includes(id));
 }
 
 async function changerStatut(r: Rida, valeur: string) {
@@ -79,6 +107,14 @@ defineExpose({ charger });
                 <strong :class="{ 'rida-rouge': total.retard }">{{ total.retard }} en retard</strong> ·
                 {{ total.diffuser }} à diffuser
             </span>
+            <button
+                id="ridaExporter"
+                type="button"
+                :title="selection.length ? '' : 'Cochez les RIDA à exporter, ou exportez tous les RIDA affichés'"
+                @click="exportOuvert = true"
+            >
+                ⬇ Exporter {{ selection.length ? `la sélection (${selection.length})` : 'les RIDA affichés' }}…
+            </button>
             <form v-if="props.admin" class="rida-liste__creation" @submit.prevent="creer">
                 <input id="ridaNouveauNom" v-model="nouveau" placeholder="Nouveau RIDA (ex. 49_Angers)" />
                 <select v-model="nouveauType" aria-label="Type de RIDA">
@@ -92,9 +128,18 @@ defineExpose({ charger });
         <table id="ridaTableListe" class="rida-table">
             <thead>
                 <tr>
+                    <th>
+                        <input
+                            type="checkbox"
+                            aria-label="Sélectionner tous les RIDA affichés"
+                            :checked="toutCoche"
+                            @change="basculerTout(($event.target as HTMLInputElement).checked)"
+                        />
+                    </th>
                     <th>RIDA</th>
                     <th>Chef de projet</th>
                     <th>Statut</th>
+                    <th>Thème</th>
                     <th>Lignes ouvertes</th>
                     <th>En retard</th>
                     <th>À diffuser</th>
@@ -103,6 +148,14 @@ defineExpose({ charger });
             </thead>
             <tbody>
                 <tr v-for="r in affiches" :key="r.id" :data-rida="r.nom">
+                    <td>
+                        <input
+                            v-model="selection"
+                            type="checkbox"
+                            :value="r.id"
+                            :aria-label="`Sélectionner ${r.nom}`"
+                        />
+                    </td>
                     <td>
                         <button type="button" class="rida-lien" @click="emit('ouvrir', r)">{{ r.nom }}</button>
                     </td>
@@ -127,15 +180,31 @@ defineExpose({ charger });
                             </option>
                         </select>
                     </td>
+                    <td>
+                        <select
+                            :value="r.theme_id ?? ''"
+                            :aria-label="`Thème de ${r.nom}`"
+                            @change="changerTheme(r, ($event.target as HTMLSelectElement).value)"
+                        >
+                            <option value="">Thème par défaut</option>
+                            <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
+                        </select>
+                    </td>
                     <td>{{ r.nb_ouvertes }}</td>
                     <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>
                     <td>{{ r.nb_a_diffuser }}</td>
                     <td>{{ dateHeureFr(r.derniere_maj) }}</td>
                 </tr>
                 <tr v-if="!affiches.length">
-                    <td colspan="7" class="rida-vide">Aucun RIDA.</td>
+                    <td colspan="9" class="rida-vide">Aucun RIDA.</td>
                 </tr>
             </tbody>
         </table>
+        <ExportRida
+            v-if="exportOuvert"
+            :ridas="selectionnes.length ? selectionnes : affiches"
+            @close="exportOuvert = false"
+            @erreur="emit('erreur', $event)"
+        />
     </section>
 </template>

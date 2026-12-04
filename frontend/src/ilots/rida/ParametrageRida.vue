@@ -3,7 +3,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import AssistantImport from './AssistantImport.vue';
+import ModelesMail from './ModelesMail.vue';
 import ReglesFormat from './ReglesFormat.vue';
+import ThemesRida from './ThemesRida.vue';
 import { apiRida, type NatureReferentiel, type Referentiels } from '@/api/rida';
 
 const emit = defineEmits<{ erreur: [string]; importe: [] }>();
@@ -78,6 +80,8 @@ onMounted(() => void charger());
             </form>
         </div>
         <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
+        <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
+        <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
         <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
     </section>
 </template>

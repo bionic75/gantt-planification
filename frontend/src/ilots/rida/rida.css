@@ -563,3 +563,143 @@ button.rida-pastille {
     border: 1px solid #aab7b8;
     cursor: pointer;
 }
+
+/* ---------- Thèmes (écran, aperçu de l'éditeur) : variables posées par themeVersCss ---------- */
+.rida-themable {
+    font-family: var(--rida-police, Calibri, Arial, sans-serif);
+    font-size: var(--rida-taille-corps, 9pt);
+}
+.rida-themable th {
+    background: var(--rida-entete-fond, #0084b9);
+    color: var(--rida-entete-texte, #fff);
+    font-weight: var(--rida-entete-poids, 700);
+    font-style: var(--rida-entete-style, normal);
+    font-size: var(--rida-taille-entete, 9pt);
+    text-align: var(--rida-entete-align, left);
+}
+.rida-themable td {
+    color: var(--rida-corps-texte, #000);
+    font-weight: var(--rida-corps-poids, 400);
+    font-style: var(--rida-corps-style, normal);
+    text-align: var(--rida-corps-align, left);
+    padding: var(--rida-marge, 2px 4px);
+    height: var(--rida-hauteur, auto);
+}
+.rida-themable.rida-table--edition td {
+    border-right: var(--rida-bord-colonnes, 1px dotted #aab7b8);
+    border-bottom: var(--rida-bord-lignes, 1px dotted #aab7b8);
+}
+.rida-themable tbody tr:nth-child(odd) {
+    background: var(--rida-fond-impair, #fff);
+}
+.rida-themable tbody tr:nth-child(even) {
+    background: var(--rida-fond-pair, #fff);
+}
+.rida-themable.rida-table--edition .rida-fige {
+    background: inherit;
+}
+.rida-themable.rida-table--edition thead .rida-fige {
+    background: var(--rida-entete-fond, #0084b9);
+}
+.rida-themable :is(input, select, textarea) {
+    font: inherit;
+    text-align: inherit;
+}
+
+/* ---------- Éditeur de thèmes, modèles de mail, fenêtre d'export ---------- */
+.rida-themes__corps {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+.rida-themes__liste li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 2px 0;
+}
+.rida-themes__liste li.actif {
+    font-weight: 700;
+}
+.rida-themes__edition {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 420px;
+}
+.rida-themes__edition fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+.rida-themes__import input {
+    display: block;
+}
+.rida-themes__colonnes td,
+.rida-themes__colonnes th {
+    padding: 2px 6px;
+}
+.rida-themes__apercu table {
+    width: auto;
+}
+.rida-modeles__modele {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
+    padding: 8px;
+    border: 1px solid #d5dbdb;
+}
+.rida-export {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: min(760px, 90vw);
+}
+.rida-export__onglets {
+    display: flex;
+    gap: 4px;
+}
+.rida-export__onglets button.active,
+.rida-export__liste button.active {
+    background: #0084b9;
+    color: #fff;
+}
+.rida-export__colonnes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+.rida-export__actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.rida-export__mails {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+.rida-export__liste {
+    min-width: 200px;
+    list-style: none;
+    padding: 0;
+}
+.rida-export__liste button {
+    width: 100%;
+    text-align: left;
+}
+.rida-export__liste small {
+    display: block;
+}
+.rida-export__apercu {
+    flex: 1;
+    min-width: 0;
+}
+.rida-export__cadre {
+    width: 100%;
+    height: 260px;
+    border: 1px solid #d5dbdb;
+    background: #fff;
+}

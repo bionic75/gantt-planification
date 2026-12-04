@@ -2,7 +2,7 @@
      (privées ou partagées). La configuration est modifiée par copie : le parent la possède. -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { VueRida } from '@/api/rida';
+import type { ThemeRida, VueRida } from '@/api/rida';
 import { CHAMPS_FILTRE, configParDefaut, defColonne, filtreActif, type ChampFiltre, type ConfigVue } from './tableau';
 
 const props = defineProps<{
@@ -11,6 +11,8 @@ const props = defineProps<{
     valeurs: Record<ChampFiltre, string[]>;
     vues: VueRida[];
     vueId: number | null;
+    /** Thèmes proposés pour l'écran */
+    themes: ThemeRida[];
 }>();
 const emit = defineEmits<{
     'update:config': [ConfigVue];
@@ -19,6 +21,7 @@ const emit = defineEmits<{
     remplacerVue: [];
     supprimerVue: [];
     partagerVue: [boolean];
+    exporter: [];
 }>();
 
 const TITRES: Record<ChampFiltre, string> = {
@@ -180,6 +183,25 @@ const reinitialiser = () => emit('appliquerVue', null);
                 >
             </div>
         </details>
+
+        <label class="rida-outils__theme">
+            Thème
+            <select
+                :value="config.themeId ?? ''"
+                aria-label="Thème de la vue"
+                @change="
+                    maj({
+                        themeId: ($event.target as HTMLSelectElement).value
+                            ? Number(($event.target as HTMLSelectElement).value)
+                            : null
+                    })
+                "
+            >
+                <option value="">Celui du RIDA</option>
+                <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
+            </select>
+        </label>
+        <button type="button" class="rida-outils__export" @click="emit('exporter')">⬇ Exporter…</button>
 
         <span class="rida-vues">
             <label>
