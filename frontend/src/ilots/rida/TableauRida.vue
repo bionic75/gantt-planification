@@ -20,6 +20,7 @@ import ExportRida from './ExportRida.vue';
 import OutilsTableau from './OutilsTableau.vue';
 import PanneauLigne from './PanneauLigne.vue';
 import SyntheseRida from './SyntheseRida.vue';
+import SynchroAsana from './SynchroAsana.vue';
 import { styleColonneTheme, THEME_ORIGINE, themeVersCss } from './themes';
 import {
     appliquerRegles,
@@ -51,6 +52,7 @@ const themes = ref<ThemeRida[]>([]);
 const themeDefaut = ref<number | null>(null);
 const themeRida = ref<number | null>(null);
 const exportOuvert = ref(false);
+const asanaOuvert = ref(false);
 const panneauId = ref<number | null>(null);
 const syntheseOuverte = ref(false);
 const etat = ref<'' | 'enregistrement' | 'enregistre' | 'erreur'>('');
@@ -432,6 +434,7 @@ surReouverture(() => void charger());
                 :vue-id="vueId"
                 :themes="themesEcran"
                 @exporter="exportOuvert = true"
+                @asana="asanaOuvert = true"
                 @appliquer-vue="appliquerVue"
                 @enregistrer-vue="enregistrerVue"
                 @remplacer-vue="remplacerVue"
@@ -669,6 +672,15 @@ surReouverture(() => void charger());
                 @enregistrer="(champ, valeur) => ligneOuverte && enregistrer(ligneOuverte, champ, valeur)"
             />
         </div>
+        <SynchroAsana
+            v-if="asanaOuvert"
+            :rida-id="ridaId"
+            :nom="nom"
+            :lignes-affichees="filtreActif(config) ? affichees.map(l => l.id) : undefined"
+            @close="asanaOuvert = false"
+            @erreur="emit('erreur', $event)"
+            @envoye="rechargerLignes"
+        />
         <ExportRida
             v-if="exportOuvert"
             :ridas="[{ id: ridaId, nom }]"

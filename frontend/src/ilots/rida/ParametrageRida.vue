@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import AssistantImport from './AssistantImport.vue';
+import CorrespondancesAsana from './CorrespondancesAsana.vue';
 import ModelesMail from './ModelesMail.vue';
 import ReglesFormat from './ReglesFormat.vue';
 import ThemesRida from './ThemesRida.vue';
@@ -82,6 +83,7 @@ onMounted(() => void charger());
         <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
         <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
         <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
+        <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
         <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
     </section>
 </template>

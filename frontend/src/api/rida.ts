@@ -10,6 +10,7 @@ export interface Rida {
     chef_projet_nom: string | null;
     statut: 'actif' | 'transverse' | 'historique';
     asana_project_url: string | null;
+    asana_project_gid: string | null;
     theme_id: number | null;
     nb_lignes: number;
     nb_ouvertes: number;
@@ -337,6 +338,64 @@ export function enregistrerFichier(contenu: Blob, nom: string) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+export type PorteeAsana = 'tout' | 'modifiees' | 'selection';
+
+export interface LigneSynchro {
+    ligne_id: number;
+    numero: number;
+    titre: string;
+    action: 'creation' | 'maj' | 'ignoree';
+    commentaires: number;
+    raison?: string;
+    resultat?: 'ok' | 'erreur';
+    message?: string;
+}
+
+export interface RapportAsana {
+    rida_id: number;
+    mode: 'apercu' | 'envoi';
+    projet_gid: string;
+    section: 'existante' | 'a_creer' | 'creee';
+    lignes: LigneSynchro[];
+    orphelines: Array<{ gid: string; nom: string }>;
+    avertissements: string[];
+    totaux: {
+        creees: number;
+        maj: number;
+        ignorees: number;
+        erreurs: number;
+        orphelines: number;
+        commentaires: number;
+    };
+    journal_id?: number;
+}
+
+export interface EntreeJournalAsana {
+    id: number;
+    mode: string;
+    auteur_nom: string;
+    debut: string | null;
+    nb_creees: number;
+    nb_maj: number;
+    nb_ignorees: number;
+    nb_erreurs: number;
+    nb_orphelines: number;
+    nb_commentaires: number;
+}
+
+export interface CorrespondanceAsana {
+    id: number;
+    porteur: string;
+    asana_user_gid: string;
+    asana_user_nom: string;
+}
+
+export interface UtilisateurAsana {
+    gid: string;
+    nom: string;
+    email: string;
+}
+
 export const apiRida = {
     importAnalyser: (contenu: string) => api.post<{ feuilles: FeuilleClasseur[] }>('/rida/import/analyse', { contenu }),
     importApercu: (contenu: string, feuilles: DemandeFeuille[], regles: ReglesImport) =>
@@ -403,5 +462,23 @@ export const apiRida = {
     supprimerModele: (id: number) => api.delete<{ success: boolean }>(`/rida/modeles-mail/${id}`),
     exporterExcel: (corps: DemandeExport) => telecharger('/rida/export/xlsx', corps, 'RIDA.xlsx'),
     mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
-    mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip')
+    mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
+    asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
+        api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),
+    asanaEnvoyer: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
+        api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
+    asanaJournal: (id: number) => api.get<EntreeJournalAsana[]>(`/rida/${id}/asana/journal`),
+    asanaJournalDetail: (id: number, journalId: number) =>
+        api.get<{
+            detail: {
+                lignes?: LigneSynchro[];
+                orphelines?: Array<{ gid: string; nom: string }>;
+                avertissements?: string[];
+            };
+        }>(`/rida/${id}/asana/journal/${journalId}`),
+    asanaCorrespondances: () => api.get<CorrespondanceAsana[]>('/rida/asana/correspondances'),
+    asanaEnregistrerCorrespondance: (corps: { porteur: string; asana_user_gid: string; asana_user_nom?: string }) =>
+        api.put<{ success: boolean }>('/rida/asana/correspondances', corps),
+    asanaSupprimerCorrespondance: (id: number) => api.delete<{ success: boolean }>(`/rida/asana/correspondances/${id}`),
+    asanaUtilisateurs: () => api.get<UtilisateurAsana[]>('/rida/asana/utilisateurs')
 };

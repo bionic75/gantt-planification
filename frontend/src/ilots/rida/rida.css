@@ -712,3 +712,20 @@ button.rida-pastille {
 .rida-export__colonnes label {
     display: inline-flex;
 }
+
+/* ---------- Synchronisation ASANA ---------- */
+.rida-asana {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: min(820px, 90vw);
+}
+.rida-asana__ignoree {
+    color: #6f7a7b;
+}
+.rida-asana__avert {
+    color: #8a5a00;
+}
+.rida-asana__rapport .rida-table {
+    font-size: 12px;
+}

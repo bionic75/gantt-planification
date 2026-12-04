@@ -1,4 +1,5 @@
 import { logUserAction } from '../../services/action-log.ts';
+import * as asana from './rida.asana.ts';
 import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
 import * as exports_ from './rida.export.ts';
@@ -256,4 +257,42 @@ export async function exportMailZip(req: Request, res: Response) {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename=RIDA_mails_${service.aujourdhuiParis()}.zip`);
     res.send(await exports_.emlEnZip(mails));
+}
+
+// ---------- Synchronisation vers ASANA ----------
+
+export async function asanaApercu(req: Request, res: Response) {
+    res.json(await asana.apercu(req.params.id, req.body));
+}
+
+export async function asanaEnvoyer(req: Request, res: Response) {
+    const rapport = await asana.envoyer(req.params.id, req.body, userId(req));
+    logUserAction(req, 'RIDA : mise à jour ASANA', { rida: rapport.rida_id, ...rapport.totaux });
+    res.json(rapport);
+}
+
+export async function asanaJournal(req: Request, res: Response) {
+    res.json(await asana.listJournal(req.params.id));
+}
+
+export async function asanaJournalDetail(req: Request, res: Response) {
+    res.json(await asana.detailJournal(req.params.id, req.params.journalId));
+}
+
+export async function asanaCorrespondances(_req: Request, res: Response) {
+    res.json(await asana.listCorrespondances());
+}
+
+export async function asanaSaveCorrespondance(req: Request, res: Response) {
+    const r = await asana.saveCorrespondance(req.body);
+    logUserAction(req, 'RIDA : correspondance porteur ASANA', { porteur: req.body?.porteur });
+    res.json(r);
+}
+
+export async function asanaDeleteCorrespondance(req: Request, res: Response) {
+    res.json(await asana.deleteCorrespondance(req.params.id));
+}
+
+export async function asanaUtilisateurs(_req: Request, res: Response) {
+    res.json(await asana.utilisateursAsana());
 }
