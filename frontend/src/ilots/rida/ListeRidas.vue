@@ -7,7 +7,9 @@ import { surReouverture } from '@/ilots/activation';
 import { dateHeureFr, GROUPES } from './calculs';
 import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
 import ExportRida from './ExportRida.vue';
+import EnteteTri from './EnteteTri.vue';
 import SynchroAsana from './SynchroAsana.vue';
+import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
 const props = defineProps<{ admin: boolean }>();
 const emit = defineEmits<{ ouvrir: [Rida]; erreur: [string] }>();
@@ -25,14 +27,68 @@ const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
 const nouveauType = ref<Rida['type']>('samu');
 
-const affiches = computed(() =>
+const filtrees = computed(() =>
     ridas.value.filter(
         r =>
             (filtre.value === 'tous' || r.statut === filtre.value) &&
             (!chefFiltre.value || String(r.chef_projet_id ?? '') === chefFiltre.value)
     )
 );
-const consolide = computed(() => consoliderParChef(ridas.value));
+// Tri d'affichage de chaque tableau (clic sur l'entête)
+const tri = ref<EtatTri | null>(null);
+const triConsolide = ref<EtatTri | null>(null);
+const nomTheme = (r: Rida) =>
+    r.theme_id ? (themes.value.find(t => t.id === r.theme_id)?.nom ?? '') : 'Thème par défaut';
+const valeurListe = (r: Rida, cle: string) => {
+    switch (cle) {
+        case 'selection':
+            return selection.value.includes(r.id) ? 1 : 0;
+        case 'theme':
+            return nomTheme(r);
+        case 'etat_asana':
+            return LIBELLE_ETAT[etatAsana(r)];
+        case 'derniere_maj':
+            return r.derniere_maj;
+        case 'asana_project_url':
+            return r.asana_project_url;
+        default: {
+            const v = (r as unknown as Record<string, string | number | null>)[cle];
+            return typeof v === 'string' ? v.toLowerCase() : v;
+        }
+    }
+};
+const affiches = computed(() => trierPar(filtrees.value, tri.value, valeurListe));
+const consolideBrut = computed(() => consoliderParChef(ridas.value));
+const consolide = computed(() =>
+    trierPar(consolideBrut.value, triConsolide.value, (c, cle) =>
+        cle === 'asana'
+            ? c.asanaErreurs * 1e6 + c.asanaAEnvoyer
+            : cle === 'chef'
+              ? c.chef.toLowerCase()
+              : (c as never)[cle]
+    )
+);
+const COLONNES_LISTE = [
+    { cle: 'nom', titre: 'RIDA' },
+    { cle: 'chef_projet_nom', titre: 'Chef de projet' },
+    { cle: 'statut', titre: 'Statut' },
+    { cle: 'theme', titre: 'Thème' },
+    { cle: 'asana_project_url', titre: 'Projet ASANA' },
+    { cle: 'nb_ouvertes', titre: 'Lignes ouvertes' },
+    { cle: 'nb_en_retard', titre: 'En retard' },
+    { cle: 'nb_a_diffuser', titre: 'À diffuser' },
+    { cle: 'derniere_maj', titre: 'Dernière mise à jour' },
+    { cle: 'etat_asana', titre: 'ASANA' }
+];
+const COLONNES_CONSOLIDE = [
+    { cle: 'chef', titre: 'Chef de projet' },
+    { cle: 'nbRida', titre: 'RIDA' },
+    { cle: 'ouvertes', titre: 'Ouvertes' },
+    { cle: 'enRetard', titre: 'En retard' },
+    { cle: 'aDiffuser', titre: 'À diffuser' },
+    { cle: 'derniereMaj', titre: 'Dernière mise à jour' },
+    { cle: 'asana', titre: 'ASANA' }
+];
 const exporter = (r: Rida | null, onglet: 'excel' | 'mail') => {
     exportUnique.value = r;
     ongletExport.value = onglet;
@@ -170,13 +226,14 @@ defineExpose({ charger });
             <table class="rida-table" aria-label="Vue consolidée par chef de projet">
                 <thead>
                     <tr>
-                        <th scope="col">Chef de projet</th>
-                        <th scope="col">RIDA</th>
-                        <th scope="col">Ouvertes</th>
-                        <th scope="col">En retard</th>
-                        <th scope="col">À diffuser</th>
-                        <th scope="col">Dernière mise à jour</th>
-                        <th scope="col">ASANA</th>
+                        <EnteteTri
+                            v-for="c in COLONNES_CONSOLIDE"
+                            :key="c.cle"
+                            :cle="c.cle"
+                            :titre="c.titre"
+                            :tri="triConsolide"
+                            @trier="triConsolide = basculerTriSimple(triConsolide, $event)"
+                        />
                     </tr>
                 </thead>
                 <tbody>
@@ -207,16 +264,14 @@ defineExpose({ charger });
                             @change="basculerTout(($event.target as HTMLInputElement).checked)"
                         />
                     </th>
-                    <th scope="col">RIDA</th>
-                    <th scope="col">Chef de projet</th>
-                    <th scope="col">Statut</th>
-                    <th scope="col">Thème</th>
-                    <th scope="col">Projet ASANA</th>
-                    <th scope="col">Lignes ouvertes</th>
-                    <th scope="col">En retard</th>
-                    <th scope="col">À diffuser</th>
-                    <th scope="col">Dernière mise à jour</th>
-                    <th scope="col">ASANA</th>
+                    <EnteteTri
+                        v-for="c in COLONNES_LISTE"
+                        :key="c.cle"
+                        :cle="c.cle"
+                        :titre="c.titre"
+                        :tri="tri"
+                        @trier="tri = basculerTriSimple(tri, $event)"
+                    />
                     <th scope="col">Actions</th>
                 </tr>
             </thead>

@@ -39,7 +39,7 @@ import {
     type ConfigVue
 } from './tableau';
 
-const props = defineProps<{ ridaId: number; nom: string }>();
+const props = defineProps<{ ridaId: number; nom: string; actif?: boolean }>();
 const emit = defineEmits<{ erreur: [string]; modifie: [] }>();
 const confirmer = useConfirmation();
 
@@ -180,6 +180,25 @@ async function charger() {
         referentiels.value = ref_;
         regles.value = r;
         vues.value = v;
+        themes.value = t.themes;
+        themeDefaut.value = t.defaut;
+        themeRida.value = d.theme_id;
+    } catch (e) {
+        emit('erreur', message(e));
+    }
+}
+
+// Référentiels, règles de mise en forme et thèmes se modifient dans « Paramétrage » : on les relit quand l'onglet redevient actif
+async function rechargerParametres() {
+    try {
+        const [ref_, r, t, d] = await Promise.all([
+            apiRida.referentiels(),
+            apiRida.regles(),
+            apiRida.themes(),
+            apiRida.detail(props.ridaId)
+        ]);
+        referentiels.value = ref_;
+        regles.value = r;
         themes.value = t.themes;
         themeDefaut.value = t.defaut;
         themeRida.value = d.theme_id;
@@ -462,6 +481,12 @@ watch(
         void charger();
     }
 );
+watch(
+    () => props.actif,
+    actif => {
+        if (actif) void rechargerParametres();
+    }
+);
 surReouverture(() => void charger());
 </script>
 
@@ -470,11 +495,14 @@ surReouverture(() => void charger());
         <SyntheseRida
             :synthese="syn"
             :ouvert="syntheseOuverte"
+            :retard-actif="config.retard"
+            :diffuser-actif="config.diffusable"
             @basculer="syntheseOuverte = !syntheseOuverte"
             @filtrer-statut="filtrerSur('statut', $event)"
             @filtrer-porteur="filtrerSur('porteur', $event)"
             @filtrer-thematique="filtrerSur('thematique', $event)"
             @filtrer-retard="config = { ...config, retard: !config.retard }"
+            @filtrer-diffuser="config = { ...config, diffusable: !config.diffusable }"
             @ouvrir-ligne="ouvrirLigne"
         />
         <div class="rida-tableau__barre">

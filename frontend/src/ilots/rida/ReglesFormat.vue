@@ -1,9 +1,11 @@
 <!-- RIDA › éditeur des règles de mise en forme conditionnelle (administrateur) : condition simple sur un champ, cible
      (ligne ou cellule) et style. Les règles sont appliquées dans l'ordre : la dernière qui s'applique l'emporte. -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { apiRida, type RegleFormat } from '@/api/rida';
 import { useConfirmation } from '@/composants/confirmation';
+import EnteteTri from './EnteteTri.vue';
+import { basculerTriSimple, deplacerCle, memoriserOrdre, ordreMemorise, trierPar, type EtatTri } from './tri';
 
 const emit = defineEmits<{ erreur: [string] }>();
 const confirmer = useConfirmation();
@@ -29,6 +31,47 @@ const OPERATEURS: Array<{ cle: RegleFormat['operateur']; titre: string; valeur: 
 ];
 
 const regles = ref<RegleFormat[]>([]);
+
+// Tri d'affichage seulement : l'ordre réel des règles (la dernière l'emporte) ne change pas
+const COLONNES = [
+    { cle: 'actif', titre: 'Actif' },
+    { cle: 'nom', titre: 'Nom' },
+    { cle: 'champ', titre: 'Champ' },
+    { cle: 'operateur', titre: 'Condition' },
+    { cle: 'valeur', titre: 'Valeur' },
+    { cle: 'cible', titre: 'Cible' },
+    { cle: 'couleur_texte', titre: 'Texte' },
+    { cle: 'couleur_fond', titre: 'Fond' },
+    { cle: 'barre', titre: 'Barré' },
+    { cle: 'gras', titre: 'Gras' }
+];
+const tri = ref<EtatTri | null>(null);
+// Ordre des colonnes, mémorisé sur ce poste
+const CLE_ORDRE = 'rida.regles.colonnes';
+const ordre = ref(
+    ordreMemorise(
+        CLE_ORDRE,
+        COLONNES.map(c => c.cle)
+    )
+);
+const colonnes = computed(() => ordre.value.map(k => COLONNES.find(c => c.cle === k)!));
+function deplacerColonne(de: string, vers: string) {
+    ordre.value = deplacerCle(ordre.value, de, vers);
+    memoriserOrdre(CLE_ORDRE, ordre.value);
+}
+function decalerColonne(cle: string, sens: -1 | 1) {
+    const cible = ordre.value[ordre.value.indexOf(cle) + sens];
+    if (cible) deplacerColonne(cle, cible);
+}
+const valeurTri = (r: RegleFormat, cle: string) => {
+    if (cle === 'champ') return CHAMPS.find(c => c.cle === r.champ)?.titre ?? r.champ;
+    if (cle === 'operateur') return OPERATEURS.find(o => o.cle === r.operateur)?.titre ?? r.operateur;
+    if (cle === 'cible') return r.cible === 'ligne' ? 'Ligne' : 'Cellule';
+    const v = (r as unknown as Record<string, string | number | null>)[cle];
+    return typeof v === 'string' ? v.toLowerCase() : v;
+};
+const affichees = computed(() => trierPar(regles.value, tri.value, valeurTri));
+
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 const avecValeur = (op: string) => OPERATEURS.find(o => o.cle === op)?.valeur ?? false;
 
@@ -77,6 +120,7 @@ async function supprimer(r: RegleFormat) {
 }
 
 async function deplacer(index: number, sens: -1 | 1) {
+    if (tri.value) return;
     const autre = regles.value[index + sens];
     const r = regles.value[index];
     if (!autre || !r) return;
@@ -107,123 +151,138 @@ onMounted(() => void charger());
         <table class="rida-table" aria-label="Règles de mise en forme">
             <thead>
                 <tr>
-                    <th scope="col">Actif</th>
-                    <th scope="col">Nom</th>
-                    <th scope="col">Champ</th>
-                    <th scope="col">Condition</th>
-                    <th scope="col">Valeur</th>
-                    <th scope="col">Cible</th>
-                    <th scope="col">Texte</th>
-                    <th scope="col">Fond</th>
-                    <th scope="col">Barré</th>
-                    <th scope="col">Gras</th>
-                    <th scope="col"></th>
+                    <EnteteTri
+                        v-for="c in colonnes"
+                        :key="c.cle"
+                        :cle="c.cle"
+                        :titre="c.titre"
+                        :tri="tri"
+                        :data-col="c.cle"
+                        deplacable
+                        @trier="tri = basculerTriSimple(tri, $event)"
+                        @deposer="deplacerColonne"
+                        @decaler="decalerColonne"
+                    />
+                    <th scope="col" data-col="actions"></th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="(r, i) in regles" :key="r.id" :data-regle="r.nom">
-                    <td>
-                        <input
-                            type="checkbox"
-                            :checked="!!r.actif"
-                            aria-label="Règle active"
-                            @change="modifier(r, { actif: coche($event) })"
-                        />
-                    </td>
-                    <td>
-                        <input
-                            :value="r.nom"
-                            aria-label="Nom de la règle"
-                            @change="modifier(r, { nom: saisie($event) })"
-                        />
-                    </td>
-                    <td>
-                        <select :value="r.champ" aria-label="Champ" @change="modifier(r, { champ: saisie($event) })">
-                            <option v-for="c in CHAMPS" :key="c.cle" :value="c.cle">{{ c.titre }}</option>
-                        </select>
-                    </td>
-                    <td>
-                        <select
-                            :value="r.operateur"
-                            aria-label="Condition"
-                            @change="modifier(r, { operateur: saisie($event) as RegleFormat['operateur'] })"
-                        >
-                            <option v-for="o in OPERATEURS" :key="o.cle" :value="o.cle">{{ o.titre }}</option>
-                        </select>
-                    </td>
-                    <td>
-                        <input
-                            v-if="avecValeur(r.operateur)"
-                            :value="r.valeur"
-                            aria-label="Valeur"
-                            @change="modifier(r, { valeur: saisie($event) })"
-                        />
-                    </td>
-                    <td>
-                        <select
-                            :value="r.cible"
-                            aria-label="Cible"
-                            @change="modifier(r, { cible: saisie($event) as RegleFormat['cible'] })"
-                        >
-                            <option value="ligne">Ligne</option>
-                            <option value="cellule">Cellule</option>
-                        </select>
-                    </td>
-                    <td>
-                        <input
-                            type="color"
-                            :value="couleur(r.couleur_texte)"
-                            aria-label="Couleur du texte"
-                            @change="modifier(r, { couleur_texte: saisie($event) })"
-                        />
+                <tr v-for="(r, i) in affichees" :key="r.id" :data-regle="r.nom">
+                    <template v-for="col in ordre" :key="col">
+                        <td v-if="col === 'actif'" :data-col="col">
+                            <input
+                                type="checkbox"
+                                :checked="!!r.actif"
+                                aria-label="Règle active"
+                                @change="modifier(r, { actif: coche($event) })"
+                            />
+                        </td>
+                        <td v-else-if="col === 'nom'" :data-col="col">
+                            <input
+                                :value="r.nom"
+                                aria-label="Nom de la règle"
+                                @change="modifier(r, { nom: saisie($event) })"
+                            />
+                        </td>
+                        <td v-else-if="col === 'champ'" :data-col="col">
+                            <select
+                                :value="r.champ"
+                                aria-label="Champ"
+                                @change="modifier(r, { champ: saisie($event) })"
+                            >
+                                <option v-for="c in CHAMPS" :key="c.cle" :value="c.cle">{{ c.titre }}</option>
+                            </select>
+                        </td>
+                        <td v-else-if="col === 'operateur'" :data-col="col">
+                            <select
+                                :value="r.operateur"
+                                aria-label="Condition"
+                                @change="modifier(r, { operateur: saisie($event) as RegleFormat['operateur'] })"
+                            >
+                                <option v-for="o in OPERATEURS" :key="o.cle" :value="o.cle">{{ o.titre }}</option>
+                            </select>
+                        </td>
+                        <td v-else-if="col === 'valeur'" :data-col="col">
+                            <input
+                                v-if="avecValeur(r.operateur)"
+                                :value="r.valeur"
+                                aria-label="Valeur"
+                                @change="modifier(r, { valeur: saisie($event) })"
+                            />
+                        </td>
+                        <td v-else-if="col === 'cible'" :data-col="col">
+                            <select
+                                :value="r.cible"
+                                aria-label="Cible"
+                                @change="modifier(r, { cible: saisie($event) as RegleFormat['cible'] })"
+                            >
+                                <option value="ligne">Ligne</option>
+                                <option value="cellule">Cellule</option>
+                            </select>
+                        </td>
+                        <td v-else-if="col === 'couleur_texte'" :data-col="col">
+                            <input
+                                type="color"
+                                :value="couleur(r.couleur_texte)"
+                                aria-label="Couleur du texte"
+                                @change="modifier(r, { couleur_texte: saisie($event) })"
+                            />
+                            <button
+                                type="button"
+                                aria-label="Retirer la couleur du texte"
+                                :disabled="!r.couleur_texte"
+                                @click="modifier(r, { couleur_texte: '' as unknown as null })"
+                            >
+                                ∅
+                            </button>
+                        </td>
+                        <td v-else-if="col === 'couleur_fond'" :data-col="col">
+                            <input
+                                type="color"
+                                :value="couleur(r.couleur_fond)"
+                                aria-label="Couleur de fond"
+                                @change="modifier(r, { couleur_fond: saisie($event) })"
+                            />
+                            <button
+                                type="button"
+                                aria-label="Retirer la couleur de fond"
+                                :disabled="!r.couleur_fond"
+                                @click="modifier(r, { couleur_fond: '' as unknown as null })"
+                            >
+                                ∅
+                            </button>
+                        </td>
+                        <td v-else-if="col === 'barre'" :data-col="col">
+                            <input
+                                type="checkbox"
+                                :checked="!!r.barre"
+                                aria-label="Texte barré"
+                                @change="modifier(r, { barre: coche($event) })"
+                            />
+                        </td>
+                        <td v-else-if="col === 'gras'" :data-col="col">
+                            <input
+                                type="checkbox"
+                                :checked="!!r.gras"
+                                aria-label="Texte en gras"
+                                @change="modifier(r, { gras: coche($event) })"
+                            />
+                        </td>
+                    </template>
+                    <td class="rida-actions" data-col="actions">
                         <button
                             type="button"
-                            aria-label="Retirer la couleur du texte"
-                            :disabled="!r.couleur_texte"
-                            @click="modifier(r, { couleur_texte: '' as unknown as null })"
+                            :disabled="!!tri || i === 0"
+                            :title="tri ? 'Retirez le tri pour changer l\'ordre' : undefined"
+                            aria-label="Monter la règle"
+                            @click="deplacer(i, -1)"
                         >
-                            ∅
-                        </button>
-                    </td>
-                    <td>
-                        <input
-                            type="color"
-                            :value="couleur(r.couleur_fond)"
-                            aria-label="Couleur de fond"
-                            @change="modifier(r, { couleur_fond: saisie($event) })"
-                        />
-                        <button
-                            type="button"
-                            aria-label="Retirer la couleur de fond"
-                            :disabled="!r.couleur_fond"
-                            @click="modifier(r, { couleur_fond: '' as unknown as null })"
-                        >
-                            ∅
-                        </button>
-                    </td>
-                    <td>
-                        <input
-                            type="checkbox"
-                            :checked="!!r.barre"
-                            aria-label="Texte barré"
-                            @change="modifier(r, { barre: coche($event) })"
-                        />
-                    </td>
-                    <td>
-                        <input
-                            type="checkbox"
-                            :checked="!!r.gras"
-                            aria-label="Texte en gras"
-                            @change="modifier(r, { gras: coche($event) })"
-                        />
-                    </td>
-                    <td class="rida-actions">
-                        <button type="button" :disabled="i === 0" aria-label="Monter la règle" @click="deplacer(i, -1)">
                             ▲
                         </button>
                         <button
                             type="button"
-                            :disabled="i === regles.length - 1"
+                            :disabled="!!tri || i === regles.length - 1"
+                            :title="tri ? 'Retirez le tri pour changer l\'ordre' : undefined"
                             aria-label="Descendre la règle"
                             @click="deplacer(i, 1)"
                         >
