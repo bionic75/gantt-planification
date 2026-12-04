@@ -4,6 +4,7 @@ import { loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 let server: TestServer;
 let admin: Client;
@@ -16,7 +17,7 @@ const ligne = (rida: number, corps: object) => admin.post(`/api/rida/${rida}/lig
 beforeAll(async () => {
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.put('/api/rida/parametres', { actif: true });
+    await accesRida(admin);
     ridaA = (await admin.post('/api/rida', { nom: '49_Angers' })).data.id;
     ridaB = (await admin.post('/api/rida', { nom: '44_Nantes' })).data.id;
     ridaH = (await admin.post('/api/rida', { nom: '35_Rennes' })).data.id;

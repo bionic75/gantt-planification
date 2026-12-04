@@ -6,7 +6,8 @@ import type { CompteAcces, ConfigOnglets } from '@/api/acces';
 export const LIBELLES_APPLICATIONS: Record<string, string> = {
     deplacements: 'Plateforme de suivi des déplacements',
     analyse: 'Analyse de fichiers',
-    affectation: "Aide à l'affectation opérationnelle"
+    affectation: "Aide à l'affectation opérationnelle",
+    rida: 'RIDA'
 };
 
 /** Tracés de la vignette d'une application (menu Applications de l'ancien code ; couleurs : classes CSS) */
@@ -18,6 +19,7 @@ export const VIGNETTES: Record<string, string> = {
     deplacements:
         '<path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><circle cx="7.5" cy="14" r=".7"/><circle cx="16.5" cy="14" r=".7"/><path d="M6 17v2M18 17v2"/>'
 };
+VIGNETTES.rida = '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>';
 export const VIGNETTE_PAR_DEFAUT = '<rect x="4" y="4" width="16" height="16" rx="3"/>';
 
 /** Nom affiché d'un compte : NOM Prénom */

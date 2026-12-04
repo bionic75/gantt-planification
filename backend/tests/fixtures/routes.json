@@ -1666,16 +1666,6 @@
     },
     {
         "method": "GET",
-        "path": "/api/rida/parametres",
-        "guard": "auth"
-    },
-    {
-        "method": "PUT",
-        "path": "/api/rida/parametres",
-        "guard": "admin"
-    },
-    {
-        "method": "GET",
         "path": "/api/rida/referentiels",
         "guard": "rida"
     },

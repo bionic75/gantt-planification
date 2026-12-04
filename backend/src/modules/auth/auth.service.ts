@@ -1,7 +1,6 @@
 // Accès aux données : comptes pour la connexion, journal des connexions, mot de passe oublié
 import crypto from 'crypto';
 import { prisma } from '../../db/prisma.ts';
-import { getSetting } from '../../services/settings.ts';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../../lib/password.ts';
 
 export type Profile = 'admin' | 'expert' | 'user' | 'rh';
@@ -69,8 +68,6 @@ export async function getAvailableApps(userId: number) {
         orderBy: { id: 'asc' }
     });
     const apps = rows.map(r => r.app_key);
-    // RIDA : ouverte à tous les comptes tant que l'administrateur l'a activée
-    if ((await getSetting('rida_active')) === '1') apps.push('rida');
     return apps;
 }
 

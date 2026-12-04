@@ -5,9 +5,11 @@ import { createUser, loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 let server: TestServer;
 let admin: Client;
+let idAutre = 0;
 let autre: Client;
 let ridaId: number;
 
@@ -17,9 +19,10 @@ const ajouter = async (corps: object) => (await admin.post(`/api/rida/${ridaId}/
 beforeAll(async () => {
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.put('/api/rida/parametres', { actif: true });
     const user = await createUser(admin, { is_user: 1 });
     autre = await loginAs(server, user, 'user');
+    idAutre = user.id;
+    await accesRida(admin, true, idAutre);
     ridaId = (await admin.post('/api/rida', { nom: 'TAB_Test' })).data.id;
 });
 afterAll(() => server?.stop());
@@ -221,9 +224,9 @@ describe('par porteur / mentionné', () => {
     });
 
     it("l'application désactivée refuse tout (403)", async () => {
-        await admin.put('/api/rida/parametres', { actif: false });
+        await accesRida(admin, false, idAutre);
         for (const url of ['/api/rida/regles', '/api/rida/vues', '/api/rida/par-porteur'])
             expect((await autre.get(url)).status, url).toBe(403);
-        await admin.put('/api/rida/parametres', { actif: true });
+        await accesRida(admin, true, idAutre);
     });
 });

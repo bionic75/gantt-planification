@@ -1,15 +1,12 @@
 // RIDA : ouvert à tous les comptes tant que l'application est activée (Administration globale) ; référentiels,
 // suppression d'un RIDA et activation réservés à l'administrateur
 import { Router } from 'express';
-import { requireAdmin, requireAuth, requireRidaAccess } from '../../middlewares/auth.ts';
+import { requireAdmin, requireRidaAccess } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './rida.controller.ts';
 
 const router = Router();
 const acces = requireRidaAccess;
-
-router.get('/rida/parametres', requireAuth, h(ctrl.parametres));
-router.put('/rida/parametres', requireAuth, requireAdmin, h(ctrl.modifierParametres));
 
 router.get('/rida/referentiels', acces, h(ctrl.referentiels));
 router.post('/rida/referentiels', acces, requireAdmin, h(ctrl.addReferentiel));

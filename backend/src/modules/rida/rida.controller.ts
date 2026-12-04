@@ -11,17 +11,6 @@ import type { Request, Response } from 'express';
 
 const userId = (req: Request) => req.session.userId as number;
 
-export async function parametres(_req: Request, res: Response) {
-    res.json({ actif: await service.ridaActive() });
-}
-
-export async function modifierParametres(req: Request, res: Response) {
-    const actif = req.body?.actif === true || req.body?.actif === 1;
-    await service.activer(actif);
-    logUserAction(req, actif ? 'RIDA : application activée' : 'RIDA : application désactivée');
-    res.json({ actif });
-}
-
 export async function list(_req: Request, res: Response) {
     res.json(await service.listRidas());
 }

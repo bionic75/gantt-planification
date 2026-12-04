@@ -2,26 +2,16 @@
 import { prisma } from '../../db/prisma.ts';
 import { flag, idParam, isUniqueViolation, sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
-import { getSetting, setSetting } from '../../services/settings.ts';
 import { estNature, garantirReferentiels, NATURES, STATUTS_FERMES } from './rida.referentiels.ts';
 import type { Nature } from './rida.referentiels.ts';
 import { themeExiste } from './rida.theme.ts';
 import { differences, journaliser, supprimerHistoriqueDe } from './rida.historique.ts';
 import { compteursCommentaires, supprimerCommentairesDe } from './rida.tableau.service.ts';
 
-const CLE_ACTIVATION = 'rida_active';
 const TYPES_RIDA = ['samu', 'transverse', 'modele'];
 const STATUTS_RIDA = ['actif', 'transverse', 'historique'];
 const MAX_TEXTE = 20000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-// ---------- Activation de l'application ----------
-
-export async function ridaActive() {
-    return (await getSetting(CLE_ACTIVATION)) === '1';
-}
-
-export const activer = (actif: boolean) => setSetting(CLE_ACTIVATION, actif ? '1' : '0');
 
 // ---------- Validation ----------
 
