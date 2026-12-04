@@ -135,6 +135,14 @@ const valeursAffichees = (nature: string) =>
         cle === 'cible' ? (regles[nature as NatureImport]?.[cleValeur(v.source)] ?? '') : minuscule((v as never)[cle])
     );
 const choisies = computed(() => feuilles.value.filter(f => f.choisie));
+// Case d'en-tête : tout cocher / tout décocher parmi les onglets importables (hors périmètre exclus)
+const importables = computed(() => feuilles.value.filter(f => f.format !== 'hors'));
+const toutesChoisies = computed(() => importables.value.length > 0 && importables.value.every(f => f.choisie));
+const quelquesUnes = computed(() => importables.value.some(f => f.choisie) && !toutesChoisies.value);
+function toutCocher(e: Event) {
+    const coche = (e.target as HTMLInputElement).checked;
+    for (const f of importables.value) f.choisie = coche;
+}
 const totalLignes = computed(() => choisies.value.reduce((n, f) => n + f.nbLignes, 0));
 
 /** Valeur à choisir : liste du référentiel, ou saisie libre pour thématique et origine */
@@ -286,8 +294,18 @@ function recommencer() {
             <table id="ridaImportOnglets" class="rida-table" aria-label="Onglets du classeur">
                 <thead>
                     <tr>
+                        <th scope="col" class="rida-import__tout">
+                            <input
+                                type="checkbox"
+                                aria-label="Tout sélectionner ou désélectionner"
+                                title="Tout sélectionner / désélectionner"
+                                :checked="toutesChoisies"
+                                :indeterminate.prop="quelquesUnes"
+                                @change="toutCocher"
+                            />
+                        </th>
                         <EnteteTri
-                            v-for="c in COLS_ONGLETS"
+                            v-for="c in COLS_ONGLETS.filter(x => x.cle !== 'choisie')"
                             :key="c.cle"
                             :cle="c.cle"
                             :titre="c.titre"

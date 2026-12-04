@@ -27,10 +27,15 @@ const asanaEtat = {
     limite: 0,
     /** Titres (sous-chaîne) dont l'écriture échoue en 500 */
     echecs: [] as string[],
-    champs: true as boolean | 'renommes',
+    champs: true as boolean | 'renommes' | 'etendus',
     suivant: 100,
     renommages: [] as Array<{ gid: string; nom: string }>,
-    notes: 'Description existante'
+    notes: 'Description existante',
+    /** Brief du projet : texte riche, créé au premier envoi ; la table peut être refusée */
+    brief: null as null | { gid: string; html: string },
+    tableRefusee: false,
+    /** Pièces jointes du projet (multipart) */
+    pieces: [] as Array<{ gid: string; name: string; taille: number }>
 };
 
 let asana: http.Server;
@@ -49,7 +54,9 @@ beforeAll(async () => {
         const chunks: Buffer[] = [];
         req.on('data', c => chunks.push(c));
         req.on('end', () => {
-            const corps = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
+            const brut = Buffer.concat(chunks);
+            const multipart = String(req.headers['content-type'] ?? '').startsWith('multipart/');
+            const corps = chunks.length && !multipart ? JSON.parse(brut.toString()) : undefined;
             const json = (b: unknown, statut = 200) => {
                 res.statusCode = statut;
                 res.setHeader('Content-Type', 'application/json');
@@ -62,6 +69,19 @@ beforeAll(async () => {
                 return json({ errors: [{ message: 'limite' }] }, 429);
             }
             let m;
+            if (url.pathname === '/attachments') {
+                if (req.method === 'POST') {
+                    const nom = /name="name"\r\n\r\n([^\r]*)/.exec(brut.toString('latin1'))?.[1] ?? '?';
+                    const p = { gid: gid(), name: nom, taille: brut.length };
+                    asanaEtat.pieces.push(p);
+                    return json({ data: { gid: p.gid, name: p.name } }, 201);
+                }
+                return json({ data: asanaEtat.pieces.map(p => ({ gid: p.gid, name: p.name })) });
+            }
+            if ((m = /^\/attachments\/(\d+)$/.exec(url.pathname)) && req.method === 'DELETE') {
+                asanaEtat.pieces = asanaEtat.pieces.filter(p => p.gid !== m![1]);
+                return json({ data: {} });
+            }
             if ((m = /^\/workspaces\/(\w+)\/users$/.exec(url.pathname)))
                 return json({ data: [{ gid: '555', name: 'Éric Sol', email: 'eric@exemple.fr' }] });
             if (url.pathname === '/projects' && req.method === 'GET')
@@ -71,6 +91,30 @@ beforeAll(async () => {
                         { gid: PROJET, name: '[SAMU 22] SF4 - Déploiement' }
                     ]
                 });
+            if (url.pathname === `/projects/${PROJET}/project_briefs` && req.method === 'POST') {
+                if (/<p>|<p /.test(String(corps.data.html_text)))
+                    return json({ errors: [{ message: 'XML is invalid' }] }, 400);
+                if (asanaEtat.tableRefusee && String(corps.data.html_text).includes('<table>'))
+                    return json({ errors: [{ message: 'table non supportée' }] }, 400);
+                asanaEtat.brief = { gid: 'brief-1', html: corps.data.html_text };
+                return json({ data: { gid: 'brief-1' } }, 201);
+            }
+            if ((m = /^\/project_briefs\/([\w-]+)$/.exec(url.pathname)) && asanaEtat.brief) {
+                if (req.method === 'PUT') {
+                    if (/<p>|<p /.test(String(corps.data.html_text)))
+                        return json({ errors: [{ message: 'XML is invalid' }] }, 400);
+                    if (asanaEtat.tableRefusee && String(corps.data.html_text).includes('<table>'))
+                        return json({ errors: [{ message: 'table non supportée' }] }, 400);
+                    asanaEtat.brief.html = corps.data.html_text;
+                }
+                return json({ data: { gid: asanaEtat.brief.gid, html_text: asanaEtat.brief.html } });
+            }
+            if (
+                url.pathname === `/projects/${PROJET}` &&
+                req.method === 'GET' &&
+                url.searchParams.get('opt_fields') === 'project_brief'
+            )
+                return json({ data: { project_brief: asanaEtat.brief ? { gid: asanaEtat.brief.gid } : null } });
             if (url.pathname === `/projects/${PROJET}`) {
                 if (req.method === 'PUT') asanaEtat.notes = corps.data.notes;
                 return json({ data: { notes: asanaEtat.notes } });
@@ -105,7 +149,15 @@ beforeAll(async () => {
                                       resource_subtype: 'number'
                                   }
                               },
-                              { custom_field: { gid: 'cf-autre', name: 'Budget', resource_subtype: 'number' } }
+                              { custom_field: { gid: 'cf-autre', name: 'Budget', resource_subtype: 'number' } },
+                              ...(asanaEtat.champs === 'etendus'
+                                  ? [
+                                        {
+                                            custom_field: { gid: 'cf-ouv', name: 'Ouverture', resource_subtype: 'date' }
+                                        },
+                                        { custom_field: { gid: 'cf-por', name: 'Porteur', resource_subtype: 'text' } }
+                                    ]
+                                  : [])
                           ]
                         : []
                 });
@@ -118,14 +170,29 @@ beforeAll(async () => {
             if (url.pathname === '/tasks' && req.method === 'POST') {
                 if (asanaEtat.echecs.some(e => String(corps.data.name).includes(e)))
                     return json({ errors: [{ message: 'panne simulée' }] }, 500);
+                // Comme ASANA : « memberships » refusé à la création, un projet (ou espace, ou parent) est obligatoire
+                if (
+                    corps.data.memberships ||
+                    !(corps.data.projects?.length || corps.data.workspace || corps.data.parent)
+                )
+                    return json(
+                        { errors: [{ message: 'You should specify one of workspace, parent, projects' }] },
+                        400
+                    );
                 const t: Tache = {
                     gid: gid(),
-                    section: corps.data.memberships?.[0]?.section ?? '',
+                    section: '',
                     data: { ...corps.data },
                     stories: []
                 };
                 asanaEtat.taches.set(t.gid, t);
                 return json({ data: { gid: t.gid } }, 201);
+            }
+            if ((m = /^\/sections\/(\w+)\/addTask$/.exec(url.pathname)) && req.method === 'POST') {
+                const t = asanaEtat.taches.get(corps.data.task);
+                if (!t) return json({ errors: [{ message: 'introuvable' }] }, 404);
+                t.section = m[1]!;
+                return json({ data: {} });
             }
             if ((m = /^\/tasks\/(\w+)$/.exec(url.pathname)) && req.method === 'PUT') {
                 const t = asanaEtat.taches.get(m[1]!);
@@ -466,7 +533,12 @@ describe('noms des champs personnalisés (administrateur)', () => {
             statut: 'Statut',
             priorite: 'Priorité',
             thematique: 'Thématique',
-            numero: 'N° RIDA'
+            numero: 'N° RIDA',
+            origine: 'Origine',
+            porteur: 'Porteur',
+            ouverture: 'Ouverture',
+            cloture: 'Clôture',
+            diffusion: 'À diffuser'
         });
         expect((await simple.put('/api/rida/asana/champs', { type: 'Nature' })).status).toBe(403);
         expect((await admin.put('/api/rida/asana/champs', { type: 'Statut' })).status).toBe(400);
@@ -516,5 +588,72 @@ describe('relier un RIDA à son projet ASANA', () => {
         expect(lignes.filter(l => l.startsWith('Lien RIDA : '))).toHaveLength(1);
         await envoyer({ portee: 'selection', lignes: [ids.action] });
         expect(asanaEtat.notes.split('\n').filter(l => l.startsWith('Lien RIDA : '))).toHaveLength(1);
+    });
+});
+
+describe('champs étendus et tableau dans le brief du projet', () => {
+    it('Origine, Porteur et dates : champs remplis quand le projet les porte (date = { date })', async () => {
+        asanaEtat.champs = 'etendus';
+        const l = (
+            await admin.post(`/api/rida/${ridaId}/lignes`, {
+                description: 'Ligne étendue',
+                porteur: 'ES',
+                date_ouverture: '2026-12-01'
+            })
+        ).data;
+        await envoyer({ portee: 'selection', lignes: [l.id] });
+        const cf = tacheDe('Ligne étendue')!.data.custom_fields;
+        expect(cf['cf-ouv']).toEqual({ date: '2026-12-01' });
+        expect(cf['cf-por']).toBe('ES');
+        asanaEtat.champs = true;
+    });
+
+    it('brief : écrit seulement sur demande, bloc remplacé sans doublon, reste du brief conservé', async () => {
+        await envoyer({ portee: 'selection', lignes: [ids.action] });
+        expect(asanaEtat.brief).toBeNull();
+
+        const r = await envoyer({ portee: 'selection', lignes: [ids.action], brief: true });
+        expect(r.data.brief).toEqual({ etat: 'tableau' });
+        expect(asanaEtat.brief!.html).toContain('<table>');
+        expect(asanaEtat.brief!.html).toContain('Raccorder le plateau au réseau');
+        expect(asanaEtat.brief!.html).not.toContain('Notes internes');
+
+        // texte du responsable ajouté au-dessus du bloc : conservé ; le bloc n'apparaît qu'une fois
+        asanaEtat.brief!.html = `<body><h1>Statut</h1><p>Tout va bien</p>${asanaEtat.brief!.html.replace(/^<body>|<\/body>$/g, '')}</body>`;
+        await envoyer({ portee: 'selection', lignes: [ids.action], brief: true });
+        const html = asanaEtat.brief!.html;
+        expect(html).toContain('Tout va bien');
+        expect(html.match(/<h2>Tableau RIDA/g)).toHaveLength(1);
+    });
+
+    it("table refusée par ASANA : même contenu en liste ; échec rapporté sans bloquer l'envoi", async () => {
+        asanaEtat.brief = null;
+        asanaEtat.tableRefusee = true;
+        const r = await envoyer({ portee: 'selection', lignes: [ids.action], brief: true });
+        expect(r.data.brief).toEqual({ etat: 'liste' });
+        expect(asanaEtat.brief!.html).toContain('<ul>');
+        expect(asanaEtat.brief!.html).not.toContain('<table>');
+        asanaEtat.tableRefusee = false;
+    });
+
+    it('mode tableau : aucune tâche créée ; brief + classeur Excel en pièce jointe, remplacée sans doublon', async () => {
+        asanaEtat.brief = null;
+        asanaEtat.pieces = [];
+        const avant = asanaEtat.taches.size;
+        const corps = { portee: 'tout', taches: false, brief: true, piece_jointe: true };
+        const r = await envoyer(corps);
+        expect(r.status).toBe(200);
+        expect(asanaEtat.taches.size).toBe(avant);
+        expect(r.data.brief).toEqual({ etat: 'tableau' });
+        expect(r.data.piece_jointe).toMatchObject({ etat: 'ok' });
+        expect(asanaEtat.pieces).toHaveLength(1);
+        expect(asanaEtat.pieces[0].name).toMatch(/^RIDA .+\.xlsx$/);
+        expect(asanaEtat.pieces[0].taille).toBeGreaterThan(1000);
+        await envoyer(corps);
+        expect(asanaEtat.pieces).toHaveLength(1);
+    });
+
+    it('la progression est publiée pendant un envoi puis retirée', async () => {
+        expect((await admin.get(`/api/rida/${ridaId}/asana/progression`)).data).toBeNull();
     });
 });

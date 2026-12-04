@@ -58,7 +58,12 @@ const LIBELLES: Array<[keyof ChampsAsana, string]> = [
     ['statut', 'Statut'],
     ['priorite', 'Priorité'],
     ['thematique', 'Thématique'],
-    ['numero', 'N° RIDA']
+    ['numero', 'N° RIDA'],
+    ['origine', 'Origine'],
+    ['porteur', 'Porteur'],
+    ['ouverture', 'Ouverture (date)'],
+    ['cloture', 'Clôture (date)'],
+    ['diffusion', 'À diffuser']
 ];
 const champs = ref<ChampsAsana | null>(null);
 const champsOk = ref(false);
