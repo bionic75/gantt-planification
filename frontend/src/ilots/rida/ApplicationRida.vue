@@ -143,7 +143,7 @@ surReouverture(() => {
         :ouvert="true"
         :ouvertures="0"
     >
-        <TableauRida :rida-id="o.id" :nom="o.nom" @erreur="message = $event" />
+        <TableauRida :rida-id="o.id" :nom="o.nom" :actif="onglet === o.id" @erreur="message = $event" />
     </ZoneOnglet>
 
     <AppModal
