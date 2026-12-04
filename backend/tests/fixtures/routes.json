@@ -1500,6 +1500,31 @@
         "guard": "rida"
     },
     {
+        "method": "POST",
+        "path": "/api/rida/import/analyse",
+        "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/import/apercu",
+        "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/import/executer",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/import/journal",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/import/journal/:id",
+        "guard": "admin"
+    },
+    {
         "method": "GET",
         "path": "/api/rida/parametres",
         "guard": "auth"

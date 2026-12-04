@@ -33,3 +33,50 @@ export const GROUPES: Array<{ cle: Rida['statut']; titre: string }> = [
 
 /** Date du jour AAAA-MM-JJ (fuseau de Paris) */
 export const aujourdhui = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+
+/** Forme de comparaison des valeurs source (identique à celle du serveur : sans accent ni casse, espaces compactés) */
+export const cleValeur = (s: string) =>
+    s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Fichier lu en base64 (sans l'en-tête « data: ») */
+export function versBase64(fichier: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve(String(lecteur.result).split(',')[1] ?? '');
+        lecteur.onerror = () => reject(new Error('Lecture du fichier impossible'));
+        lecteur.readAsDataURL(fichier);
+    });
+}
+
+/** Découpe en lots de n éléments */
+export function lots<T>(liste: T[], n: number): T[][] {
+    const resultat: T[][] = [];
+    for (let i = 0; i < liste.length; i += n) resultat.push(liste.slice(i, i + n));
+    return resultat;
+}
+
+/** Rapport d'import en texte (anomalies par onglet), à télécharger */
+export function rapportTexte(
+    fichier: string,
+    bilans: Array<{
+        feuille: string;
+        rida: string;
+        lues: number;
+        importees: number;
+        dejaPresentes: number;
+        misesAJour: number;
+        renumerotees: number;
+        commentaires: number;
+        anomalies: Array<{ ligne: number; message: string }>;
+    }>
+): string {
+    const lignes = [`Rapport d'import — ${fichier}`, ''];
+    for (const b of bilans) {
+        lignes.push(
+            `${b.feuille} → ${b.rida} : ${b.lues} lue(s), ${b.importees} importée(s), ${b.dejaPresentes} déjà présente(s), ` +
+                `${b.misesAJour} mise(s) à jour, ${b.renumerotees} renumérotée(s), ${b.commentaires} commentaire(s)`
+        );
+        for (const a of b.anomalies) lignes.push(`    ligne ${a.ligne} : ${a.message}`);
+    }
+    return lignes.join('\n');
+}

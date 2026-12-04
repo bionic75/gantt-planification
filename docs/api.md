@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-350 routes, par module (`backend/src/modules/<module>`) :
+355 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -437,6 +437,11 @@ Protections :
 | POST | `/api/rida/:id/lignes` | rida |
 | PUT | `/api/rida/:id/lignes/:ligneId` | rida |
 | DELETE | `/api/rida/:id/lignes/:ligneId` | rida |
+| POST | `/api/rida/import/analyse` | admin |
+| POST | `/api/rida/import/apercu` | admin |
+| POST | `/api/rida/import/executer` | admin |
+| GET | `/api/rida/import/journal` | admin |
+| GET | `/api/rida/import/journal/:id` | admin |
 | GET | `/api/rida/parametres` | auth |
 | PUT | `/api/rida/parametres` | admin |
 | GET | `/api/rida/referentiels` | rida |

@@ -1,0 +1,366 @@
+<!-- RIDA › assistant d'import du classeur Excel (administrateur) : 1) fichier, 2) onglets à importer et colonnes,
+     3) valeurs à valider et anomalies, 4) import par lots avec rapport téléchargeable. L'import est rejouable : une
+     ligne déjà importée n'est pas dupliquée ni écrasée sans choix explicite. -->
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import {
+    apiRida,
+    type ApercuImport,
+    type BilanFeuilleImport,
+    type ChampImport,
+    type DemandeFeuille,
+    type FeuilleClasseur,
+    type NatureImport,
+    type ReglesImport,
+    type Referentiels,
+    type Rida
+} from '@/api/rida';
+import { cleValeur, lots, rapportTexte, versBase64 } from './calculs';
+
+const emit = defineEmits<{ erreur: [string]; importe: [] }>();
+
+const CHAMPS: Array<{ cle: ChampImport; libelle: string }> = [
+    { cle: 'numero', libelle: 'N°' },
+    { cle: 'tag', libelle: 'À diffuser' },
+    { cle: 'origine', libelle: 'Origine' },
+    { cle: 'type', libelle: 'Type' },
+    { cle: 'thematique', libelle: 'Thématique' },
+    { cle: 'description', libelle: 'Description' },
+    { cle: 'date_ouverture', libelle: 'Ouverture' },
+    { cle: 'date_cible', libelle: 'Cible' },
+    { cle: 'date_cloture', libelle: 'Clôture' },
+    { cle: 'statut', libelle: 'Statut' },
+    { cle: 'priorite', libelle: 'Priorité' },
+    { cle: 'porteur', libelle: 'Porteur' },
+    { cle: 'commentaires', libelle: 'Commentaires' },
+    { cle: 'notes', libelle: 'Notes ANS' }
+];
+const NATURES: Array<{ cle: NatureImport; titre: string }> = [
+    { cle: 'statut', titre: 'Statuts' },
+    { cle: 'priorite', titre: 'Priorités' },
+    { cle: 'type', titre: 'Types' },
+    { cle: 'thematique', titre: 'Thématiques' },
+    { cle: 'origine', titre: 'Origines' }
+];
+const TAILLE_LOT = 3;
+
+type Etape = 'fichier' | 'onglets' | 'valeurs' | 'resultat';
+interface Ligne extends FeuilleClasseur {
+    choisie: boolean;
+    cible: string;
+    mappingEdite: FeuilleClasseur['mapping'];
+}
+
+const etape = ref<Etape>('fichier');
+const occupe = ref('');
+const nomFichier = ref('');
+const contenu = ref('');
+const feuilles = ref<Ligne[]>([]);
+const ridas = ref<Rida[]>([]);
+const referentiels = ref<Referentiels | null>(null);
+const apercu = ref<ApercuImport | null>(null);
+const regles = reactive<Record<NatureImport, Record<string, string>>>({
+    statut: {},
+    priorite: {},
+    type: {},
+    thematique: {},
+    origine: {}
+});
+const sauvegardeFaite = ref(false);
+const ecraser = ref(false);
+const bilans = ref<BilanFeuilleImport[]>([]);
+
+const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
+const choisies = computed(() => feuilles.value.filter(f => f.choisie));
+const totalLignes = computed(() => choisies.value.reduce((n, f) => n + f.nbLignes, 0));
+
+/** Valeur à choisir : liste du référentiel, ou saisie libre pour thématique et origine */
+const options = (nature: NatureImport) => (referentiels.value?.[nature] ?? []).filter(v => v.actif).map(v => v.valeur);
+const libreAutorise = (nature: NatureImport) => nature === 'thematique' || nature === 'origine';
+
+async function choisirFichier(e: Event) {
+    const fichier = (e.target as HTMLInputElement).files?.[0];
+    if (!fichier) return;
+    occupe.value = 'Analyse du classeur…';
+    try {
+        nomFichier.value = fichier.name;
+        contenu.value = await versBase64(fichier);
+        const [analyse, liste, ref] = await Promise.all([
+            apiRida.importAnalyser(contenu.value),
+            apiRida.liste(),
+            apiRida.referentiels()
+        ]);
+        ridas.value = liste;
+        referentiels.value = ref;
+        feuilles.value = analyse.feuilles.map(f => ({
+            ...f,
+            choisie: f.format !== 'hors' && f.nbLignes > 0 && f.type !== 'modele',
+            cible: f.ridaExistant ? String(f.ridaExistant) : '',
+            mappingEdite: { ...f.mapping }
+        }));
+        etape.value = 'onglets';
+    } catch (err) {
+        emit('erreur', message(err));
+    } finally {
+        occupe.value = '';
+    }
+}
+
+const demandes = (): DemandeFeuille[] =>
+    choisies.value.map(f => ({
+        nom: f.nom,
+        mapping: f.mappingEdite,
+        ridaId: f.cible ? Number(f.cible) : null,
+        creer: { nom: f.nom, type: f.type, statut: f.statut }
+    }));
+
+const reglesEnvoyees = (): ReglesImport =>
+    Object.fromEntries(NATURES.map(n => [n.cle, { ...regles[n.cle] }])) as ReglesImport;
+
+async function voirApercu() {
+    occupe.value = 'Calcul de l’aperçu…';
+    try {
+        apercu.value = await apiRida.importApercu(contenu.value, demandes(), reglesEnvoyees());
+        // Cibles proposées : pré-remplies, modifiables
+        for (const n of NATURES)
+            for (const v of apercu.value.valeurs[n.cle]) {
+                const k = cleValeur(v.source);
+                if (regles[n.cle][k] === undefined) regles[n.cle][k] = v.cible;
+            }
+        etape.value = 'valeurs';
+    } catch (e) {
+        emit('erreur', message(e));
+    } finally {
+        occupe.value = '';
+    }
+}
+
+async function lancer() {
+    bilans.value = [];
+    try {
+        const toutes = demandes();
+        for (const [i, lot] of lots(toutes, TAILLE_LOT).entries()) {
+            occupe.value = `Import : lot ${i + 1} sur ${Math.ceil(toutes.length / TAILLE_LOT)}…`;
+            const r = await apiRida.importExecuter({
+                contenu: contenu.value,
+                fichier: nomFichier.value,
+                feuilles: lot,
+                regles: reglesEnvoyees(),
+                ecraser: ecraser.value
+            });
+            bilans.value.push(...r.feuilles);
+        }
+        etape.value = 'resultat';
+        emit('importe');
+    } catch (e) {
+        emit('erreur', `${message(e)} (les lots déjà importés restent en place ; relancer l'import est sans danger)`);
+    } finally {
+        occupe.value = '';
+    }
+}
+
+const totalImporte = computed(() => bilans.value.reduce((n, b) => n + b.importees, 0));
+const totalLues = computed(() => bilans.value.reduce((n, b) => n + b.lues, 0));
+
+function telechargerRapport() {
+    const blob = new Blob([rapportTexte(nomFichier.value, bilans.value)], { type: 'text/plain;charset=utf-8' });
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(blob);
+    lien.download = `rapport-import-rida.txt`;
+    lien.click();
+    URL.revokeObjectURL(lien.href);
+}
+
+function recommencer() {
+    etape.value = 'fichier';
+    feuilles.value = [];
+    apercu.value = null;
+    contenu.value = '';
+    sauvegardeFaite.value = false;
+}
+</script>
+
+<template>
+    <section class="rida-import" aria-label="Import du classeur Excel">
+        <h3>Import du classeur Excel</h3>
+        <p v-if="occupe" role="status" class="rida-import__occupe">{{ occupe }}</p>
+
+        <div v-if="etape === 'fichier'" class="rida-import__bloc">
+            <p>
+                Choisissez le classeur de suivi (<code>.xlsx</code>) : chaque onglet devient un RIDA. Le fichier n'est
+                jamais modifié.
+            </p>
+            <input id="ridaImportFichier" type="file" accept=".xlsx" :disabled="!!occupe" @change="choisirFichier" />
+        </div>
+
+        <div v-else-if="etape === 'onglets'" class="rida-import__bloc">
+            <p>
+                <strong>{{ nomFichier }}</strong> : {{ choisies.length }} onglet(s) choisi(s), {{ totalLignes }}
+                ligne(s). Les onglets d'avancement, de risques, de charges… ne sont pas importables.
+            </p>
+            <table id="ridaImportOnglets" class="rida-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Onglet</th>
+                        <th>Format</th>
+                        <th>Lignes</th>
+                        <th>RIDA cible</th>
+                        <th>Colonnes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="f in feuilles" :key="f.nom" :class="{ 'rida-import__hors': f.format === 'hors' }">
+                        <td>
+                            <input
+                                v-model="f.choisie"
+                                type="checkbox"
+                                :disabled="f.format === 'hors'"
+                                :aria-label="`Importer ${f.nom}`"
+                            />
+                        </td>
+                        <td>
+                            {{ f.nom }} <small v-if="f.cache">(masqué → historique)</small>
+                            <small v-if="f.type === 'modele'">(modèle)</small>
+                        </td>
+                        <td>
+                            {{
+                                f.format === 'standard'
+                                    ? 'Standard'
+                                    : f.format === 'herite'
+                                      ? 'Ancien format'
+                                      : 'Hors périmètre'
+                            }}
+                        </td>
+                        <td>{{ f.nbLignes }}</td>
+                        <td>
+                            <select v-if="f.format !== 'hors'" v-model="f.cible" :aria-label="`RIDA cible de ${f.nom}`">
+                                <option value="">Créer « {{ f.nom }} »</option>
+                                <option v-for="r in ridas" :key="r.id" :value="String(r.id)">{{ r.nom }}</option>
+                            </select>
+                        </td>
+                        <td>
+                            <details v-if="f.format === 'herite'">
+                                <summary>Ajuster</summary>
+                                <label v-for="c in CHAMPS" :key="c.cle" class="rida-import__colonne">
+                                    {{ c.libelle }}
+                                    <select v-model="f.mappingEdite[c.cle]">
+                                        <option :value="undefined">—</option>
+                                        <option v-for="(e, i) in f.entetes" :key="i" :value="i">
+                                            {{ i + 1 }} · {{ e || '(vide)' }}
+                                        </option>
+                                    </select>
+                                </label>
+                            </details>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="rida-import__actions">
+                <button type="button" @click="recommencer">← Autre fichier</button>
+                <button
+                    id="ridaImportApercu"
+                    type="button"
+                    :disabled="!choisies.length || !!occupe"
+                    @click="voirApercu"
+                >
+                    Aperçu des valeurs et anomalies →
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="etape === 'valeurs' && apercu" class="rida-import__bloc">
+            <p>
+                Vérifiez les valeurs : celles à arbitrer sont à choisir (vide = laissée vide ou valeur par défaut). Les
+                nouvelles thématiques et origines sont ajoutées aux référentiels.
+            </p>
+            <div v-for="n in NATURES" :key="n.cle" class="rida-import__nature" :data-nature="n.cle">
+                <h4>{{ n.titre }}</h4>
+                <table class="rida-table">
+                    <thead>
+                        <tr>
+                            <th>Valeur du classeur</th>
+                            <th>Occurrences</th>
+                            <th>Valeur cible</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="v in apercu.valeurs[n.cle]" :key="v.source" :class="`rida-import__etat--${v.etat}`">
+                            <td>{{ v.source }}</td>
+                            <td>{{ v.nb }}</td>
+                            <td>
+                                <input
+                                    v-if="libreAutorise(n.cle)"
+                                    v-model="regles[n.cle][cleValeur(v.source)]"
+                                    :list="`ridaOptions-${n.cle}`"
+                                    :aria-label="`Valeur cible de ${v.source}`"
+                                />
+                                <select
+                                    v-else
+                                    v-model="regles[n.cle][cleValeur(v.source)]"
+                                    :aria-label="`Valeur cible de ${v.source}`"
+                                >
+                                    <option value="">—</option>
+                                    <option v-for="o in options(n.cle)" :key="o" :value="o">{{ o }}</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <datalist :id="`ridaOptions-${n.cle}`">
+                    <option v-for="o in options(n.cle)" :key="o" :value="o" />
+                </datalist>
+            </div>
+            <h4>Anomalies ({{ apercu.nbAnomalies }}) — sans blocage</h4>
+            <ul class="rida-import__anomalies">
+                <li v-for="(a, i) in apercu.anomalies.slice(0, 200)" :key="i">
+                    {{ a.feuille }} · ligne {{ a.ligne }} : {{ a.message }}
+                </li>
+            </ul>
+            <label class="rida-import__confirmation">
+                <input id="ridaImportSauvegarde" v-model="sauvegardeFaite" type="checkbox" />
+                La sauvegarde de la base de données est faite
+            </label>
+            <label class="rida-import__confirmation">
+                <input v-model="ecraser" type="checkbox" />
+                Remplacer les lignes déjà importées (sinon elles sont laissées telles quelles)
+            </label>
+            <div class="rida-import__actions">
+                <button type="button" @click="etape = 'onglets'">← Onglets</button>
+                <button id="ridaImportLancer" type="button" :disabled="!sauvegardeFaite || !!occupe" @click="lancer">
+                    Importer {{ totalLignes }} ligne(s)
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="etape === 'resultat'" id="ridaImportResultat" class="rida-import__bloc">
+            <p>✅ {{ totalImporte }} ligne(s) importée(s) sur {{ totalLues }} lue(s) dans {{ bilans.length }} RIDA.</p>
+            <table class="rida-table">
+                <thead>
+                    <tr>
+                        <th>Onglet</th>
+                        <th>Lues</th>
+                        <th>Importées</th>
+                        <th>Déjà présentes</th>
+                        <th>Renumérotées</th>
+                        <th>Anomalies</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="b in bilans" :key="b.feuille">
+                        <td>{{ b.feuille }}</td>
+                        <td>{{ b.lues }}</td>
+                        <td>{{ b.importees }}</td>
+                        <td>{{ b.dejaPresentes }}</td>
+                        <td>{{ b.renumerotees }}</td>
+                        <td>{{ b.anomalies.length }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="rida-import__actions">
+                <button type="button" @click="telechargerRapport">⬇ Télécharger le rapport</button>
+                <button type="button" @click="recommencer">Nouvel import</button>
+            </div>
+        </div>
+    </section>
+</template>

@@ -1,4 +1,5 @@
 import { logUserAction } from '../../services/action-log.ts';
+import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
 
 import type { Request, Response } from 'express';
@@ -73,4 +74,35 @@ export async function updateReferentiel(req: Request, res: Response) {
 
 export async function utilisateurs(_req: Request, res: Response) {
     res.json(await service.listUtilisateurs());
+}
+
+// ---------- Import du classeur Excel ----------
+
+export async function importAnalyser(req: Request, res: Response) {
+    res.json(await importService.analyser(req.body?.contenu));
+}
+
+export async function importApercu(req: Request, res: Response) {
+    res.json(await importService.apercu(req.body?.contenu, req.body?.feuilles ?? [], req.body?.regles ?? {}));
+}
+
+export async function importExecuter(req: Request, res: Response) {
+    const rapport = await importService.importer(
+        req.body?.contenu,
+        String(req.body?.fichier ?? ''),
+        req.body?.feuilles ?? [],
+        req.body?.regles ?? {},
+        { ecraser: req.body?.ecraser === true },
+        userId(req)
+    );
+    logUserAction(req, 'RIDA : import du classeur', { fichier: rapport.fichier, importees: rapport.total.importees });
+    res.json(rapport);
+}
+
+export async function importJournal(_req: Request, res: Response) {
+    res.json(await importService.journal());
+}
+
+export async function importRapport(req: Request, res: Response) {
+    res.json(await importService.rapport(Number(req.params.id)));
 }

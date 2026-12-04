@@ -123,3 +123,42 @@
     min-width: 140px;
     font-size: 13px;
 }
+.rida-import {
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 2px solid #d5dbdb;
+}
+.rida-import__actions {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+}
+.rida-import__hors {
+    color: #95a5a6;
+}
+.rida-import__colonne {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+}
+.rida-import__etat--arbitrer td:first-child {
+    background: #fcf3cf;
+}
+.rida-import__etat--anomalie td:first-child {
+    background: #fadbd8;
+}
+.rida-import__anomalies {
+    max-height: 220px;
+    overflow: auto;
+    font-size: 12px;
+    background: #f8f9f9;
+    padding: 8px 8px 8px 24px;
+}
+.rida-import__confirmation {
+    display: block;
+    margin: 6px 0;
+}
+.rida-param__import {
+    grid-column: 1 / -1;
+}
