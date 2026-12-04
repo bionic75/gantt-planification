@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-355 routes, par module (`backend/src/modules/<module>`) :
+371 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -437,17 +437,33 @@ Protections :
 | POST | `/api/rida/:id/lignes` | rida |
 | PUT | `/api/rida/:id/lignes/:ligneId` | rida |
 | DELETE | `/api/rida/:id/lignes/:ligneId` | rida |
+| GET | `/api/rida/:id/lignes/:ligneId/commentaires` | rida |
+| POST | `/api/rida/:id/lignes/:ligneId/commentaires` | rida |
+| PUT | `/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId` | rida |
+| DELETE | `/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId` | rida |
+| POST | `/api/rida/:id/lignes/:ligneId/dupliquer` | rida |
+| PUT | `/api/rida/:id/ordre` | rida |
 | POST | `/api/rida/import/analyse` | admin |
 | POST | `/api/rida/import/apercu` | admin |
 | POST | `/api/rida/import/executer` | admin |
 | GET | `/api/rida/import/journal` | admin |
 | GET | `/api/rida/import/journal/:id` | admin |
+| PUT | `/api/rida/mentions/:mentionId` | rida |
+| GET | `/api/rida/par-porteur` | rida |
 | GET | `/api/rida/parametres` | auth |
 | PUT | `/api/rida/parametres` | admin |
 | GET | `/api/rida/referentiels` | rida |
 | POST | `/api/rida/referentiels` | admin |
 | PUT | `/api/rida/referentiels/:id` | admin |
+| GET | `/api/rida/regles` | rida |
+| POST | `/api/rida/regles` | admin |
+| PUT | `/api/rida/regles/:id` | admin |
+| DELETE | `/api/rida/regles/:id` | admin |
 | GET | `/api/rida/utilisateurs` | rida |
+| GET | `/api/rida/vues` | rida |
+| POST | `/api/rida/vues` | rida |
+| PUT | `/api/rida/vues/:id` | rida |
+| DELETE | `/api/rida/vues/:id` | rida |
 
 ## schedule
 

@@ -1,6 +1,7 @@
 import { logUserAction } from '../../services/action-log.ts';
 import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
+import * as tableau from './rida.tableau.service.ts';
 
 import type { Request, Response } from 'express';
 
@@ -105,4 +106,78 @@ export async function importJournal(_req: Request, res: Response) {
 
 export async function importRapport(req: Request, res: Response) {
     res.json(await importService.rapport(Number(req.params.id)));
+}
+
+const estAdmin = (req: Request) => req.session.activeProfile === 'admin';
+
+export async function commentaires(req: Request, res: Response) {
+    res.json(await tableau.listCommentaires(req.params.id, req.params.ligneId));
+}
+
+export async function addCommentaire(req: Request, res: Response) {
+    res.json({ id: await tableau.addCommentaire(req.params.id, req.params.ligneId, req.body, userId(req)) });
+}
+
+export async function updateCommentaire(req: Request, res: Response) {
+    await tableau.updateCommentaire(req.params.id, req.params.ligneId, req.params.commentaireId, req.body, userId(req));
+    res.json({ success: true });
+}
+
+export async function removeCommentaire(req: Request, res: Response) {
+    await tableau.deleteCommentaire(req.params.id, req.params.ligneId, req.params.commentaireId, userId(req));
+    res.json({ success: true });
+}
+
+export async function dupliquerLigne(req: Request, res: Response) {
+    res.json(await tableau.dupliquerLigne(req.params.id, req.params.ligneId, userId(req)));
+}
+
+export async function ordonnerLignes(req: Request, res: Response) {
+    await tableau.ordonnerLignes(req.params.id, req.body?.ids);
+    res.json({ success: true });
+}
+
+export async function parPorteur(_req: Request, res: Response) {
+    res.json(await tableau.parPorteur());
+}
+
+export async function traiterMention(req: Request, res: Response) {
+    await tableau.traiterMention(req.params.mentionId, req.body?.traitee);
+    res.json({ success: true });
+}
+
+export async function regles(req: Request, res: Response) {
+    res.json(await tableau.listRegles(req.query.rida));
+}
+
+export async function addRegle(req: Request, res: Response) {
+    res.json({ id: await tableau.addRegle(req.body) });
+}
+
+export async function updateRegle(req: Request, res: Response) {
+    await tableau.updateRegle(req.params.id, req.body);
+    res.json({ success: true });
+}
+
+export async function removeRegle(req: Request, res: Response) {
+    await tableau.deleteRegle(req.params.id);
+    res.json({ success: true });
+}
+
+export async function vues(req: Request, res: Response) {
+    res.json(await tableau.listVues(userId(req), req.query.rida));
+}
+
+export async function addVue(req: Request, res: Response) {
+    res.json({ id: await tableau.addVue(req.body, userId(req)) });
+}
+
+export async function updateVue(req: Request, res: Response) {
+    await tableau.updateVue(req.params.id, req.body, userId(req), estAdmin(req));
+    res.json({ success: true });
+}
+
+export async function removeVue(req: Request, res: Response) {
+    await tableau.deleteVue(req.params.id, userId(req), estAdmin(req));
+    res.json({ success: true });
 }
