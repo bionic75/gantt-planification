@@ -1418,3 +1418,34 @@ button.rida-pastille--active {
     margin-top: 8px;
     padding: 6px 12px;
 }
+
+/* Paramétrage en grandes rubriques pliables */
+.rida-param {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.rida-param__listes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+.rida-rubrique .rida-themes,
+.rida-rubrique .rida-modeles,
+.rida-rubrique .rida-correspondances {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+.rida-rubrique--sans-sous-titre .rida-rubrique__corps h3:first-child,
+.rida-rubrique--sans-sous-titre .rida-rubrique__corps h3.rida-import__titre {
+    display: none;
+}
+.rida-regles {
+    margin-top: 0;
+}
+.rida-regles__aide {
+    margin: 0 0 14px;
+}
