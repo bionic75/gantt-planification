@@ -11,6 +11,14 @@ export function dateFr(iso: string | null | undefined): string {
 }
 
 /** « 2026-12-04 09:12:00 » → jj/mm/aaaa */
+/** Horodatage précis d'un instant SQL (« AAAA-MM-JJ HH:MM:SS », UTC) en heure locale : « 04/12/2026 23:59:15 » */
+export function horodatageFr(v: string | null | undefined): string {
+    if (!v) return '';
+    const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v.trim().replace(' ', 'T')}Z`);
+    if (Number.isNaN(d.getTime())) return v;
+    return `${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR')}`;
+}
+
 export const dateHeureFr = (v: string | null | undefined) => dateFr((v ?? '').slice(0, 10));
 
 /** Ligne en retard : date cible passée, statut ni Clos ni Annulé (aujourd'hui : AAAA-MM-JJ) */

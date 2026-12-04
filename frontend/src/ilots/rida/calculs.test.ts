@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classeLigne, dateFr, dateHeureFr, enRetard } from './calculs';
+import { classeLigne, dateFr, dateHeureFr, enRetard, horodatageFr } from './calculs';
 
 describe('RIDA : calculs', () => {
     it('dates au format jj/mm/aaaa', () => {
@@ -54,5 +54,16 @@ describe('RIDA : import', () => {
         ]);
         expect(t).toContain('O1 → R1 : 2 lue(s), 1 importée(s)');
         expect(t).toContain('ligne 7 : x');
+    });
+});
+
+describe('horodatageFr', () => {
+    it("affiche l'heure précise, l'instant SQL étant en UTC", () => {
+        const attendu = new Date('2026-12-04T22:59:15Z');
+        expect(horodatageFr('2026-12-04 22:59:15')).toBe(
+            `${attendu.toLocaleDateString('fr-FR')} ${attendu.toLocaleTimeString('fr-FR')}`
+        );
+        expect(horodatageFr('2026-12-04 22:59:15')).toMatch(/\d{2}:\d{2}:\d{2}$/);
+        expect(horodatageFr(null)).toBe('');
     });
 });

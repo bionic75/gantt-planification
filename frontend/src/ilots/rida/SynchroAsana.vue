@@ -11,7 +11,7 @@ import {
     type RapportAsana
 } from '@/api/rida';
 import AppModal from '@/composants/AppModal.vue';
-import { dateHeureFr } from './calculs';
+import { horodatageFr } from './calculs';
 
 const props = defineProps<{
     ridaId: number;
@@ -344,7 +344,7 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                     </thead>
                     <tbody>
                         <tr v-for="e in journal" :key="e.id">
-                            <td>{{ dateHeureFr(e.debut) }}</td>
+                            <td>{{ horodatageFr(e.debut) }}</td>
                             <td>{{ e.auteur_nom }}</td>
                             <td>{{ e.nb_creees }}</td>
                             <td>{{ e.nb_maj }}</td>
