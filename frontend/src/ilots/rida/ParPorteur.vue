@@ -80,16 +80,16 @@ surReouverture(() => void charger());
                     >{{ g.mentions.length }} mention(s)</span
                 >
             </summary>
-            <table v-if="g.actions.length" class="rida-table">
+            <table v-if="g.actions.length" class="rida-table" :aria-label="`Actions ouvertes de ${g.porteur}`">
                 <thead>
                     <tr>
-                        <th>RIDA</th>
-                        <th>N°</th>
-                        <th>Type</th>
-                        <th>Description</th>
-                        <th>Statut</th>
-                        <th>Priorité</th>
-                        <th>Cible</th>
+                        <th scope="col">RIDA</th>
+                        <th scope="col">N°</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Priorité</th>
+                        <th scope="col">Cible</th>
                     </tr>
                 </thead>
                 <tbody>

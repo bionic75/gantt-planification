@@ -1,0 +1,74 @@
+# Application RIDA
+
+RIDA (Relevé d'Informations, Décisions, Actions) suit, pour chaque projet de déploiement (SAMU) ou sujet transverse, les informations, décisions et actions du projet. Un RIDA correspond à un projet ; ses lignes sont éditées en ligne, façon tableur.
+
+Code : `backend/src/modules/rida/` et `frontend/src/ilots/rida/`. Routes : [api.md](api.md) (préfixe `/api/rida`).
+
+## Utilisation
+
+### Accès
+
+- L'application est proposée dans le menu **Applications** une fois activée par l'administrateur (Administration › Paramétrages divers). Désactivée, toutes ses routes répondent 403.
+- Tous les comptes peuvent consulter et modifier tous les RIDA, exporter, préparer des mails et mettre à jour ASANA. Seul l'administrateur gère les référentiels, thèmes, modèles de mail, correspondances ASANA, l'import et la création/suppression d'un RIDA.
+
+### Liste des RIDA
+
+- **Vue consolidée** en tête : par chef de projet, nombre de RIDA, lignes ouvertes, en retard, à diffuser, dernière mise à jour, état ASANA (RIDA historiques exclus).
+- Tableau : chef de projet et thème modifiables en place, adresse du projet ASANA, état ASANA (pas de projet, jamais synchronisé, erreurs, lignes à envoyer, à jour). Filtres par statut du RIDA et par chef de projet.
+- Actions par RIDA : ouvrir, exporter (Excel), mail, mettre à jour ASANA. Les cases à cocher permettent d'exporter plusieurs RIDA à la fois.
+
+### Tableau d'un RIDA
+
+- Édition en ligne, enregistrée à chaque modification. `Alt + flèches` ou `Entrée` passent d'une cellule à l'autre, y compris au-delà des lignes affichées.
+- Recherche plein texte, filtres (statut, type, thématique, priorité, origine, porteur, retard, « à diffuser », masquer Clos/Annulé), tri multi-colonnes (Maj + clic), colonnes masquables, réordonnables et redimensionnables.
+- **Vues** enregistrées (privées ou partagées) : filtres, tri, colonnes et thème.
+- Bandeau de synthèse (compteurs par statut, retards, répartition par porteur et thématique, prochaines échéances) ; un clic filtre le tableau.
+- Panneau de détail d'une ligne : description, journal de commentaires (mentions `@ES`), notes internes ANS (privées).
+- Glisser-déposer pour ordonner (sans filtre ni tri). Duplication de ligne.
+- **Grands RIDA** : au-delà de 150 lignes affichées, seules les lignes visibles sont rendues (hauteur de ligne fixe). 5 000 lignes s'ouvrent en moins d'une seconde.
+
+### Par porteur
+
+Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` compte pour deux porteurs). Le bouton **Relancer** prépare un mail unique avec les actions ouvertes (ou en retard) du porteur dans tous les RIDA non historiques.
+
+### Exports
+
+- **Excel** : un onglet par RIDA, thème, règles conditionnelles, filtres automatiques, volets figés. Choix des colonnes ; lignes affichées ou tout le RIDA.
+- **Mail** : un mail par chef de projet, modèle éditable (`{samu} {chef_projet} {date} {nb_actions}`), aperçu, brouillon `.eml` ou « Copier le tableau + ouvrir le mail ». Présélection : lignes « à diffuser » non closes. **L'application n'envoie jamais de courriel.**
+- Les **notes internes ANS** ne sont jamais exportées ni envoyées sauf case explicite (avec avertissement).
+
+### Synchronisation ASANA
+
+Bouton **Mettre à jour ASANA** : sens unique (application → ASANA), manuel.
+
+1. Renseigner l'adresse du projet ASANA du RIDA dans la liste.
+2. Choisir la portée (lignes nouvelles/modifiées, tout le RIDA, lignes affichées), lancer l'**aperçu** : créations, mises à jour, ignorées, tâches orphelines, avertissements. Rien n'est écrit.
+3. **Envoyer** : section « RIDA » créée si besoin, une tâche par ligne (titre `[Type] description`, notes, échéance, assigné, champs personnalisés, terminée si Clos/Annulé), commentaires poussés une seule fois.
+
+Un second envoi ne recrée rien (identifiant de tâche + empreinte du contenu). Une ligne supprimée dans l'application n'est pas supprimée dans ASANA : elle est signalée orpheline. Le journal des envois est consultable dans la fenêtre.
+
+## Administration
+
+- **Activation** : Administration › Paramétrages divers.
+- **Paramétrage** (onglet réservé à l'administrateur) :
+    - référentiels (origines, types, thématiques, statuts, priorités) : une valeur retirée reste affichée sur les lignes qui l'utilisent mais n'est plus proposée ;
+    - règles de mise en forme conditionnelle (reprise des règles du classeur) ;
+    - **thèmes** (police, couleurs, bordures, densité, volets figés, réglages par colonne), thème par défaut, import/export JSON. Ordre de résolution : choix de l'export ou de la vue, puis thème du RIDA, puis thème par défaut, puis thème d'origine (Calibri 9, en-tête `#0084B9`, bordures pointillées) ;
+    - **modèles de mail** ;
+    - **correspondances porteur ↔ utilisateur ASANA** (saisie manuelle, comparaison sans tenir compte de la casse) ;
+    - **import du classeur Excel** (un onglet = un RIDA, normalisation validée avant import, rapport sans perte de ligne).
+- **Configuration ASANA** : celle de l'application de planification (jeton, espace de travail, équipe), le jeton reste côté serveur et chiffré. Le client ASANA est partagé ; les écritures RIDA rejouent un 429 après le délai demandé par ASANA.
+
+## Choix techniques
+
+- Classeur `.xlsx` construit à la main (JSZip) : la version libre de SheetJS n'écrit pas les styles. `.eml` avec `nodemailer/lib/mail-composer` et l'en-tête `X-Unsent: 1` (ouvert comme brouillon).
+- Thèmes validés côté serveur (couleurs `#RRGGBB`, polices autorisées, valeurs bornées) ; HTML et XML échappés partout.
+- Requêtes `IN (…)` par lots de 500 (`backend/src/lib/lots.ts`) : la base limite le nombre de paramètres d'une requête.
+- Tests : `backend/tests/rida-*.test.ts` (import, tableau, exports, ASANA contre un faux serveur, finitions et volume de 5 000 lignes) et `frontend/src/ilots/rida/*.test.ts`.
+
+## Limites connues
+
+- Pas de synchronisation ASANA → application ; pas d'envoi automatique de courriels.
+- Un commentaire modifié après son envoi à ASANA n'est pas renvoyé.
+- La configuration de travail du tableau (filtres, colonnes) est mémorisée par navigateur ; les vues enregistrées sont, elles, côté serveur.
+- Hauteur de ligne fixe au-delà de 150 lignes : le texte long d'une description défile dans sa cellule.

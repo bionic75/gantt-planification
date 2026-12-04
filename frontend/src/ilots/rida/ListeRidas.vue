@@ -151,7 +151,12 @@ defineExpose({ charger });
                 ⬇ Exporter {{ selection.length ? `la sélection (${selection.length})` : 'les RIDA affichés' }}…
             </button>
             <form v-if="props.admin" class="rida-liste__creation" @submit.prevent="creer">
-                <input id="ridaNouveauNom" v-model="nouveau" placeholder="Nouveau RIDA (ex. 49_Angers)" />
+                <input
+                    id="ridaNouveauNom"
+                    v-model="nouveau"
+                    aria-label="Nom du nouveau RIDA"
+                    placeholder="Nouveau RIDA (ex. 49_Angers)"
+                />
                 <select v-model="nouveauType" aria-label="Type de RIDA">
                     <option value="samu">SAMU</option>
                     <option value="transverse">Transverse</option>
@@ -191,10 +196,10 @@ defineExpose({ charger });
                 </tbody>
             </table>
         </details>
-        <table id="ridaTableListe" class="rida-table">
+        <table id="ridaTableListe" class="rida-table" aria-label="Liste des RIDA">
             <thead>
                 <tr>
-                    <th>
+                    <th scope="col">
                         <input
                             type="checkbox"
                             aria-label="Sélectionner tous les RIDA affichés"
@@ -202,17 +207,17 @@ defineExpose({ charger });
                             @change="basculerTout(($event.target as HTMLInputElement).checked)"
                         />
                     </th>
-                    <th>RIDA</th>
-                    <th>Chef de projet</th>
-                    <th>Statut</th>
-                    <th>Thème</th>
-                    <th>Projet ASANA</th>
-                    <th>Lignes ouvertes</th>
-                    <th>En retard</th>
-                    <th>À diffuser</th>
-                    <th>Dernière mise à jour</th>
-                    <th>ASANA</th>
-                    <th>Actions</th>
+                    <th scope="col">RIDA</th>
+                    <th scope="col">Chef de projet</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Thème</th>
+                    <th scope="col">Projet ASANA</th>
+                    <th scope="col">Lignes ouvertes</th>
+                    <th scope="col">En retard</th>
+                    <th scope="col">À diffuser</th>
+                    <th scope="col">Dernière mise à jour</th>
+                    <th scope="col">ASANA</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>

@@ -113,14 +113,14 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                 <ul v-if="rapport.avertissements.length" class="rida-asana__avert">
                     <li v-for="a in rapport.avertissements" :key="a">⚠ {{ a }}</li>
                 </ul>
-                <table class="rida-table">
+                <table class="rida-table" aria-label="Lignes à synchroniser">
                     <thead>
                         <tr>
-                            <th>N°</th>
-                            <th>Tâche</th>
-                            <th>Action</th>
-                            <th>Commentaires</th>
-                            <th>Détail</th>
+                            <th scope="col">N°</th>
+                            <th scope="col">Tâche</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Commentaires</th>
+                            <th scope="col">Détail</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -155,16 +155,16 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
 
             <details class="rida-asana__journal">
                 <summary>Journal des synchronisations ({{ journal.length }})</summary>
-                <table class="rida-table">
+                <table class="rida-table" aria-label="Journal des synchronisations">
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Par</th>
-                            <th>Créées</th>
-                            <th>Mises à jour</th>
-                            <th>Erreurs</th>
-                            <th>Orphelines</th>
-                            <th></th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Par</th>
+                            <th scope="col">Créées</th>
+                            <th scope="col">Mises à jour</th>
+                            <th scope="col">Erreurs</th>
+                            <th scope="col">Orphelines</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

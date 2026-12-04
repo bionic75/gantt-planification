@@ -190,7 +190,14 @@ function recommencer() {
                 Choisissez le classeur de suivi (<code>.xlsx</code>) : chaque onglet devient un RIDA. Le fichier n'est
                 jamais modifié.
             </p>
-            <input id="ridaImportFichier" type="file" accept=".xlsx" :disabled="!!occupe" @change="choisirFichier" />
+            <input
+                id="ridaImportFichier"
+                type="file"
+                aria-label="Classeur Excel à importer"
+                accept=".xlsx"
+                :disabled="!!occupe"
+                @change="choisirFichier"
+            />
         </div>
 
         <div v-else-if="etape === 'onglets'" class="rida-import__bloc">
@@ -198,15 +205,15 @@ function recommencer() {
                 <strong>{{ nomFichier }}</strong> : {{ choisies.length }} onglet(s) choisi(s), {{ totalLignes }}
                 ligne(s). Les onglets d'avancement, de risques, de charges… ne sont pas importables.
             </p>
-            <table id="ridaImportOnglets" class="rida-table">
+            <table id="ridaImportOnglets" class="rida-table" aria-label="Onglets du classeur">
                 <thead>
                     <tr>
-                        <th></th>
-                        <th>Onglet</th>
-                        <th>Format</th>
-                        <th>Lignes</th>
-                        <th>RIDA cible</th>
-                        <th>Colonnes</th>
+                        <th scope="col"></th>
+                        <th scope="col">Onglet</th>
+                        <th scope="col">Format</th>
+                        <th scope="col">Lignes</th>
+                        <th scope="col">RIDA cible</th>
+                        <th scope="col">Colonnes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -276,12 +283,12 @@ function recommencer() {
             </p>
             <div v-for="n in NATURES" :key="n.cle" class="rida-import__nature" :data-nature="n.cle">
                 <h4>{{ n.titre }}</h4>
-                <table class="rida-table">
+                <table class="rida-table" :aria-label="`Valeurs à arbitrer : ${n.titre}`">
                     <thead>
                         <tr>
-                            <th>Valeur du classeur</th>
-                            <th>Occurrences</th>
-                            <th>Valeur cible</th>
+                            <th scope="col">Valeur du classeur</th>
+                            <th scope="col">Occurrences</th>
+                            <th scope="col">Valeur cible</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -335,15 +342,15 @@ function recommencer() {
 
         <div v-else-if="etape === 'resultat'" id="ridaImportResultat" class="rida-import__bloc">
             <p>✅ {{ totalImporte }} ligne(s) importée(s) sur {{ totalLues }} lue(s) dans {{ bilans.length }} RIDA.</p>
-            <table class="rida-table">
+            <table class="rida-table" aria-label="Bilan de l'import">
                 <thead>
                     <tr>
-                        <th>Onglet</th>
-                        <th>Lues</th>
-                        <th>Importées</th>
-                        <th>Déjà présentes</th>
-                        <th>Renumérotées</th>
-                        <th>Anomalies</th>
+                        <th scope="col">Onglet</th>
+                        <th scope="col">Lues</th>
+                        <th scope="col">Importées</th>
+                        <th scope="col">Déjà présentes</th>
+                        <th scope="col">Renumérotées</th>
+                        <th scope="col">Anomalies</th>
                     </tr>
                 </thead>
                 <tbody>

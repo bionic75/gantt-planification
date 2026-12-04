@@ -78,5 +78,6 @@ dans l'écran Administration.
 | [docs/base-de-donnees.md](docs/base-de-donnees.md) | SQLite / PostgreSQL / MariaDB, migrations, sauvegardes, reprise d'une ancienne base |
 | [docs/securite.md](docs/securite.md)               | protections (CSRF, sessions, en-têtes, limitations…) et réglages                    |
 | [docs/api.md](docs/api.md)                         | référence des routes de l'API (générée)                                             |
+| [docs/rida.md](docs/rida.md)                       | application RIDA : utilisation, administration, ASANA, exports, choix techniques    |
 
 L'aide destinée aux utilisateurs et l'historique des versions sont dans l'application (`/aide.html`).
