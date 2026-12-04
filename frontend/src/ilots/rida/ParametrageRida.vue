@@ -2,9 +2,10 @@
      lignes qui l'utilisent mais n'est plus proposée. -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import AssistantImport from './AssistantImport.vue';
 import { apiRida, type NatureReferentiel, type Referentiels } from '@/api/rida';
 
-const emit = defineEmits<{ erreur: [string] }>();
+const emit = defineEmits<{ erreur: [string]; importe: [] }>();
 
 const NATURES: Array<{ cle: NatureReferentiel; titre: string }> = [
     { cle: 'origine', titre: 'Origines' },
@@ -75,5 +76,6 @@ onMounted(() => void charger());
                 <button type="submit">Ajouter</button>
             </form>
         </div>
+        <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
     </section>
 </template>

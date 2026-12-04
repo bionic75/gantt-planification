@@ -843,6 +843,46 @@ model RidaLigne {
   @@map("rida_ligne")
 }
 
+/// Entrée du journal de commentaires d'une ligne de RIDA
+model RidaCommentaire {
+  id         Int     @id @default(autoincrement())
+  ligne_id   Int
+  /// AAAA-MM-JJ
+  date       String?
+  auteur_id  Int?
+  /// Auteur d'origine quand il vient d'un import (texte libre)
+  auteur_nom String  @default("")
+  texte      String
+  /// 1 : date ou année incertaine à vérifier
+  a_revoir   Int     @default(0)
+  created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
+
+  @@index([ligne_id], map: "idx_rida_commentaire_ligne")
+  @@map("rida_commentaire")
+}
+
+/// Mention (@ES, @DSI CHU…) détectée dans un commentaire
+model RidaMention {
+  id             Int     @id @default(autoincrement())
+  commentaire_id Int
+  mention        String
+  traitee        Int     @default(0)
+
+  @@index([commentaire_id], map: "idx_rida_mention_commentaire")
+  @@map("rida_mention")
+}
+
+/// Rapport d'un import du classeur Excel (JSON : lignes lues, importées, anomalies par onglet)
+model RidaImportLog {
+  id         Int     @id @default(autoincrement())
+  user_id    Int?
+  fichier    String  @default("")
+  rapport    String
+  created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
+
+  @@map("rida_import_log")
+}
+
 /// Valeurs des listes de choix du RIDA (origine, type, thématique, statut, priorité)
 model RidaReferentiel {
   id      Int     @id @default(autoincrement())

@@ -52,7 +52,92 @@ export interface ValeurReferentiel {
 
 export type Referentiels = Record<NatureReferentiel, ValeurReferentiel[]>;
 
+export type ChampImport =
+    | 'numero'
+    | 'tag'
+    | 'origine'
+    | 'type'
+    | 'thematique'
+    | 'description'
+    | 'date_ouverture'
+    | 'date_cible'
+    | 'date_cloture'
+    | 'statut'
+    | 'priorite'
+    | 'porteur'
+    | 'commentaires'
+    | 'notes';
+export type MappingImport = Partial<Record<ChampImport, number>>;
+export type NatureImport = 'statut' | 'priorite' | 'type' | 'thematique' | 'origine';
+
+export interface FeuilleClasseur {
+    nom: string;
+    cache: boolean;
+    nbLignes: number;
+    format: 'standard' | 'herite' | 'hors';
+    mapping: MappingImport;
+    entetes: string[];
+    type: Rida['type'];
+    statut: Rida['statut'];
+    projet: { id: number; nom: string } | null;
+    ridaExistant: number | null;
+}
+
+export interface DemandeFeuille {
+    nom: string;
+    mapping?: MappingImport;
+    ridaId?: number | null;
+    creer?: { nom?: string; type?: Rida['type']; statut?: Rida['statut'] };
+}
+
+export type ReglesImport = Partial<Record<NatureImport, Record<string, string>>>;
+
+export interface ValeurImport {
+    source: string;
+    nb: number;
+    cible: string;
+    etat: 'ok' | 'arbitrer' | 'anomalie';
+}
+
+export interface ApercuImport {
+    feuilles: Array<{ nom: string; lignes: number; anomalies: number }>;
+    valeurs: Record<NatureImport, ValeurImport[]>;
+    anomalies: Array<{ feuille: string; ligne: number; message: string }>;
+    nbAnomalies: number;
+}
+
+export interface BilanFeuilleImport {
+    feuille: string;
+    rida: string;
+    ridaId: number;
+    lues: number;
+    importees: number;
+    dejaPresentes: number;
+    misesAJour: number;
+    renumerotees: number;
+    commentaires: number;
+    anomalies: Array<{ feuille: string; ligne: number; message: string }>;
+}
+
+export interface RapportImport {
+    id: number;
+    fichier: string;
+    date: string;
+    feuilles: BilanFeuilleImport[];
+    total: { lues: number; importees: number; dejaPresentes: number; misesAJour: number; anomalies: number };
+}
+
 export const apiRida = {
+    importAnalyser: (contenu: string) => api.post<{ feuilles: FeuilleClasseur[] }>('/rida/import/analyse', { contenu }),
+    importApercu: (contenu: string, feuilles: DemandeFeuille[], regles: ReglesImport) =>
+        api.post<ApercuImport>('/rida/import/apercu', { contenu, feuilles, regles }),
+    importExecuter: (corps: {
+        contenu: string;
+        fichier: string;
+        feuilles: DemandeFeuille[];
+        regles: ReglesImport;
+        ecraser: boolean;
+    }) => api.post<RapportImport>('/rida/import/executer', corps),
     parametres: () => api.get<{ actif: boolean }>('/rida/parametres'),
     activer: (actif: boolean) => api.put<{ actif: boolean }>('/rida/parametres', { actif }),
     liste: () => api.get<Rida[]>('/rida'),

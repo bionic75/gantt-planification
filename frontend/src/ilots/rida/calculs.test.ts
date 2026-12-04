@@ -24,3 +24,35 @@ describe('RIDA : calculs', () => {
         expect(classeLigne({ type: 'Action', statut: 'En cours' })).toBe('');
     });
 });
+
+import { cleValeur, lots, rapportTexte } from './calculs';
+
+describe('RIDA : import', () => {
+    it('clé de comparaison sans accent ni casse', () => {
+        expect(cleValeur('  Répétition   ET Bascule ')).toBe('repetition et bascule');
+        expect(cleValeur('N/A')).toBe('n/a');
+    });
+
+    it('lots', () => {
+        expect(lots([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+        expect(lots([], 3)).toEqual([]);
+    });
+
+    it('rapport en texte', () => {
+        const t = rapportTexte('a.xlsx', [
+            {
+                feuille: 'O1',
+                rida: 'R1',
+                lues: 2,
+                importees: 1,
+                dejaPresentes: 1,
+                misesAJour: 0,
+                renumerotees: 0,
+                commentaires: 3,
+                anomalies: [{ ligne: 7, message: 'x' }]
+            }
+        ]);
+        expect(t).toContain('O1 → R1 : 2 lue(s), 1 importée(s)');
+        expect(t).toContain('ligne 7 : x');
+    });
+});

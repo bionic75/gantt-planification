@@ -15,6 +15,13 @@ router.get('/rida/referentiels', acces, h(ctrl.referentiels));
 router.post('/rida/referentiels', acces, requireAdmin, h(ctrl.addReferentiel));
 router.put('/rida/referentiels/:id', acces, requireAdmin, h(ctrl.updateReferentiel));
 
+// Import du classeur Excel : administrateur (avant /rida/:id)
+router.post('/rida/import/analyse', acces, requireAdmin, h(ctrl.importAnalyser));
+router.post('/rida/import/apercu', acces, requireAdmin, h(ctrl.importApercu));
+router.post('/rida/import/executer', acces, requireAdmin, h(ctrl.importExecuter));
+router.get('/rida/import/journal', acces, requireAdmin, h(ctrl.importJournal));
+router.get('/rida/import/journal/:id', acces, requireAdmin, h(ctrl.importRapport));
+
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));
 
 router.get('/rida', acces, h(ctrl.list));
