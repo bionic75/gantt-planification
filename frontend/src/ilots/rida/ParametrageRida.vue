@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import AssistantImport from './AssistantImport.vue';
+import ReglesFormat from './ReglesFormat.vue';
 import { apiRida, type NatureReferentiel, type Referentiels } from '@/api/rida';
 
 const emit = defineEmits<{ erreur: [string]; importe: [] }>();
@@ -76,6 +77,7 @@ onMounted(() => void charger());
                 <button type="submit">Ajouter</button>
             </form>
         </div>
+        <ReglesFormat class="rida-param__regles" @erreur="emit('erreur', $event)" />
         <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
     </section>
 </template>

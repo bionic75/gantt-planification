@@ -34,7 +34,12 @@ export interface LigneRida {
     priorite: string;
     porteur: string;
     notes_internes_ans: string;
+    ordre?: number;
     en_retard?: boolean;
+    nb_commentaires?: number;
+    /** Mentions pas encore traitées */
+    nb_mentions?: number;
+    a_revoir?: number;
     updated_by: number | null;
     updated_at: string | null;
 }
@@ -127,6 +132,83 @@ export interface RapportImport {
     total: { lues: number; importees: number; dejaPresentes: number; misesAJour: number; anomalies: number };
 }
 
+export interface MentionRida {
+    id: number;
+    commentaire_id: number;
+    mention: string;
+    traitee: number;
+}
+
+export interface CommentaireRida {
+    id: number;
+    ligne_id: number;
+    date: string | null;
+    auteur_id: number | null;
+    auteur_nom: string;
+    texte: string;
+    a_revoir: number;
+    mentions: MentionRida[];
+}
+
+export interface RegleFormat {
+    id: number;
+    rida_id: number | null;
+    nom: string;
+    champ: string;
+    operateur: 'egal' | 'different' | 'contient' | 'vide' | 'non_vide' | 'vrai';
+    valeur: string;
+    cible: 'ligne' | 'cellule';
+    couleur_texte: string | null;
+    couleur_fond: string | null;
+    barre: number;
+    gras: number;
+    ordre: number;
+    actif: number;
+}
+
+export interface VueRida {
+    id: number;
+    nom: string;
+    rida_id: number | null;
+    config: unknown;
+    partagee: number;
+    auteur_id: number | null;
+    auteur_nom: string;
+    mienne: boolean;
+}
+
+export interface ActionPorteur {
+    ligne_id: number;
+    rida_id: number;
+    rida: string;
+    numero: number;
+    type: string;
+    description: string;
+    statut: string;
+    priorite: string;
+    date_cible: string | null;
+    en_retard: boolean;
+}
+
+export interface MentionPorteur {
+    id: number;
+    mention: string;
+    ligne_id: number;
+    rida_id: number;
+    rida: string;
+    numero: number;
+    date: string | null;
+    auteur: string;
+    texte: string;
+}
+
+export interface GroupePorteur {
+    porteur: string;
+    actions: ActionPorteur[];
+    mentions: MentionPorteur[];
+    nb_en_retard: number;
+}
+
 export const apiRida = {
     importAnalyser: (contenu: string) => api.post<{ feuilles: FeuilleClasseur[] }>('/rida/import/analyse', { contenu }),
     importApercu: (contenu: string, feuilles: DemandeFeuille[], regles: ReglesImport) =>
@@ -154,5 +236,28 @@ export const apiRida = {
     ajouterValeur: (nature: NatureReferentiel, valeur: string, couleur = '') =>
         api.post<{ id: number }>('/rida/referentiels', { nature, valeur, couleur }),
     modifierValeur: (id: number, corps: Partial<ValeurReferentiel>) =>
-        api.put<{ success: boolean }>(`/rida/referentiels/${id}`, corps)
+        api.put<{ success: boolean }>(`/rida/referentiels/${id}`, corps),
+    dupliquerLigne: (id: number, ligne: number) => api.post<LigneRida>(`/rida/${id}/lignes/${ligne}/dupliquer`, {}),
+    ordonner: (id: number, ids: number[]) => api.put<{ success: boolean }>(`/rida/${id}/ordre`, { ids }),
+    commentaires: (id: number, ligne: number) => api.get<CommentaireRida[]>(`/rida/${id}/lignes/${ligne}/commentaires`),
+    ajouterCommentaire: (id: number, ligne: number, corps: { texte: string; date?: string }) =>
+        api.post<{ id: number }>(`/rida/${id}/lignes/${ligne}/commentaires`, corps),
+    modifierCommentaire: (id: number, ligne: number, commentaire: number, corps: { texte?: string; date?: string }) =>
+        api.put<{ success: boolean }>(`/rida/${id}/lignes/${ligne}/commentaires/${commentaire}`, corps),
+    supprimerCommentaire: (id: number, ligne: number, commentaire: number) =>
+        api.delete<{ success: boolean }>(`/rida/${id}/lignes/${ligne}/commentaires/${commentaire}`),
+    parPorteur: () => api.get<GroupePorteur[]>('/rida/par-porteur'),
+    traiterMention: (id: number, traitee: boolean) =>
+        api.put<{ success: boolean }>(`/rida/mentions/${id}`, { traitee }),
+    regles: () => api.get<RegleFormat[]>('/rida/regles'),
+    ajouterRegle: (corps: Partial<RegleFormat>) => api.post<{ id: number }>('/rida/regles', corps),
+    modifierRegle: (id: number, corps: Partial<RegleFormat>) =>
+        api.put<{ success: boolean }>(`/rida/regles/${id}`, corps),
+    supprimerRegle: (id: number) => api.delete<{ success: boolean }>(`/rida/regles/${id}`),
+    vues: (ridaId: number) => api.get<VueRida[]>(`/rida/vues?rida=${ridaId}`),
+    ajouterVue: (corps: { nom: string; rida_id: number | null; config: unknown; partagee: boolean }) =>
+        api.post<{ id: number }>('/rida/vues', corps),
+    modifierVue: (id: number, corps: { nom?: string; config?: unknown; partagee?: boolean }) =>
+        api.put<{ success: boolean }>(`/rida/vues/${id}`, corps),
+    supprimerVue: (id: number) => api.delete<{ success: boolean }>(`/rida/vues/${id}`)
 };

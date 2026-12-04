@@ -314,8 +314,7 @@ const REGLES_INITIALES = [
         operateur: 'vrai',
         cible: 'cellule',
         couleur_texte: '#C0392B',
-        gras: 1,
-        colonne: 'date_cible'
+        gras: 1
     },
     { nom: 'Priorité haute', champ: 'priorite', valeur: 'Haute', cible: 'cellule', couleur_texte: '#C0392B', gras: 1 },
     { nom: 'Statut En cours', champ: 'statut', valeur: 'En cours', cible: 'cellule', couleur_fond: '#FFE699' },
@@ -337,9 +336,8 @@ async function garantirRegles() {
     const existantes = await prisma.ridaRegleFormat.count();
     if (!existantes)
         for (const [i, r] of REGLES_INITIALES.entries()) {
-            const { colonne: _c, ...reste } = r as typeof r & { colonne?: string };
             await prisma.ridaRegleFormat.create({
-                data: { operateur: 'egal', ...reste, ordre: i + 1 } as any
+                data: { operateur: 'egal', ...r, ordre: i + 1 } as any
             });
         }
     await setSetting(CLE_REGLES_INITIALES, '1');
