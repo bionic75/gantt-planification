@@ -89,14 +89,34 @@
 }
 .rida-onglet {
     display: inline-flex;
-    align-items: center;
+    align-items: stretch;
 }
 .rida-onglet__fermer {
     background: none;
     border: none;
-    color: #fff;
+    color: #e74c3c;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0 12px;
+    border-radius: 0;
+}
+.rida-onglet__fermer:hover,
+.rida-onglet__fermer:focus-visible {
+    background: #e74c3c;
+    color: #fff;
+}
+/* Onglets des RIDA ouverts : teinte verte, distincte des onglets fixes */
+.rida-onglet .tab-btn {
+    background-color: #1b6b66;
+}
+.rida-onglet .tab-btn:hover {
+    background-color: #218a83;
+}
+.rida-onglet .tab-btn.active {
+    background-color: #16a085;
+    border-bottom-color: #0e6b5a;
 }
 .rida-param {
     display: grid;
@@ -267,9 +287,21 @@
 .rida-supprimer {
     background: none;
     border: none;
+    color: #5d6d7e;
     cursor: pointer;
     position: relative;
-    padding: 2px 3px;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+.rida-bouton-ligne:hover,
+.rida-bouton-ligne:focus-visible {
+    background: #d6eaf8;
+    color: #1d70b7;
+}
+.rida-supprimer:hover,
+.rida-supprimer:focus-visible {
+    background: #fadbd8;
+    color: #c0392b;
 }
 .rida-point {
     position: absolute;
@@ -403,6 +435,10 @@ button.rida-pastille {
     color: #0084b9;
     cursor: pointer;
 }
+.rida-synthese__bascule:hover,
+.rida-synthese__bascule:focus-visible {
+    color: #fff;
+}
 .rida-synthese__detail {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -439,11 +475,30 @@ button.rida-pastille {
     margin: 0;
     font-size: 15px;
 }
+.rida-panneau__entete {
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    margin: -10px -12px 0;
+    padding: 10px 12px;
+    background: #fff;
+    border-bottom: 1px solid #ecf0f1;
+}
 .rida-panneau__fermer {
     background: none;
     border: none;
-    font-size: 20px;
+    color: #e74c3c;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 10px;
+    border-radius: 4px;
     cursor: pointer;
+}
+.rida-panneau__fermer:hover,
+.rida-panneau__fermer:focus-visible {
+    background: #e74c3c;
+    color: #fff;
 }
 .rida-panneau__champ {
     display: flex;
@@ -749,4 +804,544 @@ button.rida-pastille {
 .rida-espace td {
     padding: 0;
     border: 0;
+}
+
+/* ---------- Paramétrage : aération et alignement ---------- */
+.rida-param {
+    gap: 24px;
+    align-items: start;
+}
+.rida-param__bloc ul {
+    margin: 8px 0 12px;
+}
+.rida-param__bloc li {
+    margin: 0;
+    padding: 5px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+.rida-param__bloc li label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    cursor: pointer;
+}
+.rida-param__bloc li input[type='checkbox'] {
+    width: auto;
+    margin: 0;
+    flex: none;
+}
+.rida-param__bloc form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.rida-param__bloc form input {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rida-param__bloc form button {
+    align-self: flex-start;
+}
+.rida-regles {
+    margin-top: 8px;
+}
+.rida-regles .rida-table {
+    table-layout: fixed;
+}
+.rida-regles .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-regles .rida-table th .rida-tri {
+    padding: 10px 12px;
+}
+.rida-regles .rida-table td {
+    padding: 10px 12px;
+    vertical-align: middle;
+}
+.rida-regles .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-regles .rida-table td input:not([type]),
+.rida-regles .rida-table td select {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rida-regles .rida-table td input[type='checkbox'] {
+    display: block;
+    margin: 0 auto;
+}
+.rida-regles .rida-table [data-col='actif'],
+.rida-regles .rida-table [data-col='barre'],
+.rida-regles .rida-table [data-col='gras'] {
+    width: 64px;
+}
+.rida-regles .rida-table [data-col='nom'] {
+    width: 18%;
+}
+.rida-regles .rida-table [data-col='champ'],
+.rida-regles .rida-table [data-col='operateur'] {
+    width: 12%;
+}
+.rida-regles .rida-table [data-col='valeur'] {
+    width: 14%;
+}
+.rida-regles .rida-table [data-col='cible'] {
+    width: 112px;
+}
+.rida-regles .rida-table [data-col='couleur_texte'],
+.rida-regles .rida-table [data-col='couleur_fond'] {
+    width: 108px;
+    white-space: nowrap;
+}
+.rida-regles .rida-table [data-col='actions'] {
+    width: 150px;
+}
+.rida-regles .rida-table td.rida-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+.rida-regles > button {
+    margin-top: 14px;
+}
+
+/* Paramétrage : sections thèmes, modèles de mail, champs et correspondances ASANA en cartes pleine largeur */
+.rida-themes,
+.rida-modeles,
+.rida-correspondances {
+    grid-column: 1 / -1;
+    padding: 18px 20px 22px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-themes h3,
+.rida-modeles h3,
+.rida-correspondances h3 {
+    margin: 0 0 8px;
+}
+.rida-modeles > small,
+.rida-correspondances > small {
+    display: block;
+    margin-bottom: 14px;
+    color: #5d6d7e;
+    line-height: 1.5;
+}
+.rida-modeles,
+.rida-correspondances {
+    display: flex;
+    flex-direction: column;
+}
+.rida-modeles__modele,
+.rida-modeles > form,
+.rida-correspondances form {
+    max-width: 640px;
+}
+.rida-modeles__modele {
+    gap: 14px;
+    margin: 0 0 18px;
+    padding: 16px;
+    border-radius: 6px;
+}
+.rida-modeles__modele label,
+.rida-correspondances form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+.rida-modeles__modele > div,
+.rida-modeles > form:last-child,
+.rida-correspondances form > :is(button, span, select, input:not([type='checkbox'])) {
+    align-self: auto;
+}
+.rida-modeles__modele > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.rida-modeles > form:last-child {
+    display: flex;
+    gap: 10px;
+}
+.rida-modeles > form:last-child input {
+    flex: 1;
+}
+.rida-correspondances form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.rida-correspondances form label:has(input[type='checkbox']) {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+.rida-correspondances form input[type='checkbox'] {
+    width: auto;
+    margin: 0;
+}
+.rida-correspondances form button[type='submit'] {
+    align-self: flex-start;
+}
+.rida-correspondances ul {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    max-width: 640px;
+}
+.rida-correspondances li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+.rida-correspondances li.rida-vide {
+    justify-content: flex-start;
+    font-size: 13px;
+    color: #95a5a6;
+}
+.rida-correspondances h3:not(:first-child) {
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1px solid #ecf0f1;
+}
+.rida-themes__corps {
+    gap: 28px;
+}
+.rida-themes__liste {
+    flex: 0 1 460px;
+    min-width: 320px;
+}
+.rida-themes__liste ul {
+    list-style: none;
+    margin: 8px 0 14px;
+    padding: 0;
+}
+.rida-themes__liste li {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+.rida-themes__liste li > .rida-lien {
+    flex: 1 1 140px;
+    text-align: left;
+}
+.rida-themes__liste li button:not(.rida-lien) {
+    padding: 6px 11px;
+    min-width: 0;
+}
+.rida-themes__import {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0 0;
+}
+.rida-themes__edition {
+    gap: 14px;
+    padding-left: 28px;
+    border-left: 1px solid #ecf0f1;
+}
+.rida-themes__edition label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+.rida-themes__edition fieldset {
+    padding: 12px 14px 14px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+}
+@media (max-width: 900px) {
+    .rida-themes__edition {
+        padding-left: 0;
+        border-left: none;
+    }
+}
+
+/* Liste des RIDA : aération et alignement */
+.rida-liste__barre {
+    gap: 16px 20px;
+    margin-bottom: 18px;
+    align-items: flex-end;
+}
+.rida-liste__barre label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+.rida-liste__totaux {
+    align-self: center;
+}
+.rida-liste__creation {
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.rida-consolide {
+    margin: 4px 0 22px;
+}
+.rida-consolide summary {
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+.rida-liste .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-liste .rida-table th .rida-tri {
+    padding: 11px 10px;
+}
+.rida-liste .rida-table th:has(input[type='checkbox']) {
+    width: 44px;
+    text-align: center;
+}
+.rida-liste .rida-table td,
+.rida-liste .rida-table tbody th {
+    padding: 11px 10px;
+    vertical-align: middle;
+}
+.rida-liste .rida-table tbody th[scope='row'] {
+    text-align: left;
+}
+.rida-liste .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-liste #ridaTableListe td input[type='checkbox'] {
+    display: block;
+    margin: 0 auto;
+}
+.rida-liste #ridaTableListe td select,
+.rida-liste #ridaTableListe td input[type='url'] {
+    width: 100%;
+    min-width: 120px;
+    box-sizing: border-box;
+}
+.rida-liste #ridaTableListe td input[type='url'] {
+    min-width: 150px;
+}
+.rida-liste {
+    overflow-x: auto;
+}
+.rida-liste .rida-table td:nth-child(n + 7):nth-child(-n + 10) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.rida-liste .rida-table th:nth-child(n + 7):nth-child(-n + 10) .rida-tri {
+    text-align: right;
+}
+.rida-liste #ridaTableListe td.rida-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+}
+.rida-liste #ridaTableListe td.rida-actions button:not(.rida-lien) {
+    padding: 7px 12px;
+}
+
+.rida-colonne--cible {
+    box-shadow: inset 3px 0 0 #f1c40f;
+}
+th[draggable='true'] {
+    cursor: grab;
+}
+
+/* Import du classeur : tableaux aérés */
+.rida-import .rida-table {
+    margin: 8px 0 22px;
+}
+.rida-import .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-import .rida-table th .rida-tri {
+    padding: 11px 14px;
+}
+.rida-import .rida-table th:not(:has(button)) {
+    padding: 11px 14px;
+}
+.rida-import .rida-table td {
+    padding: 10px 14px;
+    vertical-align: middle;
+}
+.rida-import .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-import .rida-table td select,
+.rida-import .rida-table td input:not([type='checkbox']) {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rida-import .rida-table [data-col='nb'] {
+    width: 130px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.rida-import .rida-table th[data-col='nb'] .rida-tri {
+    text-align: right;
+}
+.rida-import .rida-table [data-col='source'],
+.rida-import .rida-table [data-col='cible'] {
+    width: 40%;
+}
+.rida-import__nature h4 {
+    margin: 22px 0 6px;
+}
+.rida-import > .rida-import__bloc > p {
+    margin: 0 0 14px;
+    line-height: 1.5;
+}
+
+/* Menu « Colonnes » : lisible et aéré */
+.rida-menu__corps {
+    width: 320px;
+    padding: 14px 16px 16px;
+    gap: 12px;
+}
+.rida-menu__colonnes {
+    display: flex;
+    flex-direction: column;
+}
+.rida-menu__colonnes li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    border-bottom: 1px solid #ecf0f1;
+}
+.rida-menu__colonnes li:last-child {
+    border-bottom: none;
+}
+.rida-menu__colonnes label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.rida-menu__colonnes input[type='checkbox'] {
+    width: auto;
+    flex: none;
+    margin: 0;
+}
+.rida-menu__colonnes button {
+    width: 34px;
+    height: 30px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1;
+}
+.rida-menu__corps > button {
+    align-self: flex-start;
+    padding: 8px 14px;
+}
+.rida-menu__corps > small {
+    color: #5d6d7e;
+    line-height: 1.5;
+    padding-top: 4px;
+    border-top: 1px solid #ecf0f1;
+}
+
+/* Menus Filtres et Colonnes : cases à gauche, libellés alignés à gauche */
+.rida-menu__corps label {
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.rida-menu__corps input[type='checkbox'] {
+    width: auto;
+    flex: none;
+    margin: 0;
+}
+.rida-menu__corps fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-radius: 4px;
+}
+.rida-menu__corps legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+button.rida-pastille--active {
+    background: #0084b9;
+    border-color: #0084b9;
+    color: #fff;
+}
+
+/* Page « Par porteur » : aérée */
+.rida-porteurs .rida-tableau__barre {
+    gap: 14px 22px;
+    margin-bottom: 18px;
+    align-items: center;
+}
+.rida-porteurs .rida-tableau__barre label {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+}
+.rida-porteur {
+    margin-bottom: 18px;
+    padding: 6px 14px 16px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-porteur summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    cursor: pointer;
+}
+.rida-porteur__relance {
+    padding: 6px 14px;
+}
+.rida-porteur .rida-table {
+    margin: 4px 0 14px;
+}
+.rida-porteur .rida-table th {
+    padding: 0;
+    white-space: nowrap;
+}
+.rida-porteur .rida-table th .rida-tri {
+    padding: 10px 12px;
+}
+.rida-porteur .rida-table td {
+    padding: 9px 12px;
+    vertical-align: middle;
+}
+.rida-porteur .rida-table tbody tr:nth-child(even) {
+    background: #f4f6f7;
+}
+.rida-porteur .rida-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.rida-porteur .rida-mentions li {
+    margin: 0;
+    padding: 9px 0;
+    border-top: 1px solid #ecf0f1;
 }

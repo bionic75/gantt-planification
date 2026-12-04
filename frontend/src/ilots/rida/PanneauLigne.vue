@@ -1,7 +1,7 @@
 <!-- RIDA › panneau latéral d'une ligne : description, journal de commentaires (du plus récent au plus ancien, ajout en un
      clic, modification, suppression), mentions à traiter, notes internes ANS signalées « privé ». -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiRida, type CommentaireRida, type LigneRida } from '@/api/rida';
 import { useConfirmation } from '@/composants/confirmation';
 import { aujourdhui, dateFr } from './calculs';
@@ -99,13 +99,28 @@ watch(
     },
     { immediate: true }
 );
+
+// Échap ferme le panneau, sauf pendant une saisie (une modification en cours ne doit pas être perdue)
+function surEchap(e: KeyboardEvent) {
+    const cible = e.target as HTMLElement | null;
+    if (e.key !== 'Escape' || cible?.closest('input, textarea, select, [contenteditable]')) return;
+    emit('fermer');
+}
+onMounted(() => document.addEventListener('keydown', surEchap));
+onBeforeUnmount(() => document.removeEventListener('keydown', surEchap));
 </script>
 
 <template>
     <aside class="rida-panneau" :aria-label="`Détail de la ligne ${ligne.numero}`">
         <header class="rida-panneau__entete">
             <h3>Ligne n° {{ ligne.numero }} · {{ ligne.type }}</h3>
-            <button type="button" class="rida-panneau__fermer" aria-label="Fermer le détail" @click="emit('fermer')">
+            <button
+                type="button"
+                class="rida-panneau__fermer"
+                aria-label="Fermer le détail"
+                title="Fermer (Échap)"
+                @click="emit('fermer')"
+            >
                 ×
             </button>
         </header>

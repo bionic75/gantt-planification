@@ -5,8 +5,10 @@ import { computed, onMounted, ref } from 'vue';
 import { apiRida, type GroupePorteur } from '@/api/rida';
 import { surReouverture } from '@/ilots/activation';
 import { dateFr } from './calculs';
+import EnteteTri from './EnteteTri.vue';
 import RelanceRida from './RelanceRida.vue';
 import { decouperMentions } from './tableau';
+import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
 const emit = defineEmits<{ erreur: [string]; ouvrir: [ridaId: number, ligneId: number] }>();
 
@@ -14,6 +16,21 @@ const groupes = ref<GroupePorteur[]>([]);
 const recherche = ref('');
 const seulementRetard = ref(false);
 const relance = ref<string | null>(null);
+
+// Tri d'affichage, commun à tous les porteurs (clic sur l'entête)
+const tri = ref<EtatTri | null>(null);
+const COLONNES = [
+    { cle: 'rida', titre: 'RIDA' },
+    { cle: 'numero', titre: 'N°' },
+    { cle: 'type', titre: 'Type' },
+    { cle: 'description', titre: 'Description' },
+    { cle: 'statut', titre: 'Statut' },
+    { cle: 'priorite', titre: 'Priorité' },
+    { cle: 'date_cible', titre: 'Cible' }
+];
+const PRIORITES: Record<string, number> = { Haute: 3, Moyenne: 2, Faible: 1 };
+const valeurTri = (a: GroupePorteur['actions'][number], cle: string) =>
+    cle === 'priorite' ? (PRIORITES[a.priorite] ?? '') : (a as unknown as Record<string, string | number | null>)[cle];
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 
@@ -37,7 +54,14 @@ async function traiter(id: number) {
 const visibles = computed(() => {
     const q = recherche.value.trim().toLowerCase();
     return groupes.value
-        .map(g => ({ ...g, actions: seulementRetard.value ? g.actions.filter(a => a.en_retard) : g.actions }))
+        .map(g => ({
+            ...g,
+            actions: trierPar(
+                seulementRetard.value ? g.actions.filter(a => a.en_retard) : g.actions,
+                tri.value,
+                valeurTri
+            )
+        }))
         .filter(
             g =>
                 (!q || g.porteur.toLowerCase().includes(q)) &&
@@ -83,13 +107,14 @@ surReouverture(() => void charger());
             <table v-if="g.actions.length" class="rida-table" :aria-label="`Actions ouvertes de ${g.porteur}`">
                 <thead>
                     <tr>
-                        <th scope="col">RIDA</th>
-                        <th scope="col">N°</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Description</th>
-                        <th scope="col">Statut</th>
-                        <th scope="col">Priorité</th>
-                        <th scope="col">Cible</th>
+                        <EnteteTri
+                            v-for="c in COLONNES"
+                            :key="c.cle"
+                            :cle="c.cle"
+                            :titre="c.titre"
+                            :tri="tri"
+                            @trier="tri = basculerTriSimple(tri, $event)"
+                        />
                     </tr>
                 </thead>
                 <tbody>

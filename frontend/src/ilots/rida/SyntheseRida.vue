@@ -4,13 +4,14 @@
 import { dateFr } from './calculs';
 import type { Synthese } from './tableau';
 
-defineProps<{ synthese: Synthese; ouvert: boolean }>();
+defineProps<{ synthese: Synthese; ouvert: boolean; retardActif?: boolean; diffuserActif?: boolean }>();
 const emit = defineEmits<{
     basculer: [];
     filtrerStatut: [string];
     filtrerPorteur: [string];
     filtrerThematique: [string];
     filtrerRetard: [];
+    filtrerDiffuser: [];
     ouvrirLigne: [number];
 }>();
 
@@ -26,7 +27,8 @@ const MAX_REPARTITION = 6;
             <button
                 type="button"
                 class="rida-pastille rida-pastille--retard"
-                :class="{ 'rida-pastille--zero': !synthese.enRetard }"
+                :class="{ 'rida-pastille--zero': !synthese.enRetard, 'rida-pastille--active': retardActif }"
+                :aria-pressed="!!retardActif"
                 title="Afficher seulement les lignes en retard"
                 @click="emit('filtrerRetard')"
             >
@@ -42,9 +44,16 @@ const MAX_REPARTITION = 6;
             >
                 <strong>{{ s.nb }}</strong> {{ s.valeur }}
             </button>
-            <span class="rida-pastille"
-                ><strong>{{ synthese.aDiffuser }}</strong> à diffuser</span
+            <button
+                type="button"
+                class="rida-pastille"
+                :class="{ 'rida-pastille--zero': !synthese.aDiffuser, 'rida-pastille--active': diffuserActif }"
+                :aria-pressed="!!diffuserActif"
+                title="Afficher seulement les lignes à diffuser"
+                @click="emit('filtrerDiffuser')"
             >
+                <strong>{{ synthese.aDiffuser }}</strong> à diffuser
+            </button>
             <button type="button" class="rida-synthese__bascule" :aria-expanded="ouvert" @click="emit('basculer')">
                 {{ ouvert ? 'Masquer le détail ▴' : 'Détail ▾' }}
             </button>
