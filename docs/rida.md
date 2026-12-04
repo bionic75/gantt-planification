@@ -8,8 +8,8 @@ Code : `backend/src/modules/rida/` et `frontend/src/ilots/rida/`. Routes : [api.
 
 ### Accès
 
-- L'application est proposée dans le menu **Applications** une fois activée par l'administrateur (Administration › Paramétrages divers). Désactivée, toutes ses routes répondent 403.
-- Tous les comptes peuvent consulter et modifier tous les RIDA, exporter, préparer des mails et mettre à jour ASANA. Seul l'administrateur gère les référentiels, thèmes, modèles de mail, correspondances ASANA, l'import et la création/suppression d'un RIDA.
+- L'application est proposée dans le menu **Applications** aux comptes autorisés par l'administrateur (Administration › Configuration des accès aux applications › RIDA, comme les autres applications). Sans accès attribué, toutes ses routes répondent 403.
+- Tous les comptes autorisés peuvent consulter et modifier tous les RIDA, exporter, préparer des mails et mettre à jour ASANA. Seul l'administrateur gère les référentiels, thèmes, modèles de mail, correspondances ASANA, l'import et la création/suppression d'un RIDA.
 
 ### Liste des RIDA
 
@@ -55,7 +55,7 @@ Chaque envoi pose (ou met à jour) dans la description du projet la ligne « Lie
 
 ## Administration
 
-- **Activation** : Administration › Paramétrages divers.
+- **Accès** : Administration › Configuration des accès aux applications › RIDA (un compte à la fois, administrateurs compris).
 - **Paramétrage** (onglet réservé à l'administrateur) :
     - référentiels (origines, types, thématiques, statuts, priorités) : une valeur retirée reste affichée sur les lignes qui l'utilisent mais n'est plus proposée ;
     - règles de mise en forme conditionnelle (reprise des règles du classeur) ;

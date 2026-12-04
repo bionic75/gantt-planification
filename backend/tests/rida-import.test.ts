@@ -7,6 +7,7 @@ import { createUser, loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 let server: TestServer;
 let admin: Client;
@@ -136,7 +137,7 @@ function classeur() {
 beforeAll(async () => {
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.put('/api/rida/parametres', { actif: true });
+    await accesRida(admin);
 });
 afterAll(() => server?.stop());
 
@@ -153,6 +154,7 @@ describe('analyse', () => {
 
     it("réservé à l'administrateur ; fichier illisible refusé", async () => {
         const user = await createUser(admin, { is_user: 1 });
+        await accesRida(admin, true, user.id);
         const client = await loginAs(server, user, 'user');
         expect((await client.post('/api/rida/import/analyse', { contenu: classeur() })).status).toBe(403);
         expect((await admin.post('/api/rida/import/analyse', { contenu: '' })).status).toBe(400);

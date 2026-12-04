@@ -4,11 +4,10 @@ import { createUser, loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 let server: TestServer;
 let admin: Client;
-
-const activer = (actif: boolean) => admin.put('/api/rida/parametres', { actif });
 
 beforeAll(async () => {
     server = await startServer();
@@ -23,30 +22,41 @@ const nouveauRida = async (extra = {}) => {
     return r.data.id as number;
 };
 
-describe("interrupteur de l'application", () => {
-    it('désactivée par défaut : routes refusées (403) et absente des applications disponibles', async () => {
+describe("accès à l'application", () => {
+    it('sans accès attribué : routes refusées (403) et absente des applications disponibles', async () => {
         expect((await admin.get('/api/rida')).status).toBe(403);
-        expect((await admin.get('/api/rida/parametres')).data.actif).toBe(false);
-    });
-
-    it("seul l'administrateur l'active ; activée, elle apparaît dans le menu de tous les comptes", async () => {
         const user = await createUser(admin, { is_user: 1 });
         const client = await loginAs(server, user, 'user');
-        expect((await client.put('/api/rida/parametres', { actif: true })).status).toBe(403);
+        expect((await client.get('/api/rida')).status).toBe(403);
+        expect((await client.get('/api/check-session')).data.availableApps ?? []).not.toContain('rida');
+    });
 
-        expect((await activer(true)).data.actif).toBe(true);
+    it("l'accès s'attribue par compte dans l'administration (réservé à l'administrateur), puis se retire", async () => {
+        const user = await createUser(admin, { is_user: 1 });
+        const autre = await createUser(admin, { is_user: 1 });
+        const client = await loginAs(server, user, 'user');
+        expect((await client.post('/api/app-access/rida/users', { userId: user.id })).status).toBe(403);
+        expect((await admin.get('/api/app-access')).data.rida.label).toBe('RIDA');
+
+        await accesRida(admin, true, user.id);
         expect((await client.get('/api/rida')).status).toBe(200);
         expect((await client.get('/api/check-session')).data.availableApps ?? []).toContain('rida');
+        // un autre compte n'est pas concerné
+        expect((await loginAs(server, autre, 'user').then(c => c.get('/api/rida'))).status).toBe(403);
+        expect((await admin.get('/api/app-access')).data.rida.users.map((u: { id: number }) => u.id)).toContain(
+            user.id
+        );
 
-        await activer(false);
+        await accesRida(admin, false, user.id);
         expect((await client.get('/api/rida')).status).toBe(403);
-        await activer(true);
+        await accesRida(admin, true); // l'administrateur garde l'accès pour la suite
     });
 });
 
 describe('RIDA et chef de projet', () => {
     it("création réservée à l'administrateur, nom unique, chef de projet modifiable par tous", async () => {
         const user = await createUser(admin, { is_user: 1 });
+        await accesRida(admin, true, user.id);
         const client = await loginAs(server, user, 'user');
         expect((await client.post('/api/rida', { nom: 'X' })).status).toBe(403);
 
@@ -63,6 +73,7 @@ describe('RIDA et chef de projet', () => {
 
     it("suppression réservée à l'administrateur", async () => {
         const user = await createUser(admin, { is_user: 1 });
+        await accesRida(admin, true, user.id);
         const client = await loginAs(server, user, 'user');
         const id = await nouveauRida();
         expect((await client.delete(`/api/rida/${id}`)).status).toBe(403);
@@ -137,6 +148,7 @@ describe('lignes', () => {
 describe('référentiels', () => {
     it("valeurs initiales, ajout et désactivation réservés à l'administrateur", async () => {
         const user = await createUser(admin, { is_user: 1 });
+        await accesRida(admin, true, user.id);
         const client = await loginAs(server, user, 'user');
         const ref = (await client.get('/api/rida/referentiels')).data;
         expect(ref.type.map((v: any) => v.valeur)).toEqual(['Information', 'Décision', 'Action']);

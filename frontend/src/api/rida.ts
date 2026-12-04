@@ -443,8 +443,6 @@ export const apiRida = {
         regles: ReglesImport;
         ecraser: boolean;
     }) => api.post<RapportImport>('/rida/import/executer', corps),
-    parametres: () => api.get<{ actif: boolean }>('/rida/parametres'),
-    activer: (actif: boolean) => api.put<{ actif: boolean }>('/rida/parametres', { actif }),
     liste: () => api.get<Rida[]>('/rida'),
     utilisateurs: () => api.get<Array<{ id: number; nom: string }>>('/rida/utilisateurs'),
     creer: (corps: Partial<Rida>) => api.post<{ id: number }>('/rida', corps),

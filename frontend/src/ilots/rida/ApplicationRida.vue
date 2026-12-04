@@ -1,6 +1,6 @@
 <!-- Application « RIDA » (menu Applications), à l'adresse /rida (#ridaContainer) : en-tête commun, pastilles, onglets
      façon classeur (liste des RIDA, un onglet par RIDA ouvert, paramétrage pour l'administrateur). L'application n'est
-     proposée que si l'administrateur l'a activée (Administration › Paramétrages divers). -->
+     proposée qu'aux comptes autorisés (Administration › Configuration des accès aux applications). -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { apiRida, type Rida } from '@/api/rida';

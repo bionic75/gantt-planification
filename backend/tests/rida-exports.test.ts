@@ -6,9 +6,11 @@ import { createUser, loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 let server: TestServer;
 let admin: Client;
+let compteSimple = 0;
 let simple: Client;
 let chef: { id: number; email: string; prenom: string; nom: string };
 let ridaA: number;
@@ -30,8 +32,10 @@ const ligne = (rida: number, corps: object) => admin.post(`/api/rida/${rida}/lig
 beforeAll(async () => {
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.put('/api/rida/parametres', { actif: true });
-    simple = await loginAs(server, await createUser(admin, { is_user: 1 }), 'user');
+    const compte = await createUser(admin, { is_user: 1 });
+    simple = await loginAs(server, compte, 'user');
+    await accesRida(admin, true, compte.id);
+    compteSimple = compte.id;
     chef = (await createUser(admin, { is_user: 1 })) as typeof chef;
     ridaA = (await admin.post('/api/rida', { nom: '49_Angers', chef_projet_id: chef.id })).data.id;
     ridaB = (await admin.post('/api/rida', { nom: '44_Nantes', chef_projet_id: chef.id })).data.id;
@@ -325,10 +329,10 @@ describe('export mail', () => {
     });
 
     it('application désactivée : exports refusés', async () => {
-        await admin.put('/api/rida/parametres', { actif: false });
+        await accesRida(admin, false, compteSimple);
         expect((await binaire(simple, '/api/rida/export/xlsx', { rida_ids: [ridaA] })).status).toBe(403);
         expect((await simple.post('/api/rida/export/mail', corps())).status).toBe(403);
         expect((await simple.get('/api/rida/themes')).status).toBe(403);
-        await admin.put('/api/rida/parametres', { actif: true });
+        await accesRida(admin, true, compteSimple);
     });
 });

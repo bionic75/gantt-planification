@@ -143,7 +143,7 @@ describe('administration des comptes', () => {
         expect((await admin.post('/api/app-access/affectation/users', { userId: user.id })).status).toBe(200);
 
         const apps = (await admin.get('/api/app-access')).data;
-        expect(Object.keys(apps)).toEqual(['deplacements', 'analyse', 'affectation']);
+        expect(Object.keys(apps)).toEqual(['deplacements', 'analyse', 'affectation', 'rida']);
         expect(apps.deplacements.users.map((u: any) => u.id)).toContain(user.id);
 
         const relog = await server.client().login(user.username, user.password, 'user');

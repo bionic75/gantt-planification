@@ -20,7 +20,8 @@ const DEFAULT_TABS = [
 export const APP_DEFINITIONS = {
     deplacements: { label: 'Plateforme de suivi des déplacements', icon: '🚗' },
     analyse: { label: 'Analyse de fichiers', icon: '📊' },
-    affectation: { label: "Aide à l'affectation opérationnelle", icon: '🎯' }
+    affectation: { label: "Aide à l'affectation opérationnelle", icon: '🎯' },
+    rida: { label: 'RIDA', icon: '📋' }
 };
 
 /** Chaîne obligatoire : une valeur absente est refusée par la base (comme l'ancien SQL) */

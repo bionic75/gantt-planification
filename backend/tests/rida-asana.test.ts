@@ -8,6 +8,7 @@ import { createUser, loginAs } from './helpers/fixtures.ts';
 import { ADMIN, startServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 import type { TestServer } from './helpers/server.ts';
+import { accesRida } from './helpers/rida-acces.ts';
 
 interface Tache {
     gid: string;
@@ -35,6 +36,7 @@ const asanaEtat = {
 let asana: http.Server;
 let server: TestServer;
 let admin: Client;
+let compteSimple = 0;
 let simple: Client;
 let ridaId: number;
 const ids: Record<string, number> = {};
@@ -150,7 +152,7 @@ beforeAll(async () => {
     process.env.TEST_ASANA_API_BASE = `http://127.0.0.1:${(asana.address() as AddressInfo).port}`;
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.put('/api/rida/parametres', { actif: true });
+    await accesRida(admin);
     await admin.put('/api/affectation/asana/config', {
         token: 'jeton-de-test',
         teamGid: '9',
@@ -158,7 +160,10 @@ beforeAll(async () => {
         workspaceGid: '1',
         workspaceName: 'Espace'
     });
-    simple = await loginAs(server, await createUser(admin, { is_user: 1 }), 'user');
+    const compte = await createUser(admin, { is_user: 1 });
+    simple = await loginAs(server, compte, 'user');
+    compteSimple = compte.id;
+    await accesRida(admin, true, compteSimple);
     ridaId = (await admin.post('/api/rida', { nom: '49_Angers' })).data.id;
     await admin.post('/api/rida/referentiels', { nature: 'thematique', valeur: 'Réseau' });
     await admin.post('/api/rida/referentiels', { nature: 'origine', valeur: 'COSUI' });
@@ -448,9 +453,9 @@ describe('cas limites', () => {
 
     it('jeton absent ou RIDA introuvable : erreurs nettes ; désactivé : 403', async () => {
         expect((await admin.post('/api/rida/99999/asana/apercu', {})).status).toBe(404);
-        await admin.put('/api/rida/parametres', { actif: false });
+        await accesRida(admin, false, compteSimple);
         expect((await simple.post(`/api/rida/${ridaId}/asana/apercu`, {})).status).toBe(403);
-        await admin.put('/api/rida/parametres', { actif: true });
+        await accesRida(admin, true, compteSimple);
     });
 });
 
