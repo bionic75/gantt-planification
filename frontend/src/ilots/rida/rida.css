@@ -287,9 +287,21 @@
 .rida-supprimer {
     background: none;
     border: none;
+    color: #5d6d7e;
     cursor: pointer;
     position: relative;
-    padding: 2px 3px;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+.rida-bouton-ligne:hover,
+.rida-bouton-ligne:focus-visible {
+    background: #d6eaf8;
+    color: #1d70b7;
+}
+.rida-supprimer:hover,
+.rida-supprimer:focus-visible {
+    background: #fadbd8;
+    color: #c0392b;
 }
 .rida-point {
     position: absolute;
