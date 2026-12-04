@@ -1450,3 +1450,44 @@ button.rida-pastille--active {
 .rida-regles__aide {
     margin: 0 0 14px;
 }
+
+/* Thèmes : éditeur aéré (réglages par colonne, boutons, aperçu) */
+.rida-themes__edition details {
+    margin: 6px 0 0;
+    padding: 14px 16px;
+    border: 1px solid #d5dbdb;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-themes__edition details > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #2c3e50;
+}
+.rida-themes__edition details[open] > summary {
+    margin-bottom: 14px;
+}
+.rida-themes__edition details small {
+    display: block;
+    margin-top: 12px;
+    color: #7f8c8d;
+}
+.rida-themes__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin: 12px 0 8px;
+    padding-top: 18px;
+    border-top: 1px solid #ecf0f1;
+}
+.rida-themes__apercu {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #ecf0f1;
+}
+.rida-themes__apercu h4 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #2c3e50;
+}
