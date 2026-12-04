@@ -470,11 +470,14 @@ surReouverture(() => void charger());
         <SyntheseRida
             :synthese="syn"
             :ouvert="syntheseOuverte"
+            :retard-actif="config.retard"
+            :diffuser-actif="config.diffusable"
             @basculer="syntheseOuverte = !syntheseOuverte"
             @filtrer-statut="filtrerSur('statut', $event)"
             @filtrer-porteur="filtrerSur('porteur', $event)"
             @filtrer-thematique="filtrerSur('thematique', $event)"
             @filtrer-retard="config = { ...config, retard: !config.retard }"
+            @filtrer-diffuser="config = { ...config, diffusable: !config.diffusable }"
             @ouvrir-ligne="ouvrirLigne"
         />
         <div class="rida-tableau__barre">

@@ -1225,3 +1225,9 @@ th[draggable='true'] {
     padding: 0 6px;
     font-weight: 700;
 }
+
+button.rida-pastille--active {
+    background: #0084b9;
+    border-color: #0084b9;
+    color: #fff;
+}
