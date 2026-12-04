@@ -11,6 +11,9 @@ export interface Rida {
     statut: 'actif' | 'transverse' | 'historique';
     asana_project_url: string | null;
     asana_project_gid: string | null;
+    asana_derniere_synchro: string | null;
+    asana_erreurs: number;
+    asana_a_envoyer: number;
     theme_id: number | null;
     nb_lignes: number;
     nb_ouvertes: number;
@@ -462,6 +465,8 @@ export const apiRida = {
     supprimerModele: (id: number) => api.delete<{ success: boolean }>(`/rida/modeles-mail/${id}`),
     exporterExcel: (corps: DemandeExport) => telecharger('/rida/export/xlsx', corps, 'RIDA.xlsx'),
     mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
+    relance: (corps: DemandeMail & { porteur: string; seulement_retard?: boolean }) =>
+        api.post<{ mails: MailRida[] }>('/rida/relance', corps),
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),

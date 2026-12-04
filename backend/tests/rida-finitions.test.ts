@@ -29,6 +29,7 @@ beforeAll(async () => {
     });
     await ligne(ridaA, { description: 'Ouverte ES <b>', porteur: 'es', date_cible: '2099-01-01' });
     await ligne(ridaA, { description: 'Close ES', porteur: 'ES', statut: 'Clos' });
+    await ligne(ridaB, { description: 'Partagée ANS/ES', porteur: 'ANS/ES' });
     await ligne(ridaA, { description: 'Autre porteur', porteur: 'OBS' });
     await ligne(ridaB, { description: 'Nantes ES', porteur: 'ES' });
     await ligne(ridaH, { description: 'Historique ES', porteur: 'ES' });
@@ -41,9 +42,10 @@ describe('relance d’un porteur', () => {
         expect(r.status).toBe(200);
         expect(r.data.mails).toHaveLength(1);
         const m = r.data.mails[0];
-        expect(m.nb_lignes).toBe(3);
+        expect(m.nb_lignes).toBe(4);
+        expect(m.html).toContain('Partagée ANS/ES');
         expect(m.rida_noms.sort()).toEqual(['44_Nantes', '49_Angers']);
-        expect(m.objet).toMatch(/3 action\(s\) ouverte\(s\)/);
+        expect(m.objet).toMatch(/4 action\(s\) ouverte\(s\)/);
         expect(m.intro).toMatch(/Bonjour ES/);
         expect(m.html).toContain('Retard ES');
         expect(m.html).toContain('Ouverte ES &lt;b&gt;');
@@ -108,14 +110,12 @@ describe('volume', () => {
         const premieres = (await admin.get(`/api/rida/${gros}/lignes`)).data.slice(0, 700);
         for (let i = 0; i < premieres.length; i += 100)
             await Promise.all(
-                premieres
-                    .slice(i, i + 100)
-                    .map((l: any) =>
-                        admin.post(`/api/rida/${gros}/lignes/${l.id}/commentaires`, {
-                            texte: 'Point @ES',
-                            date: '2026-01-05'
-                        })
-                    )
+                premieres.slice(i, i + 100).map((l: any) =>
+                    admin.post(`/api/rida/${gros}/lignes/${l.id}/commentaires`, {
+                        texte: 'Point @ES',
+                        date: '2026-01-05'
+                    })
+                )
             );
         const t0 = Date.now();
         const lignes = (await admin.get(`/api/rida/${gros}/lignes`)).data;

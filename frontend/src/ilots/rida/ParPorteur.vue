@@ -1,10 +1,11 @@
 <!-- RIDA › page « Par porteur / mentionné » : actions ouvertes (RIDA non historiques) et mentions non traitées, groupées par
-     porteur. La relance par mail arrive avec les exports (phase 4). -->
+     porteur. Relance par mail : bouton « Relancer ». -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { apiRida, type GroupePorteur } from '@/api/rida';
 import { surReouverture } from '@/ilots/activation';
 import { dateFr } from './calculs';
+import RelanceRida from './RelanceRida.vue';
 import { decouperMentions } from './tableau';
 
 const emit = defineEmits<{ erreur: [string]; ouvrir: [ridaId: number, ligneId: number] }>();
@@ -12,6 +13,7 @@ const emit = defineEmits<{ erreur: [string]; ouvrir: [ridaId: number, ligneId: n
 const groupes = ref<GroupePorteur[]>([]);
 const recherche = ref('');
 const seulementRetard = ref(false);
+const relance = ref<string | null>(null);
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
 
@@ -65,6 +67,15 @@ surReouverture(() => void charger());
             <summary>
                 <strong>{{ g.porteur }}</strong> · {{ g.actions.length }} action(s) ouverte(s)
                 <span v-if="g.nb_en_retard" class="rida-rouge">dont {{ g.nb_en_retard }} en retard</span>
+                <button
+                    v-if="g.actions.length && g.porteur !== '(sans porteur)'"
+                    type="button"
+                    class="rida-porteur__relance"
+                    :aria-label="`Relancer ${g.porteur}`"
+                    @click.prevent="relance = g.porteur"
+                >
+                    ✉ Relancer
+                </button>
                 <span v-if="g.mentions.length" class="rida-badge rida-badge--mention"
                     >{{ g.mentions.length }} mention(s)</span
                 >
@@ -117,5 +128,12 @@ surReouverture(() => void charger());
                 </li>
             </ul>
         </details>
+        <RelanceRida
+            v-if="relance"
+            :porteur="relance"
+            :retard="seulementRetard"
+            @close="relance = null"
+            @erreur="emit('erreur', $event)"
+        />
     </section>
 </template>

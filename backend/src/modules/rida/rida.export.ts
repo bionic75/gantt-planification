@@ -730,6 +730,13 @@ export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]
     return mails;
 }
 
+/** Porteurs d'une ligne (« ANS/ES » = deux porteurs, comme dans la page « Par porteur ») */
+const porteursDe = (v: string) =>
+    v
+        .split('/')
+        .map(p => p.trim().toLowerCase())
+        .filter(Boolean);
+
 export const RELANCE_PAR_DEFAUT = {
     objet: 'Relance RIDA : {nb_actions} action(s) ouverte(s) au {date}',
     intro: 'Bonjour {porteur},\n\nVoici les {nb_actions} action(s) ouverte(s) dont vous êtes porteur (RIDA {samu}) au {date}.\nMerci de faire le point sur chacune.\n\nCordialement,'
@@ -756,7 +763,7 @@ export async function preparerRelance(demande: DemandeRelance): Promise<MailPrep
             ridaIds,
             undefined,
             l =>
-                l.porteur.trim().toLowerCase() === porteur.toLowerCase() &&
+                porteursDe(l.porteur).includes(porteur.toLowerCase()) &&
                 !STATUTS_FERMES.includes(l.statut) &&
                 (!seulementRetard || enRetard(l, jour))
         )
