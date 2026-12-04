@@ -11,6 +11,7 @@ import ParamAide from './ParamAide.vue';
 import ParamDump from './ParamDump.vue';
 import ParamFavicon from './ParamFavicon.vue';
 import ParamInactivite from './ParamInactivite.vue';
+import ParamRida from './ParamRida.vue';
 import ParamSon from './ParamSon.vue';
 import ParamThemes from './ParamThemes.vue';
 import ParamVersion from './ParamVersion.vue';
@@ -31,6 +32,7 @@ surReouverture(() => void store.charger());
         <ParamAide />
         <ParamDump />
         <ParamThemes />
+        <ParamRida />
         <ParamSon />
         <AppConfirmation
             :opened="!!demande"

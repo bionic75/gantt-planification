@@ -139,7 +139,7 @@ export const crasEnCours = (liste: { archived?: boolean | number; statut?: strin
 
 // ── Adresses ─────────────────────────────────────────────────────────────────
 
-export type CleApplication = 'planification' | 'deplacements' | 'analyse' | 'affectation';
+export type CleApplication = 'planification' | 'deplacements' | 'analyse' | 'affectation' | 'rida';
 export type CleAutreApplication = Exclude<CleApplication, 'planification'>;
 
 /** Adresse de chaque onglet de la Planification */
@@ -159,7 +159,8 @@ export const CHEMINS_ONGLETS: Record<CleOnglet, string> = {
 export const CHEMINS_APPLICATIONS: Record<CleAutreApplication, string> = {
     deplacements: '/deplacements',
     analyse: '/analyse',
-    affectation: '/affectation'
+    affectation: '/affectation',
+    rida: '/rida'
 };
 
 /** Repères d'une adresse : onglet de la Planification ou autre application */

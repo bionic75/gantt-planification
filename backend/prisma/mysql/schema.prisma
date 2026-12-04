@@ -786,6 +786,79 @@ model Resource {
   @@map("resources")
 }
 
+/// RIDA (Relevé d'Informations, Décisions, Actions) : un par projet de déploiement (SAMU) ou transverse
+model Rida {
+  id                Int     @id @default(autoincrement())
+  /// Nom affiché (ex. « 49_Angers »), unique
+  nom               String @db.VarChar(191)  @unique
+  /// samu | transverse | modele
+  type              String @db.VarChar(191)  @default("samu")
+  /// Déploiement rattaché (AffectationProject), null pour un RIDA transverse
+  projet_id         Int?
+  chef_projet_id    Int?
+  /// actif | transverse | historique
+  statut            String @db.VarChar(191)  @default("actif")
+  asana_project_gid String? @db.LongText
+  asana_project_url String? @db.LongText
+  /// Prochain numéro de ligne, jamais réutilisé
+  prochain_numero   Int     @default(1)
+  created_by        Int?
+  created_at        String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+  updated_by        Int?
+  updated_at        String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@map("rida")
+}
+
+/// Ligne d'un RIDA : information, décision ou action
+model RidaLigne {
+  id                Int     @id @default(autoincrement())
+  rida_id           Int
+  numero            Int
+  /// 1 : « À diffuser »
+  diffusable        Int     @default(0)
+  origine           String @db.VarChar(191)  @default("")
+  origine_detail    String @db.VarChar(191)  @default("")
+  type              String @db.VarChar(191)  @default("Action")
+  thematique        String @db.VarChar(191)  @default("")
+  description       String @db.VarChar(191)  @default("")
+  /// Dates au format AAAA-MM-JJ
+  date_ouverture    String? @db.LongText
+  date_cible        String? @db.VarChar(191)
+  date_cloture      String? @db.LongText
+  statut            String @db.VarChar(191)  @default("En cours")
+  priorite          String @db.VarChar(191)  @default("")
+  porteur           String @db.VarChar(191)  @default("")
+  /// Privé : jamais exporté ni envoyé
+  notes_internes_ans String @db.VarChar(191) @default("")
+  ordre             Int     @default(0)
+  asana_gid         String? @db.LongText
+  asana_synced_at   String? @db.LongText
+  created_by        Int?
+  created_at        String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+  updated_by        Int?
+  updated_at        String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@unique([rida_id, numero], map: "uq_rida_ligne_numero")
+  @@index([rida_id, statut], map: "idx_rida_ligne_statut")
+  @@index([rida_id, date_cible], map: "idx_rida_ligne_cible")
+  @@map("rida_ligne")
+}
+
+/// Valeurs des listes de choix du RIDA (origine, type, thématique, statut, priorité)
+model RidaReferentiel {
+  id      Int     @id @default(autoincrement())
+  /// origine | type | thematique | statut | priorite
+  nature  String @db.VarChar(191)
+  valeur  String @db.VarChar(191)
+  couleur String? @db.LongText
+  ordre   Int     @default(0)
+  actif   Int     @default(1)
+
+  @@unique([nature, valeur], map: "uq_rida_referentiel")
+  @@map("rida_referentiel")
+}
+
 model ScheduleData {
   id           Int       @id @default(autoincrement())
   resource_id  Int

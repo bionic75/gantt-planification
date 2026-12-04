@@ -5,7 +5,7 @@ import type { SessionData } from 'express-session';
 import { prisma } from '../db/prisma.ts';
 import { sqlTimestamp } from '../db/values.ts';
 import { tabAccessMerge } from '../modules/admin/admin.service.ts';
-import { getJsonSetting } from '../services/settings.ts';
+import { getJsonSetting, getSetting } from '../services/settings.ts';
 import { activeSessions, touchSession } from '../state/sessions.ts';
 
 /**
@@ -166,4 +166,20 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction) {
             next();
         })
         .catch(() => res.status(401).json({ error: 'Clé API invalide ou révoquée' }));
+}
+
+/**
+ * Application « RIDA » : ouverte à tous les comptes connectés tant que l'administrateur l'a activée (Administration
+ * globale) ; désactivée, ses routes sont refusées et elle disparaît du menu Applications
+ */
+export function requireRidaAccess(req: Request, res: Response, next: NextFunction) {
+    if (rejectUnauthenticated(req, res)) return;
+    const userId = req.session.userId as number;
+    getSetting('rida_active')
+        .then(actif => {
+            if (actif !== '1') return res.status(403).json({ error: "L'application RIDA n'est pas activée" });
+            touchSession(userId);
+            next();
+        })
+        .catch(() => res.status(403).json({ error: 'Accès refusé' }));
 }

@@ -1,0 +1,125 @@
+.rida-liste__barre,
+.rida-tableau__barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+.rida-liste__totaux,
+.rida-tableau__compte {
+    color: #5d6d7e;
+    font-size: 13px;
+}
+.rida-liste__creation {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+}
+.rida-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+}
+.rida-table th {
+    background: #0084b9;
+    color: #fff;
+    text-align: left;
+    padding: 6px 8px;
+    position: sticky;
+    top: 0;
+}
+.rida-table td {
+    border-bottom: 1px solid #d5dbdb;
+    padding: 4px 6px;
+    vertical-align: top;
+}
+.rida-table--edition td {
+    border: 1px dotted #aab7b8;
+}
+.rida-tableau__defilement {
+    overflow: auto;
+    max-height: calc(100vh - 220px);
+}
+.rida-description {
+    width: 340px;
+    min-height: 40px;
+    resize: vertical;
+}
+.rida-prive {
+    background: #fdf2e9;
+    width: 220px;
+}
+.rida-lien {
+    background: none;
+    border: none;
+    color: #0084b9;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0;
+}
+.rida-rouge,
+.rida-retard input {
+    color: #c0392b;
+    font-weight: 600;
+}
+.rida-haute select {
+    color: #c0392b;
+    font-weight: 600;
+}
+.rida-ligne--decision {
+    background: #eaf2f8;
+}
+.rida-ligne--information {
+    background: #f4f6f6;
+}
+.rida-ligne--annule {
+    color: #95a5a6;
+    text-decoration: line-through;
+    background: #f2f3f4;
+}
+.rida-num {
+    font-weight: 600;
+    text-align: right;
+}
+.rida-vide {
+    text-align: center;
+    color: #7f8c8d;
+    padding: 20px;
+}
+.rida-onglet {
+    display: inline-flex;
+    align-items: center;
+}
+.rida-onglet__fermer {
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    font-size: 16px;
+}
+.rida-param {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+}
+.rida-param__bloc ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 8px;
+}
+.rida-param__inactif {
+    color: #95a5a6;
+    text-decoration: line-through;
+}
+.rida-deconnexion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+.rida-etat {
+    min-width: 140px;
+    font-size: 13px;
+}
