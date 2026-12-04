@@ -5,6 +5,7 @@ import { badRequest, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { estNature, garantirReferentiels, NATURES, STATUTS_FERMES } from './rida.referentiels.ts';
 import type { Nature } from './rida.referentiels.ts';
+import { compteursCommentaires, supprimerCommentairesDe } from './rida.tableau.service.ts';
 
 const CLE_ACTIVATION = 'rida_active';
 const TYPES_RIDA = ['samu', 'transverse', 'modele'];
@@ -172,6 +173,8 @@ export async function updateRida(id: unknown, corps: any, userId: number) {
 
 export async function deleteRida(id: unknown) {
     const ridaId = idParam(id);
+    const lignes = await prisma.ridaLigne.findMany({ where: { rida_id: ridaId }, select: { id: true } });
+    await supprimerCommentairesDe(lignes.map(l => l.id));
     await prisma.$transaction([
         prisma.ridaLigne.deleteMany({ where: { rida_id: ridaId } }),
         prisma.rida.deleteMany({ where: { id: ridaId } })
@@ -200,7 +203,12 @@ export async function listLignes(id: unknown) {
         where: { rida_id: ridaId },
         orderBy: [{ ordre: 'asc' }, { numero: 'asc' }]
     });
-    return lignes.map(l => ({ ...l, en_retard: enRetard(l, jour) }));
+    const compteurs = await compteursCommentaires(ridaId);
+    return lignes.map(l => ({
+        ...l,
+        en_retard: enRetard(l, jour),
+        ...(compteurs.get(l.id) ?? { nb_commentaires: 0, nb_mentions: 0, a_revoir: 0 })
+    }));
 }
 
 export async function createLigne(id: unknown, corps: any, userId: number) {
@@ -239,6 +247,8 @@ export async function updateLigne(ridaId: unknown, ligneId: unknown, corps: any,
 }
 
 export async function deleteLigne(ridaId: unknown, ligneId: unknown) {
+    const ligne = await prisma.ridaLigne.findFirst({ where: { id: idParam(ligneId), rida_id: idParam(ridaId) } });
+    if (ligne) await supprimerCommentairesDe([ligne.id]);
     const r = await prisma.ridaLigne.deleteMany({ where: { id: idParam(ligneId), rida_id: idParam(ridaId) } });
     if (!r.count) throw notFound('Ligne introuvable');
 }

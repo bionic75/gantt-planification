@@ -22,6 +22,18 @@ router.post('/rida/import/executer', acces, requireAdmin, h(ctrl.importExecuter)
 router.get('/rida/import/journal', acces, requireAdmin, h(ctrl.importJournal));
 router.get('/rida/import/journal/:id', acces, requireAdmin, h(ctrl.importRapport));
 
+// Règles de mise en forme (écriture : administrateur), vues enregistrées, page « par porteur » (avant /rida/:id)
+router.get('/rida/regles', acces, h(ctrl.regles));
+router.post('/rida/regles', acces, requireAdmin, h(ctrl.addRegle));
+router.put('/rida/regles/:id', acces, requireAdmin, h(ctrl.updateRegle));
+router.delete('/rida/regles/:id', acces, requireAdmin, h(ctrl.removeRegle));
+router.get('/rida/vues', acces, h(ctrl.vues));
+router.post('/rida/vues', acces, h(ctrl.addVue));
+router.put('/rida/vues/:id', acces, h(ctrl.updateVue));
+router.delete('/rida/vues/:id', acces, h(ctrl.removeVue));
+router.get('/rida/par-porteur', acces, h(ctrl.parPorteur));
+router.put('/rida/mentions/:mentionId', acces, h(ctrl.traiterMention));
+
 router.get('/rida/utilisateurs', acces, h(ctrl.utilisateurs));
 
 router.get('/rida', acces, h(ctrl.list));
@@ -34,5 +46,11 @@ router.get('/rida/:id/lignes', acces, h(ctrl.lignes));
 router.post('/rida/:id/lignes', acces, h(ctrl.createLigne));
 router.put('/rida/:id/lignes/:ligneId', acces, h(ctrl.updateLigne));
 router.delete('/rida/:id/lignes/:ligneId', acces, h(ctrl.removeLigne));
+router.post('/rida/:id/lignes/:ligneId/dupliquer', acces, h(ctrl.dupliquerLigne));
+router.put('/rida/:id/ordre', acces, h(ctrl.ordonnerLignes));
+router.get('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.commentaires));
+router.post('/rida/:id/lignes/:ligneId/commentaires', acces, h(ctrl.addCommentaire));
+router.put('/rida/:id/lignes/:ligneId/commentaires/:commentaireId', acces, h(ctrl.updateCommentaire));
+router.delete('/rida/:id/lignes/:ligneId/commentaires/:commentaireId', acces, h(ctrl.removeCommentaire));
 
 export default router;

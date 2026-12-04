@@ -874,6 +874,43 @@ model RidaMention {
   @@map("rida_mention")
 }
 
+/// Règle de mise en forme conditionnelle (condition simple sur un champ ; cible : ligne ou cellule)
+model RidaRegleFormat {
+  id            Int     @id @default(autoincrement())
+  /// null : règle générale, sinon propre à un RIDA
+  rida_id       Int?
+  nom           String @db.VarChar(191)  @default("")
+  /// Champ testé (statut, type, priorite, porteur, thematique, origine, date_cible, en_retard, diffusable)
+  champ         String @db.LongText
+  /// egal | different | contient | vide | non_vide | vrai
+  operateur     String @db.VarChar(191)  @default("egal")
+  valeur        String @db.VarChar(191)  @default("")
+  /// ligne | cellule
+  cible         String @db.VarChar(191)  @default("ligne")
+  couleur_texte String? @db.LongText
+  couleur_fond  String? @db.LongText
+  barre         Int     @default(0)
+  gras          Int     @default(0)
+  ordre         Int     @default(0)
+  actif         Int     @default(1)
+
+  @@map("rida_regle_format")
+}
+
+/// Vue enregistrée : filtres, tri, colonnes visibles (JSON), privée ou partagée
+model RidaVue {
+  id        Int     @id @default(autoincrement())
+  nom       String @db.LongText
+  /// null : vue utilisable sur tous les RIDA
+  rida_id   Int?
+  config    String @db.LongText
+  partagee  Int     @default(0)
+  auteur_id Int?
+  created_at String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@map("rida_vue")
+}
+
 /// Rapport d'un import du classeur Excel (JSON : lignes lues, importées, anomalies par onglet)
 model RidaImportLog {
   id         Int     @id @default(autoincrement())

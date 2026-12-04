@@ -1500,6 +1500,36 @@
         "guard": "rida"
     },
     {
+        "method": "GET",
+        "path": "/api/rida/:id/lignes/:ligneId/commentaires",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/lignes/:ligneId/commentaires",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId",
+        "guard": "rida"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/:id/lignes/:ligneId/commentaires/:commentaireId",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/:id/lignes/:ligneId/dupliquer",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/:id/ordre",
+        "guard": "rida"
+    },
+    {
         "method": "POST",
         "path": "/api/rida/import/analyse",
         "guard": "admin"
@@ -1523,6 +1553,16 @@
         "method": "GET",
         "path": "/api/rida/import/journal/:id",
         "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/mentions/:mentionId",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/par-porteur",
+        "guard": "rida"
     },
     {
         "method": "GET",
@@ -1551,7 +1591,47 @@
     },
     {
         "method": "GET",
+        "path": "/api/rida/regles",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/regles",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/regles/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/regles/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
         "path": "/api/rida/utilisateurs",
+        "guard": "rida"
+    },
+    {
+        "method": "GET",
+        "path": "/api/rida/vues",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/vues",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/vues/:id",
+        "guard": "rida"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/vues/:id",
         "guard": "rida"
     },
     {

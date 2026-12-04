@@ -162,3 +162,404 @@
 .rida-param__import {
     grid-column: 1 / -1;
 }
+
+/* ---------- Tableau avancé ---------- */
+.rida-tableau__corps {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.rida-tableau__corps .rida-tableau__defilement {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.rida-table--edition {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.rida-table--edition th {
+    z-index: 3;
+    padding: 0;
+    position: sticky;
+    top: 0;
+}
+.rida-table--edition td {
+    border-right: 1px dotted #aab7b8;
+    border-bottom: 1px dotted #aab7b8;
+    overflow: hidden;
+}
+.rida-table--edition :is(input, select, textarea) {
+    box-sizing: border-box;
+    max-width: 100%;
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: inherit;
+    background: transparent;
+}
+.rida-table--edition :is(select, input:not([type='checkbox']), textarea) {
+    width: 100%;
+}
+.rida-table--edition .rida-description {
+    width: 100%;
+    min-height: 40px;
+}
+.rida-table--edition .rida-prive {
+    background: #fdf2e9;
+    width: 100%;
+}
+.rida-table--edition .rida-fige {
+    background: inherit;
+    background-color: #fff;
+}
+.rida-table--edition thead .rida-fige {
+    background: #0084b9;
+}
+.rida-table--edition tbody tr[style*='background'] .rida-fige {
+    background: inherit;
+}
+.rida-tri {
+    display: block;
+    width: 100%;
+    padding: 6px 12px 6px 8px;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.rida-redim {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+}
+.rida-redim:hover {
+    background: rgba(255, 255, 255, 0.45);
+}
+.rida-poignee {
+    display: block;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    color: #7f8c8d;
+}
+.rida-poignee--inactive {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+.rida-ligne--ouverte {
+    outline: 2px solid #0084b9;
+    outline-offset: -2px;
+}
+.rida-ligne--survol td {
+    border-top: 2px solid #0084b9;
+}
+.rida-actions {
+    white-space: nowrap;
+}
+.rida-bouton-ligne,
+.rida-supprimer {
+    background: none;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    padding: 2px 3px;
+}
+.rida-point {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #c0392b;
+}
+
+/* Barre d'outils */
+.rida-outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.rida-outils__recherche {
+    min-width: 180px;
+}
+.rida-menu {
+    position: relative;
+}
+.rida-menu summary {
+    cursor: pointer;
+    padding: 4px 8px;
+    border: 1px solid #aab7b8;
+    border-radius: 4px;
+    background: #fff;
+    list-style: none;
+}
+.rida-menu__corps {
+    position: absolute;
+    z-index: 20;
+    top: 100%;
+    left: 0;
+    min-width: 240px;
+    max-height: 60vh;
+    overflow: auto;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid #aab7b8;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.rida-outils label,
+.rida-menu__corps label,
+.rida-commentaire__mentions label,
+.rida-porteurs label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.rida-outils input[type='checkbox'],
+.rida-commentaire__mentions input[type='checkbox'],
+.rida-porteurs input[type='checkbox'] {
+    margin: 0;
+}
+.rida-menu__corps label {
+    display: flex;
+}
+.rida-menu__corps fieldset {
+    border: 1px solid #d5dbdb;
+    margin: 0;
+}
+.rida-menu__colonnes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rida-menu__colonnes li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.rida-menu__colonnes label {
+    flex: 1;
+}
+.rida-vues {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.rida-vues__nouvelle {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+/* Synthèse */
+.rida-synthese {
+    margin: 8px 0;
+}
+.rida-synthese__compteurs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.rida-table th::after {
+    content: none;
+}
+.rida-pastille {
+    color: #2c3e50;
+    border: 1px solid #aab7b8;
+    border-radius: 12px;
+    padding: 2px 10px;
+    background: #fff;
+    font-size: 13px;
+    cursor: default;
+}
+button.rida-pastille {
+    cursor: pointer;
+}
+.rida-pastille--retard {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+.rida-pastille--zero {
+    opacity: 0.55;
+}
+.rida-synthese__bascule {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: #0084b9;
+    cursor: pointer;
+}
+.rida-synthese__detail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 13px;
+}
+.rida-synthese__detail h4 {
+    margin: 0 0 4px;
+}
+.rida-synthese__detail ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Panneau de détail */
+.rida-panneau {
+    flex: 0 0 380px;
+    max-height: calc(100vh - 220px);
+    overflow: auto;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #aab7b8;
+    border-radius: 4px;
+    font-size: 13px;
+}
+.rida-panneau__entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.rida-panneau__entete h3 {
+    margin: 0;
+    font-size: 15px;
+}
+.rida-panneau__fermer {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+}
+.rida-panneau__champ {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 10px 0;
+}
+.rida-panneau__champ textarea,
+.rida-panneau__ajout textarea,
+.rida-commentaires textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rida-panneau__prive {
+    background: #fdf2e9;
+    border: 1px dashed #e67e22;
+    padding: 8px;
+}
+.rida-panneau__ajout {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.rida-commentaires {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.rida-commentaires li {
+    border-bottom: 1px solid #d5dbdb;
+    padding: 6px 0;
+}
+.rida-commentaire--revoir {
+    background: #fcf3cf;
+}
+.rida-commentaire__tete {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.rida-commentaire__auteur {
+    color: #5d6d7e;
+}
+.rida-commentaire__actions {
+    margin-left: auto;
+}
+.rida-commentaire__actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+.rida-commentaire__texte {
+    margin: 4px 0;
+    white-space: pre-wrap;
+}
+.rida-commentaire__mentions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rida-commentaire__mentions li {
+    border: none;
+    padding: 0;
+}
+.rida-mention {
+    background: #d6eaf8;
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+}
+.rida-badge {
+    border-radius: 3px;
+    padding: 0 6px;
+    font-size: 11px;
+}
+.rida-badge--revoir {
+    background: #f4d03f;
+}
+.rida-badge--prive {
+    background: #e67e22;
+    color: #fff;
+}
+.rida-badge--mention {
+    background: #d6eaf8;
+    margin-left: 8px;
+}
+
+/* Par porteur et règles */
+.rida-porteur {
+    margin: 8px 0;
+    border: 1px solid #d5dbdb;
+    border-radius: 4px;
+    padding: 6px 10px;
+}
+.rida-porteur summary {
+    cursor: pointer;
+}
+.rida-mentions {
+    list-style: none;
+    padding: 0;
+}
+.rida-mentions li {
+    margin: 4px 0;
+}
+.rida-regles {
+    grid-column: 1 / -1;
+}
+.rida-regles__aide {
+    color: #5d6d7e;
+    font-size: 13px;
+}
+.rida-regles input[type='color'] {
+    width: 44px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid #aab7b8;
+    cursor: pointer;
+}
