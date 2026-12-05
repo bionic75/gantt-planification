@@ -378,7 +378,7 @@ defineExpose({ charger });
                             <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
                         </select>
                     </td>
-                    <td>
+                    <td class="rida-liste__asana">
                         <input
                             type="url"
                             :value="r.asana_project_url ?? ''"
@@ -386,6 +386,16 @@ defineExpose({ charger });
                             placeholder="https://app.asana.com/0/…"
                             @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
                         />
+                        <a
+                            v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"
+                            class="rida-liste__asana-lien"
+                            :href="r.asana_project_url ?? ''"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :title="`Ouvrir le projet ASANA de ${r.nom}`"
+                            :aria-label="`Ouvrir le projet ASANA de ${r.nom} (nouvel onglet)`"
+                            >↗</a
+                        >
                     </td>
                     <td>{{ r.nb_ouvertes }}</td>
                     <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>

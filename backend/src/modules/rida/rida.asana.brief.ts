@@ -4,6 +4,7 @@
 import { asanaApi, asanaPaged } from '../affectation/asana.service.ts';
 import { env } from '../../config/env.ts';
 import { exporterExcel } from './rida.export.ts';
+import { construireNom, contexteRidas, lireFormat, motifNom } from './rida.fichier.ts';
 import type { prisma } from '../../db/prisma.ts';
 
 type Ligne = Awaited<ReturnType<typeof prisma.ridaLigne.findMany>>[number];
@@ -134,14 +135,12 @@ export interface ResultatPieceJointe {
 
 /** Classeur Excel du RIDA joint au projet (onglet Connaissances) ; l'ancienne version du même nom est retirée après
  *  l'envoi réussi de la nouvelle. Ne lève jamais : le résultat est rapporté. */
-export async function joindreClasseur(
-    token: string,
-    projet: string,
-    ridaId: number,
-    nom: string
-): Promise<ResultatPieceJointe> {
-    const fichier = `RIDA ${nom}.xlsx`;
+export async function joindreClasseur(token: string, projet: string, ridaId: number): Promise<ResultatPieceJointe> {
     try {
+        const format = await lireFormat();
+        const contexte = await contexteRidas([ridaId]);
+        const fichier = construireNom(format, contexte);
+        const ancien = motifNom(format, contexte);
         const { contenu } = await exporterExcel({ rida_ids: [ridaId] });
         const form = new FormData();
         form.set('parent', projet);
@@ -176,7 +175,7 @@ export async function joindreClasseur(
                 `/attachments?parent=${encodeURIComponent(projet)}&opt_fields=name`
             );
             for (const a of existantes)
-                if (String(a.gid) !== nouveau && String(a.name) === fichier)
+                if (String(a.gid) !== nouveau && ancien.test(String(a.name)))
                     await asanaApi(token, `/attachments/${encodeURIComponent(String(a.gid))}`, { method: 'DELETE' });
         } catch {
             /* ancienne version conservée */

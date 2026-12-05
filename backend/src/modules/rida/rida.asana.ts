@@ -651,7 +651,7 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
         if (corps?.piece_jointe === true) suivi.etape = 'Envoi du classeur Excel (onglet Connaissances)';
         const piece_jointe =
             !interrompu && corps?.piece_jointe === true
-                ? await joindreClasseur(ctx.token, ctx.projet, ridaId, ctx.rida.nom)
+                ? await joindreClasseur(ctx.token, ctx.projet, ridaId)
                 : undefined;
         suivi.etape = 'Journal';
 

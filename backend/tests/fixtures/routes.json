@@ -1615,6 +1615,21 @@
         "guard": "rida"
     },
     {
+        "method": "GET",
+        "path": "/api/rida/format-fichier",
+        "guard": "rida"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/rida/format-fichier",
+        "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/format-fichier/apercu",
+        "guard": "admin"
+    },
+    {
         "method": "POST",
         "path": "/api/rida/import/analyse",
         "guard": "admin"

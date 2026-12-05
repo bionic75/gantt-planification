@@ -334,6 +334,20 @@ export interface MailRida {
     eml?: string;
 }
 
+/** Nom de fichier annoncé par le serveur (filename* UTF-8 de préférence) */
+export function nomServeur(entete: string | null): string | null {
+    if (!entete) return null;
+    const etendu = /filename\*=UTF-8''([^;]+)/i.exec(entete)?.[1];
+    if (etendu) {
+        try {
+            return decodeURIComponent(etendu);
+        } catch {
+            /* repli sur le nom simple */
+        }
+    }
+    return /filename="?([^";]+)"?/i.exec(entete)?.[1] ?? null;
+}
+
 /** Télécharge la réponse binaire d'une route POST (classeur, archive) sous le nom donné */
 async function telecharger(chemin: string, corps: unknown, nom: string) {
     const reponse = await fetch(`/api${chemin}`, {
@@ -351,7 +365,7 @@ async function telecharger(chemin: string, corps: unknown, nom: string) {
         }
         throw new Error(message);
     }
-    enregistrerFichier(await reponse.blob(), nom);
+    enregistrerFichier(await reponse.blob(), nomServeur(reponse.headers.get('Content-Disposition')) ?? nom);
 }
 
 /** Propose un fichier au téléchargement */
@@ -364,6 +378,13 @@ export function enregistrerFichier(contenu: Blob, nom: string) {
     lien.click();
     lien.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+export type TypeBlocFichier = 'texte' | 'nom' | 'date' | 'heure' | 'chef' | 'type';
+export interface FormatFichier {
+    blocs: Array<{ type: TypeBlocFichier; texte?: string }>;
+    separateur: string;
+    plusieurs: 'agreger' | 'global';
 }
 
 export type PorteeAsana = 'tout' | 'modifiees' | 'selection';
@@ -533,6 +554,10 @@ export const apiRida = {
                 avertissements?: string[];
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
+    formatFichier: () => api.get<FormatFichier>('/rida/format-fichier'),
+    enregistrerFormatFichier: (corps: FormatFichier) => api.put<FormatFichier>('/rida/format-fichier', corps),
+    apercuFormatFichier: (corps: FormatFichier) =>
+        api.post<{ un: string; plusieurs: string }>('/rida/format-fichier/apercu', corps),
     asanaChamps: () => api.get<ChampsAsana>('/rida/asana/champs'),
     asanaEnregistrerChamps: (corps: Partial<ChampsAsana> & { renommer_asana_rida_id?: number }) =>
         api.put<ChampsAsana & { renommes: Array<{ ancien: string; nouveau: string }> }>('/rida/asana/champs', corps),

@@ -4,6 +4,7 @@
 import { onMounted, ref } from 'vue';
 import AssistantImport from './AssistantImport.vue';
 import CorrespondancesAsana from './CorrespondancesAsana.vue';
+import FormatFichier from './FormatFichier.vue';
 import ModelesMail from './ModelesMail.vue';
 import ReglesFormat from './ReglesFormat.vue';
 import RubriqueRida from './RubriqueRida.vue';
@@ -110,6 +111,9 @@ onMounted(() => void charger());
         </RubriqueRida>
         <RubriqueRida id="asana" teinte="orange" titre="Intégration ASANA">
             <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
+        </RubriqueRida>
+        <RubriqueRida id="fichier" teinte="vert-fonce" titre="Format de fichier" class="rida-rubrique--sans-sous-titre">
+            <FormatFichier @erreur="emit('erreur', $event)" />
         </RubriqueRida>
         <RubriqueRida id="import" teinte="rose" titre="Import du classeur Excel" class="rida-rubrique--sans-sous-titre">
             <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
