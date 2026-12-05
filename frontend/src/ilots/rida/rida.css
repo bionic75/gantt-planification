@@ -2022,3 +2022,68 @@ button.rida-pastille--active {
     object-fit: contain;
     vertical-align: -4px;
 }
+
+/* Vue consolidée : une ligne par chef de projet, lisible et alignée */
+.rida-consolide__table {
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.rida-liste .rida-consolide__table tbody tr {
+    background: #fff;
+    border-bottom: 1px solid #ece3c2;
+}
+.rida-liste .rida-consolide__table tbody tr:hover {
+    background: #fdf6dc;
+}
+.rida-liste .rida-consolide__table tbody th.rida-consolide__chef {
+    background: transparent;
+    color: #2c3e50;
+    font-weight: 700;
+    padding-left: 16px;
+}
+.rida-liste .rida-consolide__table th:nth-child(n + 2):nth-child(-n + 5) .rida-tri,
+.rida-liste .rida-consolide__table td.rida-consolide__nombre {
+    justify-content: center;
+    text-align: center;
+}
+.rida-liste .rida-consolide__table th:first-child .rida-tri {
+    padding-left: 16px;
+}
+.rida-pastille-nb {
+    display: inline-block;
+    min-width: 2.2rem;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #eef1f3;
+    color: #2c3e50;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.rida-pastille-nb--retard {
+    background: #fdecea;
+    color: #c0392b;
+}
+.rida-pastille-nb--diffuser {
+    background: #e1effa;
+    color: #1b6ca8;
+}
+.rida-etat-asana {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.rida-etat-asana--jour {
+    background: #e6f4ea;
+    color: #1e7e34;
+}
+.rida-etat-asana--envoyer {
+    background: #fdf0e0;
+    color: #b9680a;
+}
+.rida-etat-asana--erreur {
+    background: #fdecea;
+    color: #c0392b;
+}

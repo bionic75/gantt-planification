@@ -290,7 +290,7 @@ defineExpose({ charger });
             :titre="`Vue consolidée des RIDA actifs (${consolide.length} chef(s) de projet)`"
             ouvert-par-defaut
         >
-            <table class="rida-table" aria-label="Vue consolidée par chef de projet">
+            <table class="rida-table rida-consolide__table" aria-label="Vue consolidée par chef de projet">
                 <thead>
                     <tr>
                         <EnteteTri
@@ -305,16 +305,32 @@ defineExpose({ charger });
                 </thead>
                 <tbody>
                     <tr v-for="c in consolide" :key="c.chef">
-                        <th scope="row">{{ c.chef }}</th>
-                        <td>{{ c.nbRida }}</td>
-                        <td>{{ c.ouvertes }}</td>
-                        <td :class="{ 'rida-rouge': c.enRetard }">{{ c.enRetard }}</td>
-                        <td>{{ c.aDiffuser }}</td>
+                        <th scope="row" class="rida-consolide__chef">{{ c.chef }}</th>
+                        <td class="rida-consolide__nombre">
+                            <span class="rida-pastille-nb">{{ c.nbRida }}</span>
+                        </td>
+                        <td class="rida-consolide__nombre">
+                            <span class="rida-pastille-nb">{{ c.ouvertes }}</span>
+                        </td>
+                        <td class="rida-consolide__nombre">
+                            <span class="rida-pastille-nb" :class="{ 'rida-pastille-nb--retard': c.enRetard }">{{
+                                c.enRetard
+                            }}</span>
+                        </td>
+                        <td class="rida-consolide__nombre">
+                            <span class="rida-pastille-nb" :class="{ 'rida-pastille-nb--diffuser': c.aDiffuser }">{{
+                                c.aDiffuser
+                            }}</span>
+                        </td>
                         <td>{{ dateHeureFr(c.derniereMaj) }}</td>
-                        <td :class="{ 'rida-rouge': c.asanaErreurs }">
-                            <template v-if="c.asanaErreurs">⚠ {{ c.asanaErreurs }} erreur(s)</template>
-                            <template v-else-if="c.asanaAEnvoyer">{{ c.asanaAEnvoyer }} ligne(s) à envoyer</template>
-                            <template v-else>À jour</template>
+                        <td>
+                            <span v-if="c.asanaErreurs" class="rida-etat-asana rida-etat-asana--erreur"
+                                >⚠ {{ c.asanaErreurs }} erreur(s)</span
+                            >
+                            <span v-else-if="c.asanaAEnvoyer" class="rida-etat-asana rida-etat-asana--envoyer"
+                                >{{ c.asanaAEnvoyer }} ligne(s) à envoyer</span
+                            >
+                            <span v-else class="rida-etat-asana rida-etat-asana--jour">✓ À jour</span>
                         </td>
                     </tr>
                 </tbody>
