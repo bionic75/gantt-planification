@@ -176,8 +176,18 @@
     padding: 8px 8px 8px 24px;
 }
 .rida-import__confirmation {
-    display: block;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
     margin: 6px 0;
+}
+.rida-import__confirmation input[type='checkbox'] {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
 }
 .rida-param__import {
     grid-column: 1 / -1;

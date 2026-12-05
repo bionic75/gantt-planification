@@ -155,7 +155,8 @@ async function charger() {
     try {
         const [r, u, t] = await Promise.all([apiRida.liste(), apiRida.utilisateurs(), apiRida.themes()]);
         ridas.value = r;
-        utilisateurs.value = u;
+        // Ordre alphabétique du libellé affiché (prénom puis nom)
+        utilisateurs.value = [...u].sort((x, y) => x.nom.localeCompare(y.nom, 'fr', { sensitivity: 'base' }));
         themes.value = t.themes;
         selection.value = selection.value.filter(id => r.some(x => x.id === id));
     } catch (e) {
