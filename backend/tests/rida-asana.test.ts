@@ -647,10 +647,13 @@ describe('champs étendus et tableau dans le brief du projet', () => {
         expect(r.data.brief).toEqual({ etat: 'tableau' });
         expect(r.data.piece_jointe).toMatchObject({ etat: 'ok' });
         expect(asanaEtat.pieces).toHaveLength(1);
-        expect(asanaEtat.pieces[0].name).toMatch(/^RIDA .+\.xlsx$/);
+        expect(asanaEtat.pieces[0].name).toMatch(/^SI-SAMU_RIDA_.+_\d{8}_\d{4}.*\.xlsx$/);
         expect(asanaEtat.pieces[0].taille).toBeGreaterThan(1000);
+        // Version d'un autre jour : retrouvée par son motif (date et heure quelconques) puis remplacée
+        asanaEtat.pieces[0].name = asanaEtat.pieces[0].name.replace(/_\d{8}_\d{4}/, '_01012020_0000');
         await envoyer(corps);
         expect(asanaEtat.pieces).toHaveLength(1);
+        expect(asanaEtat.pieces[0].name).not.toContain('01012020');
     });
 
     it('la progression est publiée pendant un envoi puis retirée', async () => {

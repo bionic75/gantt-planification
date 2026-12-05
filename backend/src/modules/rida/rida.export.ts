@@ -524,6 +524,7 @@ export async function exporterExcel(demande: Demande) {
     zip.file('xl/styles.xml', styles.xml());
     return {
         contenu: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }),
+        ridaIds: ridas.map(r => r.id),
         nbRida: ridas.length,
         nbLignes: ridas.reduce((n, r) => n + r.lignes.length, 0)
     };

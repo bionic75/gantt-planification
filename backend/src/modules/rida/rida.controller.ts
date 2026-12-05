@@ -3,6 +3,7 @@ import * as asana from './rida.asana.ts';
 import * as importService from './import.service.ts';
 import * as service from './rida.service.ts';
 import * as exports_ from './rida.export.ts';
+import * as fichier from './rida.fichier.ts';
 import * as historique from './rida.historique.ts';
 import * as tableau from './rida.tableau.service.ts';
 import * as themes from './rida.theme.ts';
@@ -224,8 +225,27 @@ export async function exportExcel(req: Request, res: Response) {
         notes: req.body?.inclure_notes === true
     });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename=RIDA_${service.aujourdhuiParis()}.xlsx`);
+    const nom = await fichier.nomFichierExport(r.ridaIds);
+    res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${nom.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(nom)}`
+    );
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.send(r.contenu);
+}
+
+export async function formatFichier(_req: Request, res: Response) {
+    res.json(await fichier.lireFormat());
+}
+
+export async function saveFormatFichier(req: Request, res: Response) {
+    const f = await fichier.enregistrerFormat(req.body);
+    logUserAction(req, 'RIDA : format du nom de fichier', { blocs: f.blocs.length });
+    res.json(f);
+}
+
+export async function apercuFormatFichier(req: Request, res: Response) {
+    res.json(await fichier.apercuFormat(req.body));
 }
 
 export async function exportMail(req: Request, res: Response) {

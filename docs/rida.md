@@ -43,6 +43,10 @@ Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` comp
 - **Mail** : un mail par chef de projet, modèle éditable (`{samu} {chef_projet} {date} {nb_actions}`), aperçu, brouillon `.eml` ou « Copier le tableau + ouvrir le mail ». Présélection : lignes « à diffuser » non closes. **L'application n'envoie jamais de courriel.**
 - Les **notes internes ANS** ne sont jamais exportées ni envoyées sauf case explicite (avec avertissement).
 
+### Format du nom de fichier
+
+Paramétrage › **Format de fichier** (administrateur) : le nom des classeurs Excel exportés (téléchargement et pièce jointe ASANA) est une suite de blocs ordonnés : texte libre (ex. « SI-SAMU », « RIDA »), nom du SAMU ou du RIDA, date (JJMMAAAA), horodatage (HHMM, heure de Paris), trigramme du chef de projet, type de RIDA. Séparateur au choix ; un bloc sans valeur est omis. Plusieurs RIDA exportés ensemble : noms agrégés (jusqu'à 4, séparés par « - »), sinon « GLOBAL » (ou toujours « GLOBAL » selon l'option). Défaut : `SI-SAMU_RIDA_<nom>_JJMMAAAA_HHMM_<trigramme>.xlsx`. Pour ASANA, les versions précédentes du classeur (même format, autre date ou heure) sont remplacées. API : `GET/PUT /rida/format-fichier`, `POST /rida/format-fichier/apercu`.
+
 ### Synchronisation ASANA
 
 Bouton **Mettre à jour ASANA** : sens unique (application → ASANA), manuel.

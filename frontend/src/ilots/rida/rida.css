@@ -1749,3 +1749,94 @@ button.rida-pastille--active {
         animation: none;
     }
 }
+
+/* ---- Paramétrage › Format de fichier ---- */
+.rida-format {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.rida-format__aide {
+    margin: 0;
+}
+.rida-format__blocs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rida-format__bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 9rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid #c9d4ea;
+    border-radius: 8px;
+    background: #f4f7ff;
+}
+.rida-format__bloc--texte {
+    background: #fff8e6;
+    border-color: #ecd9a0;
+}
+.rida-format__bloc-type {
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.rida-format__bloc input {
+    width: 100%;
+    min-width: 0;
+}
+.rida-format__bloc-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+.rida-format__ajouts,
+.rida-format__options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+.rida-format__options label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.rida-format__exemple {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    background: #eef6ee;
+}
+.rida-format__exemple dd {
+    margin: 0;
+    font-family: ui-monospace, Menlo, monospace;
+    overflow-wrap: anywhere;
+}
+
+/* Liste des RIDA : lien cliquable vers le projet ASANA, à côté du champ */
+.rida-liste__asana {
+    white-space: nowrap;
+}
+.rida-liste__asana input {
+    width: calc(100% - 2rem);
+}
+.rida-liste__asana-lien {
+    display: inline-block;
+    width: 1.6rem;
+    text-align: center;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* Titre d'onglet : même présentation que les autres applications */
+.rida-onglet-titre {
+    margin: 4px 0 12px;
+    font-size: 1.3rem;
+}
