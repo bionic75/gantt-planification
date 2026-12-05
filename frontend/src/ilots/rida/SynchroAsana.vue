@@ -11,6 +11,7 @@ import {
     type RapportAsana
 } from '@/api/rida';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
 import { horodatageFr } from './calculs';
 
 const props = defineProps<{
@@ -126,6 +127,22 @@ async function chargerJournal() {
     journal.value = await apiRida.asanaJournal(props.ridaId);
 }
 
+const confirmer = useConfirmation();
+
+/** Efface une entrée du journal, ou tout l'historique ; les tâches déjà créées dans ASANA ne sont pas touchées */
+const effacerJournal = (e?: EntreeJournalAsana) =>
+    agir(async () => {
+        const question = e
+            ? `Effacer cette entrée du journal (${horodatageFr(e.debut)}) ?`
+            : `Effacer tout l'historique des synchronisations (${journal.value.length} entrée(s)) ? Les tâches déjà créées dans ASANA ne sont pas touchées.`;
+        if (!(await confirmer(question, 'Effacer'))) return;
+        await apiRida.asanaSupprimerJournal(props.ridaId, e?.id);
+        detail.value = null;
+        detailId.value = null;
+        await chargerJournal();
+        emit('envoye');
+    });
+
 async function voirDetail(e: EntreeJournalAsana) {
     await agir(async () => {
         detail.value = (await apiRida.asanaJournalDetail(props.ridaId, e.id)).detail.lignes ?? [];
@@ -188,7 +205,8 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                     :title="raisonBlocage || 'Envoyer vers ASANA'"
                     @click="envoyer"
                 >
-                    ⬆ Envoyer vers ASANA
+                    <img class="rida-logo-asana" src="/img/asana-logo.png" alt="" aria-hidden="true" /> Envoyer vers
+                    ASANA
                 </button>
             </div>
             <small class="rida-asana__etapes">
@@ -316,7 +334,18 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                             <th scope="col">Mises à jour</th>
                             <th scope="col">Erreurs</th>
                             <th scope="col">Orphelines</th>
-                            <th scope="col"></th>
+                            <th scope="col" class="rida-asana__colonne-actions">
+                                <button
+                                    type="button"
+                                    class="rida-actions__suppression"
+                                    :disabled="occupe || !journal.length"
+                                    aria-label="Effacer tout l'historique"
+                                    title="Effacer tout l'historique"
+                                    @click="effacerJournal()"
+                                >
+                                    🗑
+                                </button>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -327,7 +356,19 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                             <td>{{ e.nb_maj }}</td>
                             <td :class="{ 'rida-rouge': e.nb_erreurs }">{{ e.nb_erreurs }}</td>
                             <td>{{ e.nb_orphelines }}</td>
-                            <td><button type="button" @click="voirDetail(e)">Détail</button></td>
+                            <td class="rida-asana__colonne-actions">
+                                <button type="button" @click="voirDetail(e)">Détail</button>
+                                <button
+                                    type="button"
+                                    class="rida-actions__suppression"
+                                    :disabled="occupe"
+                                    :aria-label="`Effacer l'entrée du ${horodatageFr(e.debut)}`"
+                                    title="Effacer cette entrée"
+                                    @click="effacerJournal(e)"
+                                >
+                                    🗑
+                                </button>
+                            </td>
                         </tr>
                         <tr v-if="!journal.length">
                             <td colspan="7" class="rida-vide">Aucun envoi pour l'instant.</td>

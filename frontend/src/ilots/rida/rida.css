@@ -1961,3 +1961,33 @@ button.rida-pastille--active {
         animation: none;
     }
 }
+
+/* Journal des synchronisations : colonne d'actions alignée à droite, boutons de même taille */
+.rida-table th.rida-asana__colonne-actions,
+.rida-table td.rida-asana__colonne-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+    vertical-align: middle;
+}
+.rida-asana__colonne-actions button {
+    min-width: 44px;
+    height: 38px;
+    margin: 0;
+    padding: 0 12px;
+    vertical-align: middle;
+}
+.rida-asana__colonne-actions button + button {
+    margin-left: 0.4rem;
+}
+
+/* Logo ASANA des boutons d'envoi */
+.rida-logo-asana {
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 4px;
+    background: #fff;
+    object-fit: contain;
+    vertical-align: -4px;
+}

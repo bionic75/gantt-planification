@@ -205,7 +205,9 @@ const reinitialiser = () => emit('appliquerVue', null);
         </label>
         <button type="button" class="rida-outils__export" @click="emit('exporter')">⬇ Exporter…</button>
         <button type="button" class="rida-outils__export" @click="emit('envoyer')">✉ Envoyer par mail…</button>
-        <button type="button" class="rida-outils__asana" @click="emit('asana')">🔄 Mettre à jour ASANA</button>
+        <button type="button" class="rida-outils__asana" @click="emit('asana')">
+            <img class="rida-logo-asana" src="/img/asana-logo.png" alt="" aria-hidden="true" /> Mettre à jour ASANA
+        </button>
 
         <span class="rida-vues">
             <label>

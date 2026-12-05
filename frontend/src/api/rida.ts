@@ -562,6 +562,10 @@ export const apiRida = {
     ) => api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
     asanaProgression: (id: number) => api.get<ProgressionAsana | null>(`/rida/${id}/asana/progression`),
     asanaJournal: (id: number) => api.get<EntreeJournalAsana[]>(`/rida/${id}/asana/journal`),
+    asanaSupprimerJournal: (id: number, journalId?: number) =>
+        api.delete<{ success: boolean; supprimees: number }>(
+            `/rida/${id}/asana/journal${journalId === undefined ? '' : `/${journalId}`}`
+        ),
     asanaJournalDetail: (id: number, journalId: number) =>
         api.get<{
             detail: {

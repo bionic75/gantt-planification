@@ -708,6 +708,14 @@ export async function listJournal(id: unknown) {
     return entrees.map(({ detail: _detail, ...e }) => ({ ...e, auteur_nom: nom.get(e.auteur_id ?? -1) ?? '' }));
 }
 
+/** Efface une entrée du journal, ou tout le journal du RIDA. Les tâches ASANA et leurs liens ne sont pas touchés. */
+export async function supprimerJournal(id: unknown, journalId?: unknown) {
+    const where = { rida_id: idParam(id), ...(journalId === undefined ? {} : { id: idParam(journalId) }) };
+    const { count } = await prisma.ridaSyncJournal.deleteMany({ where });
+    if (journalId !== undefined && !count) throw notFound('Entrée de journal introuvable');
+    return count;
+}
+
 export async function detailJournal(id: unknown, journalId: unknown) {
     const e = await prisma.ridaSyncJournal.findFirst({ where: { id: idParam(journalId), rida_id: idParam(id) } });
     if (!e) throw notFound('Entrée de journal introuvable');

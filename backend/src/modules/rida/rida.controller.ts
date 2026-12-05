@@ -307,6 +307,12 @@ export async function asanaJournal(req: Request, res: Response) {
     res.json(await asana.listJournal(req.params.id));
 }
 
+export async function asanaJournalSupprimer(req: Request, res: Response) {
+    const n = await asana.supprimerJournal(req.params.id, req.params.journalId);
+    logUserAction(req, 'RIDA : journal ASANA effacé', { rida: req.params.id, entrees: n });
+    res.json({ success: true, supprimees: n });
+}
+
 export async function asanaJournalDetail(req: Request, res: Response) {
     res.json(await asana.detailJournal(req.params.id, req.params.journalId));
 }

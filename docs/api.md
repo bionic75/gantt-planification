@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-401 routes, par module (`backend/src/modules/<module>`) :
+403 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -436,7 +436,9 @@ Protections :
 | POST | `/api/rida/:id/asana/apercu` | rida |
 | POST | `/api/rida/:id/asana/envoyer` | rida |
 | GET | `/api/rida/:id/asana/journal` | rida |
+| DELETE | `/api/rida/:id/asana/journal` | admin |
 | GET | `/api/rida/:id/asana/journal/:journalId` | rida |
+| DELETE | `/api/rida/:id/asana/journal/:journalId` | admin |
 | GET | `/api/rida/:id/asana/progression` | rida |
 | GET | `/api/rida/:id/lignes` | rida |
 | POST | `/api/rida/:id/lignes` | rida |

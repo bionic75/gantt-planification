@@ -659,4 +659,18 @@ describe('champs étendus et tableau dans le brief du projet', () => {
     it('la progression est publiée pendant un envoi puis retirée', async () => {
         expect((await admin.get(`/api/rida/${ridaId}/asana/progression`)).data).toBeNull();
     });
+
+    it("journal : une entrée ou tout l'historique effacés, réservé à l'administrateur", async () => {
+        await envoyer({ portee: 'tout', taches: false, brief: true });
+        const avant = (await admin.get(`/api/rida/${ridaId}/asana/journal`)).data as Array<{ id: number }>;
+        expect(avant.length).toBeGreaterThan(1);
+        expect((await simple.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(403);
+        expect((await simple.delete(`/api/rida/${ridaId}/asana/journal`)).status).toBe(403);
+        expect((await admin.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(200);
+        expect((await admin.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(404);
+        expect((await admin.get(`/api/rida/${ridaId}/asana/journal`)).data).toHaveLength(avant.length - 1);
+        const r = await admin.delete(`/api/rida/${ridaId}/asana/journal`);
+        expect(r.data).toMatchObject({ success: true, supprimees: avant.length - 1 });
+        expect((await admin.get(`/api/rida/${ridaId}/asana/journal`)).data).toEqual([]);
+    });
 });

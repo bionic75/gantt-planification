@@ -440,9 +440,10 @@ defineExpose({ charger });
                                 type="button"
                                 :aria-label="`Mettre à jour ASANA pour ${r.nom}`"
                                 :disabled="etatAsana(r) === 'sans-projet'"
+                                title="Mettre à jour ASANA"
                                 @click="asanaPour = r"
                             >
-                                🔄
+                                <img class="rida-logo-asana" src="/img/asana-logo.png" alt="" aria-hidden="true" />
                             </button>
                             <button
                                 v-if="props.admin"

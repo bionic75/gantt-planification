@@ -1495,9 +1495,19 @@
         "guard": "rida"
     },
     {
+        "method": "DELETE",
+        "path": "/api/rida/:id/asana/journal",
+        "guard": "admin"
+    },
+    {
         "method": "GET",
         "path": "/api/rida/:id/asana/journal/:journalId",
         "guard": "rida"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/rida/:id/asana/journal/:journalId",
+        "guard": "admin"
     },
     {
         "method": "GET",
