@@ -649,6 +649,10 @@ describe('champs étendus et tableau dans le brief du projet', () => {
         expect(asanaEtat.pieces).toHaveLength(1);
         expect(asanaEtat.pieces[0].name).toMatch(/^SI-SAMU_RIDA_.+_\d{8}_\d{4}.*\.xlsx$/);
         expect(asanaEtat.pieces[0].taille).toBeGreaterThan(1000);
+        const journal = (await admin.get(`/api/rida/${ridaId}/asana/journal`)).data;
+        const det = (await admin.get(`/api/rida/${ridaId}/asana/journal/${journal[0].id}`)).data.detail;
+        expect(det.brief).toEqual({ etat: 'tableau' });
+        expect(det.piece_jointe).toMatchObject({ etat: 'ok' });
         // Version d'un autre jour : retrouvée par son motif (date et heure quelconques) puis remplacée
         asanaEtat.pieces[0].name = asanaEtat.pieces[0].name.replace(/_\d{8}_\d{4}/, '_01012020_0000');
         await envoyer(corps);

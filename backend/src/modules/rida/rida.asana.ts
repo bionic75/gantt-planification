@@ -669,7 +669,13 @@ export async function envoyer(id: unknown, corps: any, userId: number): Promise<
                 nb_erreurs: t.erreurs,
                 nb_orphelines: t.orphelines,
                 nb_commentaires: t.commentaires,
-                detail: JSON.stringify({ lignes: detail, orphelines: orph, avertissements: [...avert] })
+                detail: JSON.stringify({
+                    lignes: detail,
+                    orphelines: orph,
+                    avertissements: [...avert],
+                    brief,
+                    piece_jointe
+                })
             }
         });
         return {

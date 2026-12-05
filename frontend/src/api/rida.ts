@@ -572,6 +572,8 @@ export const apiRida = {
                 lignes?: LigneSynchro[];
                 orphelines?: Array<{ gid: string; nom: string }>;
                 avertissements?: string[];
+                brief?: { etat: string; message?: string };
+                piece_jointe?: { etat: string; nom?: string; message?: string };
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
     formatFichier: () => api.get<FormatFichier>('/rida/format-fichier'),

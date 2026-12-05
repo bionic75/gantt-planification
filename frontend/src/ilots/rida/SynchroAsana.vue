@@ -5,7 +5,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
     apiRida,
     type EntreeJournalAsana,
-    type LigneSynchro,
     type ProgressionAsana,
     type RapportAsana
 } from '@/api/rida';
@@ -26,7 +25,8 @@ let minuteur: ReturnType<typeof setInterval> | undefined;
 const rapport = ref<RapportAsana | null>(null);
 const occupe = ref(false);
 const journal = ref<EntreeJournalAsana[]>([]);
-const detail = ref<LigneSynchro[] | null>(null);
+type DetailEnvoi = Awaited<ReturnType<typeof apiRida.asanaJournalDetail>>['detail'];
+const detail = ref<DetailEnvoi | null>(null);
 const detailId = ref<number | null>(null);
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Opération impossible');
@@ -118,7 +118,7 @@ const effacerJournal = (e?: EntreeJournalAsana) =>
 
 async function voirDetail(e: EntreeJournalAsana) {
     await agir(async () => {
-        detail.value = (await apiRida.asanaJournalDetail(props.ridaId, e.id)).detail.lignes ?? [];
+        detail.value = (await apiRida.asanaJournalDetail(props.ridaId, e.id)).detail ?? {};
         detailId.value = e.id;
     });
 }
@@ -270,14 +270,36 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                         </tr>
                     </tbody>
                 </table>
-                <ul v-if="detail" :aria-label="`Détail de l'envoi ${detailId}`">
-                    <li v-for="l in detail" :key="l.ligne_id">
-                        n° {{ l.numero }} · {{ LIBELLE[l.action] }} ·
-                        <span :class="{ 'rida-rouge': l.resultat === 'erreur' }">{{
-                            l.resultat === 'ok' ? 'réussi' : (l.message ?? l.resultat)
-                        }}</span>
-                    </li>
-                </ul>
+                <div v-if="detail" class="rida-asana__detail" :aria-label="`Détail de l'envoi ${detailId}`">
+                    <p v-if="detail.brief" role="status">
+                        <template v-if="detail.brief.etat !== 'erreur'"
+                            >✅ Tableau écrit dans le brief du projet.</template
+                        >
+                        <span v-else class="rida-rouge">⚠ Brief non mis à jour : {{ detail.brief.message }}</span>
+                    </p>
+                    <p v-if="detail.piece_jointe" role="status">
+                        <template v-if="detail.piece_jointe.etat === 'ok'"
+                            >✅ Classeur « {{ detail.piece_jointe.nom }} » joint au projet.</template
+                        >
+                        <span v-else class="rida-rouge"
+                            >⚠ Pièce jointe non envoyée : {{ detail.piece_jointe.message }}</span
+                        >
+                    </p>
+                    <ul v-if="detail.lignes?.length">
+                        <li v-for="l in detail.lignes" :key="l.ligne_id">
+                            n° {{ l.numero }} · {{ LIBELLE[l.action] }} ·
+                            <span :class="{ 'rida-rouge': l.resultat === 'erreur' }">{{
+                                l.resultat === 'ok' ? 'réussi' : (l.message ?? l.resultat)
+                            }}</span>
+                        </li>
+                    </ul>
+                    <ul v-if="detail.avertissements?.length" class="rida-asana__avert">
+                        <li v-for="a in detail.avertissements" :key="a">⚠ {{ a }}</li>
+                    </ul>
+                    <p v-if="!detail.brief && !detail.piece_jointe && !detail.lignes?.length" class="rida-vide">
+                        Cet envoi n'a conservé aucun détail (tableau publié sans tâche).
+                    </p>
+                </div>
             </details>
         </div>
     </AppModal>
