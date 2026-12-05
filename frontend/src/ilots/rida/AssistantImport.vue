@@ -45,7 +45,8 @@ const NATURES: Array<{ cle: NatureImport; titre: string }> = [
     { cle: 'thematique', titre: 'Thématiques' },
     { cle: 'origine', titre: 'Origines' }
 ];
-const TAILLE_LOT = 3;
+/** Un onglet par requête : la jauge avance onglet après onglet */
+const TAILLE_LOT = 1;
 
 type Etape = 'fichier' | 'onglets' | 'valeurs' | 'resultat';
 interface Ligne extends FeuilleClasseur {
@@ -57,6 +58,12 @@ interface Ligne extends FeuilleClasseur {
 
 const etape = ref<Etape>('fichier');
 const occupe = ref('');
+/** Avancement de l'injection en base (onglets traités / total) */
+const progression = ref<{ total: number; faites: number; courante: string; derniere: string } | null>(null);
+const pourcent = computed(() => {
+    const p = progression.value;
+    return p && p.total > 0 ? Math.round((p.faites / p.total) * 100) : 0;
+});
 const nomFichier = ref('');
 const contenu = ref('');
 const feuilles = ref<Ligne[]>([]);
@@ -225,8 +232,10 @@ async function lancer() {
     bilans.value = [];
     try {
         const toutes = demandes();
-        for (const [i, lot] of lots(toutes, TAILLE_LOT).entries()) {
-            occupe.value = `Import : lot ${i + 1} sur ${Math.ceil(toutes.length / TAILLE_LOT)}…`;
+        progression.value = { total: toutes.length, faites: 0, courante: '', derniere: '' };
+        occupe.value = 'Injection en base…';
+        for (const lot of lots(toutes, TAILLE_LOT)) {
+            progression.value.courante = lot.map(l => l.nom).join(', ');
             const r = await apiRida.importExecuter({
                 contenu: contenu.value,
                 fichier: nomFichier.value,
@@ -235,6 +244,8 @@ async function lancer() {
                 ecraser: ecraser.value
             });
             bilans.value.push(...r.feuilles);
+            progression.value.faites += lot.length;
+            progression.value.derniere = r.feuilles.map(f => `${f.feuille} : ${f.importees} ligne(s)`).join(' ; ');
         }
         etape.value = 'resultat';
         emit('importe');
@@ -242,6 +253,7 @@ async function lancer() {
         emit('erreur', `${message(e)} (les lots déjà importés restent en place ; relancer l'import est sans danger)`);
     } finally {
         occupe.value = '';
+        progression.value = null;
     }
 }
 
@@ -269,7 +281,30 @@ function recommencer() {
 <template>
     <section class="rida-import" aria-label="Import du classeur Excel">
         <h3>Import du classeur Excel</h3>
-        <p v-if="occupe" role="status" class="rida-import__occupe">{{ occupe }}</p>
+        <section v-if="progression" class="rida-asana__envoi" role="status" aria-live="polite">
+            <div class="rida-asana__envoi-titre">
+                <span class="rida-asana__plume" aria-hidden="true">✎</span>
+                <strong>Injection en base…</strong>
+            </div>
+            <div
+                class="rida-asana__barre"
+                role="progressbar"
+                aria-label="Progression de l'import"
+                :aria-valuenow="pourcent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+            >
+                <div class="rida-asana__barre-remplie" :style="{ width: `${pourcent}%` }"></div>
+            </div>
+            <p class="rida-asana__envoi-etape">
+                Onglet « {{ progression.courante }} »<span class="rida-asana__points" aria-hidden="true"></span> ·
+                {{ progression.faites }} / {{ progression.total }} ({{ pourcent }} %)
+            </p>
+            <p v-if="progression.derniere" class="rida-asana__envoi-derniere">
+                Dernier terminé : <em :key="progression.derniere">{{ progression.derniere }}</em>
+            </p>
+        </section>
+        <p v-else-if="occupe" role="status" class="rida-import__occupe">{{ occupe }}</p>
 
         <div v-if="etape === 'fichier'" class="rida-import__bloc">
             <p>
