@@ -8,6 +8,9 @@ import * as historique from './rida.historique.ts';
 import * as tableau from './rida.tableau.service.ts';
 import * as themes from './rida.theme.ts';
 
+import { emailConfig } from '../../lib/mailer.ts';
+import { getReusableTransporter } from '../../services/email-queue.ts';
+
 import type { Request, Response } from 'express';
 
 const userId = (req: Request) => req.session.userId as number;
@@ -259,6 +262,25 @@ export async function exportMail(req: Request, res: Response) {
             }))
         )
     });
+}
+
+export async function destinatairesMail(req: Request, res: Response) {
+    res.json(await service.rechercherDestinataires(req.query.q));
+}
+
+export async function exportMailEnvoyer(req: Request, res: Response) {
+    if (!emailConfig.user || !emailConfig.password || !getReusableTransporter())
+        return res.status(500).json({ success: false, error: 'Configuration email non disponible' });
+    const destinataires = exports_.adressesMail(req.body?.destinataires);
+    const bilan = await exports_.envoyerMails(req.body ?? {}, destinataires, {
+        nom: `${req.session.prenom || 'Admin'} ${req.session.nom || 'Système'}`.trim(),
+        email: (req.session.email as string | undefined) ?? null
+    });
+    logUserAction(req, 'RIDA : envoi des mails', {
+        mails: bilan.enqueued,
+        destinataires: bilan.destinataires.length
+    });
+    res.json({ success: true, ...bilan });
 }
 
 export async function exportMailZip(req: Request, res: Response) {

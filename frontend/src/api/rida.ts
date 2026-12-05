@@ -321,6 +321,19 @@ export interface DemandeMail extends DemandeExport {
     eml?: boolean;
 }
 
+export interface BilanEnvoiMails {
+    success: boolean;
+    batchId: string;
+    enqueued: number;
+    destinataires: string[];
+    sansDestinataire: string[];
+}
+
+export interface DestinatairePropose {
+    nom: string;
+    email: string;
+}
+
 export interface MailRida {
     destinataire: string;
     chef_projet: string;
@@ -537,6 +550,9 @@ export const apiRida = {
     mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
     relance: (corps: DemandeMail & { porteur: string; seulement_retard?: boolean }) =>
         api.post<{ mails: MailRida[] }>('/rida/relance', corps),
+    destinatairesMail: (q: string) => api.get<DestinatairePropose[]>(`/rida/destinataires?q=${encodeURIComponent(q)}`),
+    envoyerMails: (corps: DemandeMail & { destinataires?: string[] }) =>
+        api.post<BilanEnvoiMails>('/rida/export/mail/envoyer', corps),
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),

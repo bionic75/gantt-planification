@@ -5,6 +5,7 @@ import MailComposer from 'nodemailer/lib/mail-composer';
 import { prisma } from '../../db/prisma.ts';
 import { badRequest } from '../../lib/http-error.ts';
 import { enLots } from '../../lib/lots.ts';
+import { enqueueEmail, newBatchId } from '../../services/email-queue.ts';
 import { STATUTS_FERMES } from './rida.referentiels.ts';
 import { aujourdhuiParis, enRetard } from './rida.service.ts';
 import { garantirRegles } from './rida.tableau.service.ts';
@@ -711,6 +712,62 @@ async function fabriquerMail(e: EntreeMail): Promise<MailPrepare> {
 }
 
 /** Un mail par chef de projet (tous ses RIDA dans le même message) ; présélection : à diffuser et non clos */
+const MAX_DESTINATAIRES = 20;
+
+/** Adresses saisies pour le mail (au plus 20, sans doublon) ; liste vide : chaque mail va au chef de projet du RIDA */
+export function adressesMail(brut: unknown): string[] {
+    if (brut === undefined || brut === null || brut === '') return [];
+    if (!Array.isArray(brut)) throw badRequest('Destinataires invalides');
+    const liste = [...new Set(brut.map(a => courriel(a)).filter(Boolean))];
+    if (liste.length > MAX_DESTINATAIRES) throw badRequest(`${MAX_DESTINATAIRES} destinataires au plus`);
+    return liste;
+}
+
+export interface BilanEnvoiMails {
+    batchId: string;
+    enqueued: number;
+    destinataires: string[];
+    sansDestinataire: string[];
+}
+
+/**
+ * Met les mails en file d'envoi (un par chef de projet). Le contenu est toujours recalculé par le serveur ; seules les
+ * adresses viennent du client : `destinataires` remplace alors celle du chef de projet pour tous les mails.
+ */
+export async function envoyerMails(
+    demande: DemandeMail,
+    destinataires: string[],
+    expediteur: { nom: string; email: string | null }
+): Promise<BilanEnvoiMails> {
+    const mails = (await preparerMails({ ...demande, destinataire: '' })).filter(m => m.nb_lignes > 0);
+    if (!mails.length) throw badRequest('Aucune ligne à envoyer : rien ne correspond à la sélection');
+    const batchId = newBatchId();
+    const envoyes = new Set<string>();
+    const sansDestinataire: string[] = [];
+    let enqueued = 0;
+    for (const m of mails) {
+        const a = destinataires.length ? destinataires.join(', ') : m.destinataire;
+        if (!a) {
+            sansDestinataire.push(m.rida_noms.join(', '));
+            continue;
+        }
+        await enqueueEmail({
+            batchId,
+            recipientEmail: a,
+            recipientName: m.chef_projet || undefined,
+            senderName: expediteur.nom,
+            senderEmail: expediteur.email ?? undefined,
+            subject: m.objet,
+            htmlBody: m.html,
+            actionType: 'rida_mail'
+        });
+        a.split(', ').forEach(x => envoyes.add(x));
+        enqueued++;
+    }
+    if (!enqueued) throw badRequest('Aucun destinataire : renseignez une adresse ou un chef de projet avec e-mail');
+    return { batchId, enqueued, destinataires: [...envoyes], sansDestinataire };
+}
+
 export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]> {
     const ridaIds = listeIds(demande.rida_ids, 'rida_ids');
     const colonnes = colonnesDemandees(demande.colonnes, demande.inclure_notes === true);

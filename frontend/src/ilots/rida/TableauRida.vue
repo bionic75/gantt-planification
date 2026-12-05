@@ -54,6 +54,11 @@ const themes = ref<ThemeRida[]>([]);
 const themeDefaut = ref<number | null>(null);
 const themeRida = ref<number | null>(null);
 const exportOuvert = ref(false);
+const ongletExport = ref<'excel' | 'mail'>('excel');
+function ouvrirExport(onglet: 'excel' | 'mail') {
+    ongletExport.value = onglet;
+    exportOuvert.value = true;
+}
 const asanaOuvert = ref(false);
 const panneauId = ref<number | null>(null);
 const syntheseOuverte = ref(false);
@@ -518,7 +523,8 @@ surReouverture(() => void charger());
                     :vues="vues"
                     :vue-id="vueId"
                     :themes="themesEcran"
-                    @exporter="exportOuvert = true"
+                    @exporter="ouvrirExport('excel')"
+                    @envoyer="ouvrirExport('mail')"
                     @asana="asanaOuvert = true"
                     @appliquer-vue="appliquerVue"
                     @enregistrer-vue="enregistrerVue"
@@ -800,6 +806,7 @@ surReouverture(() => void charger());
             :ridas="[{ id: ridaId, nom }]"
             :lignes="lignesExportees"
             :visibles="colonnesVisibles"
+            :onglet-initial="ongletExport"
             :theme-id="config.themeId ?? themeRida"
             @close="exportOuvert = false"
             @erreur="emit('erreur', $event)"

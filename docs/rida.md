@@ -40,7 +40,7 @@ Actions ouvertes et mentions non traitées, groupées par porteur (`ANS/ES` comp
 ### Exports
 
 - **Excel** : un onglet par RIDA, thème, règles conditionnelles, filtres automatiques, volets figés. Choix des colonnes ; lignes affichées ou tout le RIDA.
-- **Mail** : un mail par chef de projet, modèle éditable (`{samu} {chef_projet} {date} {nb_actions}`), aperçu, brouillon `.eml` ou « Copier le tableau + ouvrir le mail ». Présélection : lignes « à diffuser » non closes. **L'application n'envoie jamais de courriel.**
+- **Mail** : fenêtre « Envoyer par mail » (bouton ✉ de la liste ou « Envoyer par mail… » du tableau). Un mail par chef de projet, modèle éditable (`{samu} {chef_projet} {date} {nb_actions}`), colonnes à afficher dans le mail, aperçu. **Destinataire(s)** : plusieurs adresses, proposées parmi les comptes actifs dès les premières lettres du nom ou de l'adresse (`GET /rida/destinataires?q=`), adresses extérieures acceptées (20 au plus) ; vide : chaque mail part au chef de projet du RIDA. Le bouton « Mails au(x) chef(s) de projet » demande confirmation, met les mails dans la file d'envoi de l'application (`POST /rida/export/mail/envoyer`, expéditeur = compte connecté, contenu toujours recalculé par le serveur, notes internes exclues sauf case cochée) puis un message en bas de page suit l'envoi (en cours, résultat). Brouillons `.eml` et « Copier le tableau + ouvrir le mail » restent disponibles depuis l'aperçu. Présélection : lignes « à diffuser » non closes.
 - Les **notes internes ANS** ne sont jamais exportées ni envoyées sauf case explicite (avec avertissement).
 
 ### Format du nom de fichier

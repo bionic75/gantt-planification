@@ -1840,3 +1840,141 @@ button.rida-pastille--active {
     margin: 4px 0 12px;
     font-size: 1.3rem;
 }
+
+/* ---- Envoi des mails : destinataires, pied de fenêtre, message d'envoi ---- */
+.rida-export__pied {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+}
+.rida-destinataires {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.rida-destinataires__etiquette {
+    font-weight: 600;
+}
+.rida-destinataires__champ {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-destinataires__champ--invalide {
+    border-color: #c0392b;
+}
+.rida-destinataires__champ input {
+    flex: 1 1 12rem;
+    width: auto;
+    min-width: 8rem;
+    border: none;
+    outline: none;
+    background: transparent;
+}
+.rida-destinataires__puce {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.2rem 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: #e6eeff;
+    font-size: 0.9rem;
+}
+.rida-destinataires__puce button {
+    padding: 0 0.4rem;
+    border: none;
+    background: none;
+    color: #555;
+    cursor: pointer;
+}
+.rida-destinataires__liste {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 2px 0 0;
+    padding: 0.2rem 0;
+    list-style: none;
+    max-height: 14rem;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+.rida-destinataires__liste li {
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+}
+.rida-destinataires__liste li:hover,
+.rida-destinataires__option--active {
+    background: #e6eeff;
+}
+.rida-destinataires__aide {
+    color: #666;
+}
+.rida-envoi-mail {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    min-width: 320px;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    border-left: 5px solid #27ae60;
+    z-index: 10050;
+    overflow: hidden;
+    animation: rida-asana-apparition 0.3s ease;
+}
+.rida-envoi-mail--partiel {
+    border-left-color: #e67e22;
+}
+.rida-envoi-mail--en_cours {
+    border-left-color: #3b6fd8;
+}
+.rida-envoi-mail__corps {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 18px;
+    font-size: 14px;
+    color: #2c3e50;
+}
+.rida-envoi-mail__fermer {
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 18px;
+    color: #bbb;
+    cursor: pointer;
+}
+.rida-envoi-mail__barre {
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #3b6fd8, transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: rida-envoi-balayage 1.1s ease-in-out infinite;
+}
+@keyframes rida-envoi-balayage {
+    from {
+        background-position: -50% 0;
+    }
+    to {
+        background-position: 150% 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rida-envoi-mail,
+    .rida-envoi-mail__barre {
+        animation: none;
+    }
+}

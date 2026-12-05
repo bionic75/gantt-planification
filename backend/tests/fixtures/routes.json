@@ -1600,8 +1600,18 @@
         "guard": "admin"
     },
     {
+        "method": "GET",
+        "path": "/api/rida/destinataires",
+        "guard": "rida"
+    },
+    {
         "method": "POST",
         "path": "/api/rida/export/mail",
+        "guard": "rida"
+    },
+    {
+        "method": "POST",
+        "path": "/api/rida/export/mail/envoyer",
         "guard": "rida"
     },
     {

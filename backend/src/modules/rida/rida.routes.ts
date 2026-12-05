@@ -46,6 +46,8 @@ router.put('/rida/format-fichier', acces, requireAdmin, h(ctrl.saveFormatFichier
 router.post('/rida/format-fichier/apercu', acces, requireAdmin, h(ctrl.apercuFormatFichier));
 router.post('/rida/export/xlsx', acces, h(ctrl.exportExcel));
 router.post('/rida/export/mail', acces, h(ctrl.exportMail));
+router.get('/rida/destinataires', acces, h(ctrl.destinatairesMail));
+router.post('/rida/export/mail/envoyer', acces, h(ctrl.exportMailEnvoyer));
 router.post('/rida/export/mail/zip', acces, h(ctrl.exportMailZip));
 router.post('/rida/relance', acces, h(ctrl.exportRelance));
 
