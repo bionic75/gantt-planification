@@ -9,6 +9,7 @@ import { dateHeureFr, GROUPES } from './calculs';
 import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
 import ExportRida from './ExportRida.vue';
 import EnteteTri from './EnteteTri.vue';
+import RubriqueRida from './RubriqueRida.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
@@ -228,60 +229,67 @@ defineExpose({ charger });
 
 <template>
     <section class="rida-liste">
-        <div class="rida-liste__barre">
-            <label>
-                Afficher
-                <select id="ridaFiltreStatut" v-model="filtre">
-                    <option value="tous">Tous les RIDA</option>
-                    <option v-for="g in GROUPES" :key="g.cle" :value="g.cle">{{ g.titre }}</option>
-                </select>
-            </label>
-            <label>
-                Chef de projet
-                <select v-model="chefFiltre" aria-label="Filtrer par chef de projet">
-                    <option value="">Tous</option>
-                    <option v-for="u in utilisateurs" :key="u.id" :value="String(u.id)">{{ u.nom }}</option>
-                </select>
-            </label>
-            <span id="ridaTotaux" class="rida-liste__totaux">
-                {{ affiches.length }} RIDA · {{ total.ouvertes }} ligne(s) ouverte(s) ·
-                <strong :class="{ 'rida-rouge': total.retard }">{{ total.retard }} en retard</strong> ·
-                {{ total.diffuser }} à diffuser
-            </span>
-            <button
-                v-if="nbMasques"
-                type="button"
-                class="rida-liste__masques"
-                :title="`Réafficher les ${nbMasques} RIDA masqué(s)`"
-                @click="toutAfficher"
-            >
-                👁 Afficher les RIDA masqués ({{ nbMasques }})
-            </button>
-            <button
-                id="ridaExporter"
-                type="button"
-                :title="selection.length ? '' : 'Cochez les RIDA à exporter, ou exportez tous les RIDA affichés'"
-                @click="exporter(null, 'excel')"
-            >
-                ⬇ Exporter {{ selection.length ? `la sélection (${selection.length})` : 'les RIDA affichés' }}…
-            </button>
-            <form v-if="props.admin" class="rida-liste__creation" @submit.prevent="creer">
-                <input
-                    id="ridaNouveauNom"
-                    v-model="nouveau"
-                    aria-label="Nom du nouveau RIDA"
-                    placeholder="Nouveau RIDA (ex. 49_Angers)"
-                />
-                <select v-model="nouveauType" aria-label="Type de RIDA">
-                    <option value="samu">SAMU</option>
-                    <option value="transverse">Transverse</option>
-                    <option value="modele">Modèle</option>
-                </select>
-                <button id="ridaCreer" type="submit">Créer</button>
-            </form>
-        </div>
-        <details class="rida-consolide" open>
-            <summary>Vue consolidée des RIDA actifs ({{ consolide.length }} chef(s) de projet)</summary>
+        <h2 class="rida-onglet-titre">Liste des RIDA</h2>
+        <RubriqueRida id="liste-filtres" teinte="vert" titre="Filtres et actions" ouvert-par-defaut>
+            <div class="rida-liste__barre">
+                <label>
+                    Afficher
+                    <select id="ridaFiltreStatut" v-model="filtre">
+                        <option value="tous">Tous les RIDA</option>
+                        <option v-for="g in GROUPES" :key="g.cle" :value="g.cle">{{ g.titre }}</option>
+                    </select>
+                </label>
+                <label>
+                    Chef de projet
+                    <select v-model="chefFiltre" aria-label="Filtrer par chef de projet">
+                        <option value="">Tous</option>
+                        <option v-for="u in utilisateurs" :key="u.id" :value="String(u.id)">{{ u.nom }}</option>
+                    </select>
+                </label>
+                <span id="ridaTotaux" class="rida-liste__totaux">
+                    {{ affiches.length }} RIDA · {{ total.ouvertes }} ligne(s) ouverte(s) ·
+                    <strong :class="{ 'rida-rouge': total.retard }">{{ total.retard }} en retard</strong> ·
+                    {{ total.diffuser }} à diffuser
+                </span>
+                <button
+                    v-if="nbMasques"
+                    type="button"
+                    class="rida-liste__masques"
+                    :title="`Réafficher les ${nbMasques} RIDA masqué(s)`"
+                    @click="toutAfficher"
+                >
+                    👁 Afficher les RIDA masqués ({{ nbMasques }})
+                </button>
+                <button
+                    id="ridaExporter"
+                    type="button"
+                    :title="selection.length ? '' : 'Cochez les RIDA à exporter, ou exportez tous les RIDA affichés'"
+                    @click="exporter(null, 'excel')"
+                >
+                    ⬇ Exporter {{ selection.length ? `la sélection (${selection.length})` : 'les RIDA affichés' }}…
+                </button>
+                <form v-if="props.admin" class="rida-liste__creation" @submit.prevent="creer">
+                    <input
+                        id="ridaNouveauNom"
+                        v-model="nouveau"
+                        aria-label="Nom du nouveau RIDA"
+                        placeholder="Nouveau RIDA (ex. 49_Angers)"
+                    />
+                    <select v-model="nouveauType" aria-label="Type de RIDA">
+                        <option value="samu">SAMU</option>
+                        <option value="transverse">Transverse</option>
+                        <option value="modele">Modèle</option>
+                    </select>
+                    <button id="ridaCreer" type="submit">Créer</button>
+                </form>
+            </div>
+        </RubriqueRida>
+        <RubriqueRida
+            id="liste-consolide"
+            teinte="jaune"
+            :titre="`Vue consolidée des RIDA actifs (${consolide.length} chef(s) de projet)`"
+            ouvert-par-defaut
+        >
             <table class="rida-table" aria-label="Vue consolidée par chef de projet">
                 <thead>
                     <tr>
@@ -311,137 +319,149 @@ defineExpose({ charger });
                     </tr>
                 </tbody>
             </table>
-        </details>
-        <table id="ridaTableListe" class="rida-table" aria-label="Liste des RIDA">
-            <thead>
-                <tr>
-                    <th scope="col">
-                        <input
-                            type="checkbox"
-                            aria-label="Sélectionner tous les RIDA affichés"
-                            :checked="toutCoche"
-                            @change="basculerTout(($event.target as HTMLInputElement).checked)"
+        </RubriqueRida>
+        <RubriqueRida id="liste-ridas" teinte="indigo" titre="RIDA" ouvert-par-defaut>
+            <table id="ridaTableListe" class="rida-table" aria-label="Liste des RIDA">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <input
+                                type="checkbox"
+                                aria-label="Sélectionner tous les RIDA affichés"
+                                :checked="toutCoche"
+                                @change="basculerTout(($event.target as HTMLInputElement).checked)"
+                            />
+                        </th>
+                        <EnteteTri
+                            v-for="c in COLONNES_LISTE"
+                            :key="c.cle"
+                            :cle="c.cle"
+                            :titre="c.titre"
+                            :tri="tri"
+                            @trier="tri = basculerTriSimple(tri, $event)"
                         />
-                    </th>
-                    <EnteteTri
-                        v-for="c in COLONNES_LISTE"
-                        :key="c.cle"
-                        :cle="c.cle"
-                        :titre="c.titre"
-                        :tri="tri"
-                        @trier="tri = basculerTriSimple(tri, $event)"
-                    />
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="r in affiches" :key="r.id" :data-rida="r.nom">
-                    <td>
-                        <input
-                            v-model="selection"
-                            type="checkbox"
-                            :value="r.id"
-                            :aria-label="`Sélectionner ${r.nom}`"
-                        />
-                    </td>
-                    <td>
-                        <button type="button" class="rida-lien" @click="emit('ouvrir', r)">{{ r.nom }}</button>
-                    </td>
-                    <td>
-                        <select
-                            :value="r.chef_projet_id ?? ''"
-                            :aria-label="`Chef de projet de ${r.nom}`"
-                            @change="changerChef(r, ($event.target as HTMLSelectElement).value)"
-                        >
-                            <option value="">—</option>
-                            <option v-for="u in utilisateurs" :key="u.id" :value="u.id">{{ u.nom }}</option>
-                        </select>
-                    </td>
-                    <td>
-                        <select
-                            :value="r.statut"
-                            :aria-label="`Statut de ${r.nom}`"
-                            @change="changerStatut(r, ($event.target as HTMLSelectElement).value)"
-                        >
-                            <option v-for="g in GROUPES" :key="g.cle" :value="g.cle">
-                                {{ g.cle === 'actif' ? 'Actif' : g.cle === 'transverse' ? 'Transverse' : 'Historique' }}
-                            </option>
-                        </select>
-                    </td>
-                    <td>
-                        <select
-                            :value="r.theme_id ?? ''"
-                            :aria-label="`Thème de ${r.nom}`"
-                            @change="changerTheme(r, ($event.target as HTMLSelectElement).value)"
-                        >
-                            <option value="">Thème par défaut</option>
-                            <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
-                        </select>
-                    </td>
-                    <td class="rida-liste__asana">
-                        <input
-                            type="url"
-                            :value="r.asana_project_url ?? ''"
-                            :aria-label="`Projet ASANA de ${r.nom}`"
-                            placeholder="https://app.asana.com/0/…"
-                            @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
-                        />
-                        <a
-                            v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"
-                            class="rida-liste__asana-lien"
-                            :href="r.asana_project_url ?? ''"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            :title="`Ouvrir le projet ASANA de ${r.nom}`"
-                            :aria-label="`Ouvrir le projet ASANA de ${r.nom} (nouvel onglet)`"
-                            >↗</a
-                        >
-                    </td>
-                    <td>{{ r.nb_ouvertes }}</td>
-                    <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>
-                    <td>{{ r.nb_a_diffuser }}</td>
-                    <td>{{ dateHeureFr(r.derniere_maj) }}</td>
-                    <td :class="{ 'rida-rouge': etatAsana(r) === 'erreurs' }">
-                        {{ LIBELLE_ETAT[etatAsana(r)]
-                        }}<template v-if="etatAsana(r) === 'a-envoyer'"> ({{ r.asana_a_envoyer }})</template>
-                    </td>
-                    <td class="rida-actions">
-                        <button type="button" class="rida-lien" @click="emit('ouvrir', r)">Ouvrir</button>
-                        <button
-                            type="button"
-                            :aria-label="`Masquer ${r.nom}`"
-                            title="Masquer ce RIDA de la liste"
-                            @click="masquer(r)"
-                        >
-                            👁
-                        </button>
-                        <button type="button" :aria-label="`Exporter ${r.nom}`" @click="exporter(r, 'excel')">⬇</button>
-                        <button type="button" :aria-label="`Mail de ${r.nom}`" @click="exporter(r, 'mail')">✉</button>
-                        <button
-                            type="button"
-                            :aria-label="`Mettre à jour ASANA pour ${r.nom}`"
-                            :disabled="etatAsana(r) === 'sans-projet'"
-                            @click="asanaPour = r"
-                        >
-                            🔄
-                        </button>
-                        <button
-                            v-if="props.admin"
-                            type="button"
-                            class="rida-actions__suppression"
-                            :aria-label="`Supprimer ${r.nom}`"
-                            title="Supprimer ce RIDA (définitif)"
-                            @click="supprimerRida(r)"
-                        >
-                            🗑
-                        </button>
-                    </td>
-                </tr>
-                <tr v-if="!affiches.length">
-                    <td colspan="12" class="rida-vide">Aucun RIDA.</td>
-                </tr>
-            </tbody>
-        </table>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="r in affiches" :key="r.id" :data-rida="r.nom">
+                        <td>
+                            <input
+                                v-model="selection"
+                                type="checkbox"
+                                :value="r.id"
+                                :aria-label="`Sélectionner ${r.nom}`"
+                            />
+                        </td>
+                        <td>
+                            <button type="button" class="rida-lien" @click="emit('ouvrir', r)">{{ r.nom }}</button>
+                        </td>
+                        <td>
+                            <select
+                                :value="r.chef_projet_id ?? ''"
+                                :aria-label="`Chef de projet de ${r.nom}`"
+                                @change="changerChef(r, ($event.target as HTMLSelectElement).value)"
+                            >
+                                <option value="">—</option>
+                                <option v-for="u in utilisateurs" :key="u.id" :value="u.id">{{ u.nom }}</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select
+                                :value="r.statut"
+                                :aria-label="`Statut de ${r.nom}`"
+                                @change="changerStatut(r, ($event.target as HTMLSelectElement).value)"
+                            >
+                                <option v-for="g in GROUPES" :key="g.cle" :value="g.cle">
+                                    {{
+                                        g.cle === 'actif'
+                                            ? 'Actif'
+                                            : g.cle === 'transverse'
+                                              ? 'Transverse'
+                                              : 'Historique'
+                                    }}
+                                </option>
+                            </select>
+                        </td>
+                        <td>
+                            <select
+                                :value="r.theme_id ?? ''"
+                                :aria-label="`Thème de ${r.nom}`"
+                                @change="changerTheme(r, ($event.target as HTMLSelectElement).value)"
+                            >
+                                <option value="">Thème par défaut</option>
+                                <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.nom }}</option>
+                            </select>
+                        </td>
+                        <td class="rida-liste__asana">
+                            <input
+                                type="url"
+                                :value="r.asana_project_url ?? ''"
+                                :aria-label="`Projet ASANA de ${r.nom}`"
+                                placeholder="https://app.asana.com/0/…"
+                                @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
+                            />
+                            <a
+                                v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"
+                                class="rida-liste__asana-lien"
+                                :href="r.asana_project_url ?? ''"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                :title="`Ouvrir le projet ASANA de ${r.nom}`"
+                                :aria-label="`Ouvrir le projet ASANA de ${r.nom} (nouvel onglet)`"
+                                >↗</a
+                            >
+                        </td>
+                        <td>{{ r.nb_ouvertes }}</td>
+                        <td :class="{ 'rida-rouge': r.nb_en_retard }">{{ r.nb_en_retard }}</td>
+                        <td>{{ r.nb_a_diffuser }}</td>
+                        <td>{{ dateHeureFr(r.derniere_maj) }}</td>
+                        <td :class="{ 'rida-rouge': etatAsana(r) === 'erreurs' }">
+                            {{ LIBELLE_ETAT[etatAsana(r)]
+                            }}<template v-if="etatAsana(r) === 'a-envoyer'"> ({{ r.asana_a_envoyer }})</template>
+                        </td>
+                        <td class="rida-actions">
+                            <button type="button" class="rida-lien" @click="emit('ouvrir', r)">Ouvrir</button>
+                            <button
+                                type="button"
+                                :aria-label="`Masquer ${r.nom}`"
+                                title="Masquer ce RIDA de la liste"
+                                @click="masquer(r)"
+                            >
+                                👁
+                            </button>
+                            <button type="button" :aria-label="`Exporter ${r.nom}`" @click="exporter(r, 'excel')">
+                                ⬇
+                            </button>
+                            <button type="button" :aria-label="`Mail de ${r.nom}`" @click="exporter(r, 'mail')">
+                                ✉
+                            </button>
+                            <button
+                                type="button"
+                                :aria-label="`Mettre à jour ASANA pour ${r.nom}`"
+                                :disabled="etatAsana(r) === 'sans-projet'"
+                                @click="asanaPour = r"
+                            >
+                                🔄
+                            </button>
+                            <button
+                                v-if="props.admin"
+                                type="button"
+                                class="rida-actions__suppression"
+                                :aria-label="`Supprimer ${r.nom}`"
+                                title="Supprimer ce RIDA (définitif)"
+                                @click="supprimerRida(r)"
+                            >
+                                🗑
+                            </button>
+                        </td>
+                    </tr>
+                    <tr v-if="!affiches.length">
+                        <td colspan="12" class="rida-vide">Aucun RIDA.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </RubriqueRida>
         <ExportRida
             v-if="exportOuvert"
             :ridas="exportUnique ? [exportUnique] : selectionnes.length ? selectionnes : affiches"

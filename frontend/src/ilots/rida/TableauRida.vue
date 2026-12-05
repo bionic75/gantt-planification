@@ -19,6 +19,7 @@ import { aujourdhui, enRetard } from './calculs';
 import ExportRida from './ExportRida.vue';
 import OutilsTableau from './OutilsTableau.vue';
 import PanneauLigne from './PanneauLigne.vue';
+import RubriqueRida from './RubriqueRida.vue';
 import SyntheseRida from './SyntheseRida.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { fenetreVisible, HAUTEUR_LIGNE, scrollPourLigne, SEUIL_FENETRE } from './fenetre';
@@ -492,284 +493,299 @@ surReouverture(() => void charger());
 
 <template>
     <section ref="racine" class="rida-tableau" :data-rida="nom" @keydown="naviguer">
-        <SyntheseRida
-            :synthese="syn"
-            :ouvert="syntheseOuverte"
-            :retard-actif="config.retard"
-            :diffuser-actif="config.diffusable"
-            @basculer="syntheseOuverte = !syntheseOuverte"
-            @filtrer-statut="filtrerSur('statut', $event)"
-            @filtrer-porteur="filtrerSur('porteur', $event)"
-            @filtrer-thematique="filtrerSur('thematique', $event)"
-            @filtrer-retard="config = { ...config, retard: !config.retard }"
-            @filtrer-diffuser="config = { ...config, diffusable: !config.diffusable }"
-            @ouvrir-ligne="ouvrirLigne"
-        />
-        <div class="rida-tableau__barre">
-            <button type="button" class="rida-tableau__ajout" @click="ajouter">➕ Ajouter une ligne</button>
-            <OutilsTableau
-                v-model:config="config"
-                :valeurs="valeursFiltre"
-                :vues="vues"
-                :vue-id="vueId"
-                :themes="themesEcran"
-                @exporter="exportOuvert = true"
-                @asana="asanaOuvert = true"
-                @appliquer-vue="appliquerVue"
-                @enregistrer-vue="enregistrerVue"
-                @remplacer-vue="remplacerVue"
-                @supprimer-vue="supprimerVue"
-                @partager-vue="partagerVue"
+        <h2 class="rida-onglet-titre">RIDA {{ nom }}</h2>
+        <RubriqueRida id="tableau-synthese" teinte="jaune" titre="Synthèse" ouvert-par-defaut>
+            <SyntheseRida
+                :synthese="syn"
+                :ouvert="syntheseOuverte"
+                :retard-actif="config.retard"
+                :diffuser-actif="config.diffusable"
+                @basculer="syntheseOuverte = !syntheseOuverte"
+                @filtrer-statut="filtrerSur('statut', $event)"
+                @filtrer-porteur="filtrerSur('porteur', $event)"
+                @filtrer-thematique="filtrerSur('thematique', $event)"
+                @filtrer-retard="config = { ...config, retard: !config.retard }"
+                @filtrer-diffuser="config = { ...config, diffusable: !config.diffusable }"
+                @ouvrir-ligne="ouvrirLigne"
             />
-            <span class="rida-etat" role="status" aria-live="polite">
-                <template v-if="etat === 'enregistrement'">Enregistrement…</template>
-                <template v-else-if="etat === 'enregistre'">✅ Enregistré</template>
-                <template v-else-if="etat === 'erreur'">❌ Erreur d'enregistrement</template>
-            </span>
-            <span class="rida-tableau__compte">
-                {{ affichees.length
-                }}<template v-if="affichees.length !== lignes.length"> / {{ lignes.length }}</template>
-                ligne(s)
-            </span>
-        </div>
+        </RubriqueRida>
+        <RubriqueRida id="tableau-outils" teinte="vert" titre="Outils et filtres" ouvert-par-defaut>
+            <div class="rida-tableau__barre">
+                <button type="button" class="rida-tableau__ajout" @click="ajouter">➕ Ajouter une ligne</button>
+                <OutilsTableau
+                    v-model:config="config"
+                    :valeurs="valeursFiltre"
+                    :vues="vues"
+                    :vue-id="vueId"
+                    :themes="themesEcran"
+                    @exporter="exportOuvert = true"
+                    @asana="asanaOuvert = true"
+                    @appliquer-vue="appliquerVue"
+                    @enregistrer-vue="enregistrerVue"
+                    @remplacer-vue="remplacerVue"
+                    @supprimer-vue="supprimerVue"
+                    @partager-vue="partagerVue"
+                />
+                <span class="rida-etat" role="status" aria-live="polite">
+                    <template v-if="etat === 'enregistrement'">Enregistrement…</template>
+                    <template v-else-if="etat === 'enregistre'">✅ Enregistré</template>
+                    <template v-else-if="etat === 'erreur'">❌ Erreur d'enregistrement</template>
+                </span>
+                <span class="rida-tableau__compte">
+                    {{ affichees.length
+                    }}<template v-if="affichees.length !== lignes.length"> / {{ lignes.length }}</template>
+                    ligne(s)
+                </span>
+            </div>
+        </RubriqueRida>
         <datalist :id="`ridaPorteurs${ridaId}`">
             <option v-for="p in porteurs" :key="p" :value="p" />
         </datalist>
-        <div class="rida-tableau__corps">
-            <div ref="defilement" class="rida-tableau__defilement" @scroll.passive="surDefilement">
-                <table
-                    class="rida-table rida-table--edition rida-themable"
-                    :class="{ 'rida-table--virtuelle': virtuel }"
-                    :aria-rowcount="affichees.length + 1"
-                    :aria-label="`Lignes du RIDA ${nom}`"
-                    :style="{ ...variablesTheme, width: `${largeurTotale}px` }"
-                >
-                    <colgroup>
-                        <col style="width: 30px" />
-                        <col v-for="c in colonnes" :key="c.cle" :style="{ width: `${c.largeur}px` }" />
-                        <col style="width: 92px" />
-                    </colgroup>
-                    <thead>
-                        <tr>
-                            <th
-                                scope="col"
-                                class="rida-fige"
-                                style="position: sticky; left: 0; z-index: 4"
-                                aria-label="Déplacer"
-                            ></th>
-                            <th
-                                v-for="(c, i) in colonnes"
-                                :key="c.cle"
-                                scope="col"
-                                :class="{ 'rida-fige': i === 0 }"
-                                :style="i === 0 ? { ...styleFige(i), zIndex: 4 } : {}"
-                                :aria-sort="
-                                    triDe(c.cle) ? (triDe(c.cle)?.sens === 'asc' ? 'ascending' : 'descending') : 'none'
-                                "
-                            >
-                                <button
-                                    type="button"
-                                    class="rida-tri"
-                                    :title="
-                                        c.cle === 'notes_internes_ans'
-                                            ? 'Privé : jamais exporté ni envoyé'
-                                            : 'Trier (Maj + clic : ajouter un tri)'
+        <RubriqueRida id="tableau-lignes" teinte="indigo" titre="Lignes du RIDA" ouvert-par-defaut>
+            <div class="rida-tableau__corps">
+                <div ref="defilement" class="rida-tableau__defilement" @scroll.passive="surDefilement">
+                    <table
+                        class="rida-table rida-table--edition rida-themable"
+                        :class="{ 'rida-table--virtuelle': virtuel }"
+                        :aria-rowcount="affichees.length + 1"
+                        :aria-label="`Lignes du RIDA ${nom}`"
+                        :style="{ ...variablesTheme, width: `${largeurTotale}px` }"
+                    >
+                        <colgroup>
+                            <col style="width: 30px" />
+                            <col v-for="c in colonnes" :key="c.cle" :style="{ width: `${c.largeur}px` }" />
+                            <col style="width: 92px" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th
+                                    scope="col"
+                                    class="rida-fige"
+                                    style="position: sticky; left: 0; z-index: 4"
+                                    aria-label="Déplacer"
+                                ></th>
+                                <th
+                                    v-for="(c, i) in colonnes"
+                                    :key="c.cle"
+                                    scope="col"
+                                    :class="{ 'rida-fige': i === 0 }"
+                                    :style="i === 0 ? { ...styleFige(i), zIndex: 4 } : {}"
+                                    :aria-sort="
+                                        triDe(c.cle)
+                                            ? triDe(c.cle)?.sens === 'asc'
+                                                ? 'ascending'
+                                                : 'descending'
+                                            : 'none'
                                     "
-                                    @click="trierPar(c.cle, $event)"
                                 >
-                                    {{ defColonne(c.cle)?.titre }}
-                                    <span v-if="triDe(c.cle)" aria-hidden="true">
-                                        {{ triDe(c.cle)?.sens === 'asc' ? '▲' : '▼'
-                                        }}<sub v-if="config.tri.length > 1">{{ rangTri(c.cle) }}</sub>
-                                    </span>
-                                </button>
-                                <span
-                                    class="rida-redim"
-                                    role="separator"
-                                    aria-label="Largeur de la colonne"
-                                    @pointerdown.prevent="redimensionner(c.cle, $event)"
-                                ></span>
-                            </th>
-                            <th scope="col"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-if="virtuel && fenetre.debut" class="rida-espace" aria-hidden="true">
-                            <td
-                                :colspan="colonnes.length + 2"
-                                :style="{ height: `${fenetre.debut * HAUTEUR_LIGNE}px` }"
-                            ></td>
-                        </tr>
-                        <tr
-                            v-for="(l, ir) in visibles"
-                            :key="l.id"
-                            :data-ligne="l.id"
-                            :aria-rowindex="fenetre.debut + ir + 2"
-                            :style="styles.get(l.id)?.ligne"
-                            :class="{
-                                'rida-ligne--ouverte': panneauId === l.id,
-                                'rida-ligne--survol': survolee === l.id && glissee !== l.id
-                            }"
-                            @dragover.prevent="ordonnable && (survolee = l.id)"
-                            @drop.prevent="lacher(l)"
-                        >
-                            <td class="rida-fige" style="position: sticky; left: 0; z-index: 2">
-                                <span
-                                    class="rida-poignee"
-                                    :class="{ 'rida-poignee--inactive': !ordonnable }"
-                                    :draggable="ordonnable"
-                                    :title="
-                                        ordonnable
-                                            ? 'Glisser pour déplacer la ligne'
-                                            : 'Déplacement possible sans filtre ni tri'
-                                    "
-                                    aria-hidden="true"
-                                    @dragstart="glissee = l.id"
-                                    @dragend="glissee = survolee = null"
-                                >
-                                    ⠿
-                                </span>
-                            </td>
-                            <template v-for="(c, i) in colonnes" :key="c.cle">
-                                <td
-                                    :class="{ 'rida-fige': i === 0, 'rida-num': c.cle === 'numero' }"
-                                    :style="{
-                                        ...styleFige(i),
-                                        ...styleColonneTheme(theme, c.cle),
-                                        ...styles.get(l.id)?.cellules[c.cle]
-                                    }"
-                                >
-                                    <template v-if="c.cle === 'numero'">{{ l.numero }}</template>
-                                    <input
-                                        v-else-if="c.cle === 'diffusable'"
-                                        type="checkbox"
-                                        :data-cell="`${l.id}:diffusable`"
-                                        :checked="!!l.diffusable"
-                                        :aria-label="`À diffuser, ligne ${l.numero}`"
-                                        @change="
-                                            enregistrer(l, 'diffusable', ($event.target as HTMLInputElement).checked)
-                                        "
-                                    />
-                                    <select
-                                        v-else-if="
-                                            c.cle === 'origine' || c.cle === 'thematique' || c.cle === 'priorite'
-                                        "
-                                        :data-cell="`${l.id}:${c.cle}`"
-                                        :value="l[c.cle]"
-                                        :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
-                                        @change="enregistrer(l, c.cle, saisie($event))"
-                                    >
-                                        <option value="">—</option>
-                                        <option v-for="v in valeurs(c.cle, l[c.cle])" :key="v" :value="v">
-                                            {{ v }}
-                                        </option>
-                                    </select>
-                                    <select
-                                        v-else-if="c.cle === 'type' || c.cle === 'statut'"
-                                        :data-cell="`${l.id}:${c.cle}`"
-                                        :value="l[c.cle]"
-                                        :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
-                                        @change="enregistrer(l, c.cle, saisie($event))"
-                                    >
-                                        <option v-for="v in valeurs(c.cle, l[c.cle])" :key="v" :value="v">
-                                            {{ v }}
-                                        </option>
-                                    </select>
-                                    <textarea
-                                        v-else-if="c.cle === 'description' || c.cle === 'notes_internes_ans'"
-                                        class="rida-description"
-                                        :class="{ 'rida-prive': c.cle === 'notes_internes_ans' }"
-                                        rows="2"
-                                        :data-cell="`${l.id}:${c.cle}`"
-                                        :value="l[c.cle]"
-                                        :aria-label="
+                                    <button
+                                        type="button"
+                                        class="rida-tri"
+                                        :title="
                                             c.cle === 'notes_internes_ans'
-                                                ? `Notes internes ANS (privé), ligne ${l.numero}`
-                                                : `Description, ligne ${l.numero}`
+                                                ? 'Privé : jamais exporté ni envoyé'
+                                                : 'Trier (Maj + clic : ajouter un tri)'
                                         "
-                                        @change="enregistrer(l, c.cle, saisie($event))"
-                                    ></textarea>
-                                    <input
-                                        v-else-if="
-                                            c.cle === 'date_ouverture' ||
-                                            c.cle === 'date_cible' ||
-                                            c.cle === 'date_cloture'
+                                        @click="trierPar(c.cle, $event)"
+                                    >
+                                        {{ defColonne(c.cle)?.titre }}
+                                        <span v-if="triDe(c.cle)" aria-hidden="true">
+                                            {{ triDe(c.cle)?.sens === 'asc' ? '▲' : '▼'
+                                            }}<sub v-if="config.tri.length > 1">{{ rangTri(c.cle) }}</sub>
+                                        </span>
+                                    </button>
+                                    <span
+                                        class="rida-redim"
+                                        role="separator"
+                                        aria-label="Largeur de la colonne"
+                                        @pointerdown.prevent="redimensionner(c.cle, $event)"
+                                    ></span>
+                                </th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-if="virtuel && fenetre.debut" class="rida-espace" aria-hidden="true">
+                                <td
+                                    :colspan="colonnes.length + 2"
+                                    :style="{ height: `${fenetre.debut * HAUTEUR_LIGNE}px` }"
+                                ></td>
+                            </tr>
+                            <tr
+                                v-for="(l, ir) in visibles"
+                                :key="l.id"
+                                :data-ligne="l.id"
+                                :aria-rowindex="fenetre.debut + ir + 2"
+                                :style="styles.get(l.id)?.ligne"
+                                :class="{
+                                    'rida-ligne--ouverte': panneauId === l.id,
+                                    'rida-ligne--survol': survolee === l.id && glissee !== l.id
+                                }"
+                                @dragover.prevent="ordonnable && (survolee = l.id)"
+                                @drop.prevent="lacher(l)"
+                            >
+                                <td class="rida-fige" style="position: sticky; left: 0; z-index: 2">
+                                    <span
+                                        class="rida-poignee"
+                                        :class="{ 'rida-poignee--inactive': !ordonnable }"
+                                        :draggable="ordonnable"
+                                        :title="
+                                            ordonnable
+                                                ? 'Glisser pour déplacer la ligne'
+                                                : 'Déplacement possible sans filtre ni tri'
                                         "
-                                        type="date"
-                                        :data-cell="`${l.id}:${c.cle}`"
-                                        :value="l[c.cle] ?? ''"
-                                        :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
-                                        @change="enregistrer(l, c.cle, saisie($event))"
-                                    />
-                                    <input
-                                        v-else-if="c.cle === 'porteur'"
-                                        :data-cell="`${l.id}:porteur`"
-                                        :value="l.porteur"
-                                        :list="`ridaPorteurs${ridaId}`"
-                                        :aria-label="`Porteur, ligne ${l.numero}`"
-                                        @change="enregistrer(l, 'porteur', saisie($event))"
-                                    />
+                                        aria-hidden="true"
+                                        @dragstart="glissee = l.id"
+                                        @dragend="glissee = survolee = null"
+                                    >
+                                        ⠿
+                                    </span>
                                 </td>
-                            </template>
-                            <td class="rida-actions">
-                                <button
-                                    type="button"
-                                    class="rida-bouton-ligne"
-                                    :aria-label="`Détail et commentaires de la ligne ${l.numero}`"
-                                    :title="l.a_revoir ? 'Commentaires à revoir' : 'Détail et commentaires'"
-                                    @click="panneauId = panneauId === l.id ? null : l.id"
-                                >
-                                    💬<small v-if="l.nb_commentaires">{{ l.nb_commentaires }}</small
-                                    ><span v-if="l.nb_mentions" class="rida-point" title="Mentions à traiter"></span
-                                    ><span v-if="l.a_revoir" aria-hidden="true">⚠</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    class="rida-bouton-ligne"
-                                    :aria-label="`Dupliquer la ligne ${l.numero}`"
-                                    title="Dupliquer"
-                                    @click="dupliquer(l)"
-                                >
-                                    ⧉
-                                </button>
-                                <button
-                                    type="button"
-                                    class="rida-supprimer"
-                                    :aria-label="`Supprimer la ligne ${l.numero}`"
-                                    @click="supprimer(l)"
-                                >
-                                    🗑
-                                </button>
-                            </td>
-                        </tr>
-                        <tr v-if="virtuel && fenetre.fin < affichees.length" class="rida-espace" aria-hidden="true">
-                            <td
-                                :colspan="colonnes.length + 2"
-                                :style="{ height: `${(affichees.length - fenetre.fin) * HAUTEUR_LIGNE}px` }"
-                            ></td>
-                        </tr>
-                        <tr v-if="!affichees.length">
-                            <td :colspan="colonnes.length + 2" class="rida-vide">
-                                {{
-                                    lignes.length
-                                        ? 'Aucune ligne ne correspond aux filtres.'
-                                        : 'Aucune ligne : « Ajouter une ligne ».'
-                                }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                <template v-for="(c, i) in colonnes" :key="c.cle">
+                                    <td
+                                        :class="{ 'rida-fige': i === 0, 'rida-num': c.cle === 'numero' }"
+                                        :style="{
+                                            ...styleFige(i),
+                                            ...styleColonneTheme(theme, c.cle),
+                                            ...styles.get(l.id)?.cellules[c.cle]
+                                        }"
+                                    >
+                                        <template v-if="c.cle === 'numero'">{{ l.numero }}</template>
+                                        <input
+                                            v-else-if="c.cle === 'diffusable'"
+                                            type="checkbox"
+                                            :data-cell="`${l.id}:diffusable`"
+                                            :checked="!!l.diffusable"
+                                            :aria-label="`À diffuser, ligne ${l.numero}`"
+                                            @change="
+                                                enregistrer(
+                                                    l,
+                                                    'diffusable',
+                                                    ($event.target as HTMLInputElement).checked
+                                                )
+                                            "
+                                        />
+                                        <select
+                                            v-else-if="
+                                                c.cle === 'origine' || c.cle === 'thematique' || c.cle === 'priorite'
+                                            "
+                                            :data-cell="`${l.id}:${c.cle}`"
+                                            :value="l[c.cle]"
+                                            :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
+                                            @change="enregistrer(l, c.cle, saisie($event))"
+                                        >
+                                            <option value="">—</option>
+                                            <option v-for="v in valeurs(c.cle, l[c.cle])" :key="v" :value="v">
+                                                {{ v }}
+                                            </option>
+                                        </select>
+                                        <select
+                                            v-else-if="c.cle === 'type' || c.cle === 'statut'"
+                                            :data-cell="`${l.id}:${c.cle}`"
+                                            :value="l[c.cle]"
+                                            :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
+                                            @change="enregistrer(l, c.cle, saisie($event))"
+                                        >
+                                            <option v-for="v in valeurs(c.cle, l[c.cle])" :key="v" :value="v">
+                                                {{ v }}
+                                            </option>
+                                        </select>
+                                        <textarea
+                                            v-else-if="c.cle === 'description' || c.cle === 'notes_internes_ans'"
+                                            class="rida-description"
+                                            :class="{ 'rida-prive': c.cle === 'notes_internes_ans' }"
+                                            rows="2"
+                                            :data-cell="`${l.id}:${c.cle}`"
+                                            :value="l[c.cle]"
+                                            :aria-label="
+                                                c.cle === 'notes_internes_ans'
+                                                    ? `Notes internes ANS (privé), ligne ${l.numero}`
+                                                    : `Description, ligne ${l.numero}`
+                                            "
+                                            @change="enregistrer(l, c.cle, saisie($event))"
+                                        ></textarea>
+                                        <input
+                                            v-else-if="
+                                                c.cle === 'date_ouverture' ||
+                                                c.cle === 'date_cible' ||
+                                                c.cle === 'date_cloture'
+                                            "
+                                            type="date"
+                                            :data-cell="`${l.id}:${c.cle}`"
+                                            :value="l[c.cle] ?? ''"
+                                            :aria-label="`${defColonne(c.cle)?.titre}, ligne ${l.numero}`"
+                                            @change="enregistrer(l, c.cle, saisie($event))"
+                                        />
+                                        <input
+                                            v-else-if="c.cle === 'porteur'"
+                                            :data-cell="`${l.id}:porteur`"
+                                            :value="l.porteur"
+                                            :list="`ridaPorteurs${ridaId}`"
+                                            :aria-label="`Porteur, ligne ${l.numero}`"
+                                            @change="enregistrer(l, 'porteur', saisie($event))"
+                                        />
+                                    </td>
+                                </template>
+                                <td class="rida-actions">
+                                    <button
+                                        type="button"
+                                        class="rida-bouton-ligne"
+                                        :aria-label="`Détail et commentaires de la ligne ${l.numero}`"
+                                        :title="l.a_revoir ? 'Commentaires à revoir' : 'Détail et commentaires'"
+                                        @click="panneauId = panneauId === l.id ? null : l.id"
+                                    >
+                                        💬<small v-if="l.nb_commentaires">{{ l.nb_commentaires }}</small
+                                        ><span v-if="l.nb_mentions" class="rida-point" title="Mentions à traiter"></span
+                                        ><span v-if="l.a_revoir" aria-hidden="true">⚠</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rida-bouton-ligne"
+                                        :aria-label="`Dupliquer la ligne ${l.numero}`"
+                                        title="Dupliquer"
+                                        @click="dupliquer(l)"
+                                    >
+                                        ⧉
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rida-supprimer"
+                                        :aria-label="`Supprimer la ligne ${l.numero}`"
+                                        @click="supprimer(l)"
+                                    >
+                                        🗑
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="virtuel && fenetre.fin < affichees.length" class="rida-espace" aria-hidden="true">
+                                <td
+                                    :colspan="colonnes.length + 2"
+                                    :style="{ height: `${(affichees.length - fenetre.fin) * HAUTEUR_LIGNE}px` }"
+                                ></td>
+                            </tr>
+                            <tr v-if="!affichees.length">
+                                <td :colspan="colonnes.length + 2" class="rida-vide">
+                                    {{
+                                        lignes.length
+                                            ? 'Aucune ligne ne correspond aux filtres.'
+                                            : 'Aucune ligne : « Ajouter une ligne ».'
+                                    }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <PanneauLigne
+                    v-if="ligneOuverte"
+                    :rida-id="ridaId"
+                    :ligne="ligneOuverte"
+                    @fermer="panneauId = null"
+                    @erreur="emit('erreur', $event)"
+                    @modifie="rechargerLignes"
+                    @enregistrer="(champ, valeur) => ligneOuverte && enregistrer(ligneOuverte, champ, valeur)"
+                />
             </div>
-            <PanneauLigne
-                v-if="ligneOuverte"
-                :rida-id="ridaId"
-                :ligne="ligneOuverte"
-                @fermer="panneauId = null"
-                @erreur="emit('erreur', $event)"
-                @modifie="rechargerLignes"
-                @enregistrer="(champ, valeur) => ligneOuverte && enregistrer(ligneOuverte, champ, valeur)"
-            />
-        </div>
+        </RubriqueRida>
         <SynchroAsana
             v-if="asanaOuvert"
             :rida-id="ridaId"

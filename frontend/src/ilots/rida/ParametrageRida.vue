@@ -59,6 +59,7 @@ onMounted(() => void charger());
 
 <template>
     <section class="rida-param">
+        <h2 class="rida-onglet-titre">Paramétrage</h2>
         <RubriqueRida id="listes" teinte="lavande" titre="Listes de valeurs">
             <div class="rida-param__listes">
                 <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">

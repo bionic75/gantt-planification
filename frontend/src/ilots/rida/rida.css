@@ -1834,3 +1834,9 @@ button.rida-pastille--active {
     font-weight: 700;
     text-decoration: none;
 }
+
+/* Titre d'onglet : même présentation que les autres applications */
+.rida-onglet-titre {
+    margin: 4px 0 12px;
+    font-size: 1.3rem;
+}

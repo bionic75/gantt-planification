@@ -4,10 +4,10 @@
 import { onMounted, ref, watch } from 'vue';
 import AppSectionAdmin, { type TeinteSection } from '@/composants/AppSectionAdmin.vue';
 
-const props = defineProps<{ id: string; titre: string; teinte: TeinteSection }>();
+const props = defineProps<{ id: string; titre: string; teinte: TeinteSection; ouvertParDefaut?: boolean }>();
 
 const CLE = 'rida.param.rubriques';
-const ouverte = ref(false);
+const ouverte = ref(props.ouvertParDefaut ?? false);
 
 function lire(): Record<string, boolean> {
     try {
