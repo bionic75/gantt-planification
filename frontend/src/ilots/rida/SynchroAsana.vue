@@ -2,12 +2,7 @@
      envoi manuel et jamais automatique, journal des envois. Sens unique : application → ASANA. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import {
-    apiRida,
-    type EntreeJournalAsana,
-    type ProgressionAsana,
-    type RapportAsana
-} from '@/api/rida';
+import { apiRida, type EntreeJournalAsana, type ProgressionAsana, type RapportAsana } from '@/api/rida';
 import AppModal from '@/composants/AppModal.vue';
 import { useConfirmation } from '@/composants/confirmation';
 import { horodatageFr } from './calculs';
