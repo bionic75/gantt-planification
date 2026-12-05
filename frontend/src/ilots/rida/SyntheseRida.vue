@@ -4,7 +4,14 @@
 import { dateFr } from './calculs';
 import type { Synthese } from './tableau';
 
-defineProps<{ synthese: Synthese; ouvert: boolean; retardActif?: boolean; diffuserActif?: boolean }>();
+defineProps<{
+    synthese: Synthese;
+    ouvert: boolean;
+    retardActif?: boolean;
+    diffuserActif?: boolean;
+    /** Statut filtré par un raccourci de la synthèse */
+    statutActif?: string;
+}>();
 const emit = defineEmits<{
     basculer: [];
     filtrerStatut: [string];
@@ -39,6 +46,8 @@ const MAX_REPARTITION = 6;
                 :key="s.valeur"
                 type="button"
                 class="rida-pastille"
+                :class="{ 'rida-pastille--active': statutActif === s.valeur }"
+                :aria-pressed="statutActif === s.valeur"
                 :title="`Filtrer : ${s.valeur}`"
                 @click="emit('filtrerStatut', s.valeur)"
             >

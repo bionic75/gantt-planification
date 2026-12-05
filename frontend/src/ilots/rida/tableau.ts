@@ -88,6 +88,37 @@ export const configParDefaut = (): ConfigVue => ({
     themeId: null
 });
 
+export type RaccourciSynthese =
+    { type: 'retard' } | { type: 'diffusable' } | { type: 'valeur'; champ: ChampFiltre; valeur: string };
+
+/** Valeur choisie par un raccourci de la synthèse quand elle porte sur un champ filtrable */
+const valeurFiltre = (v: string) => (v === '(sans porteur)' || v === '(sans thématique)' ? '' : v);
+
+/** Le raccourci est-il le seul filtre actif de la configuration ? */
+export function raccourciActif(c: ConfigVue, r: RaccourciSynthese): boolean {
+    const champs = Object.entries(c.filtres).filter(([, v]) => v?.length);
+    if (r.type === 'retard') return c.retard && !c.diffusable && !c.masquerFermees && !champs.length;
+    if (r.type === 'diffusable') return c.diffusable && !c.retard && !c.masquerFermees && !champs.length;
+    const v = c.filtres[r.champ];
+    return (
+        !c.retard &&
+        !c.diffusable &&
+        !c.masquerFermees &&
+        champs.length === 1 &&
+        v?.length === 1 &&
+        v[0] === valeurFiltre(r.valeur)
+    );
+}
+
+/** Un seul filtre à la fois depuis la synthèse : le raccourci remplace les autres filtres ; un second clic le retire */
+export function appliquerRaccourciSynthese(c: ConfigVue, r: RaccourciSynthese): ConfigVue {
+    const vierge: ConfigVue = { ...c, filtres: {}, retard: false, diffusable: false, masquerFermees: false };
+    if (raccourciActif(c, r)) return vierge;
+    if (r.type === 'retard') return { ...vierge, retard: true };
+    if (r.type === 'diffusable') return { ...vierge, diffusable: true };
+    return { ...vierge, filtres: { [r.champ]: [valeurFiltre(r.valeur)] } };
+}
+
 /** Reconstruit une configuration complète depuis ce qui est stocké (vue ancienne, champ inconnu, valeur douteuse) */
 export function normaliserConfig(brut: unknown): ConfigVue {
     const base = configParDefaut();

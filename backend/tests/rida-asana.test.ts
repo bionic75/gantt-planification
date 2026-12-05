@@ -649,6 +649,10 @@ describe('champs étendus et tableau dans le brief du projet', () => {
         expect(asanaEtat.pieces).toHaveLength(1);
         expect(asanaEtat.pieces[0].name).toMatch(/^SI-SAMU_RIDA_.+_\d{8}_\d{4}.*\.xlsx$/);
         expect(asanaEtat.pieces[0].taille).toBeGreaterThan(1000);
+        const journal = (await admin.get(`/api/rida/${ridaId}/asana/journal`)).data;
+        const det = (await admin.get(`/api/rida/${ridaId}/asana/journal/${journal[0].id}`)).data.detail;
+        expect(det.brief).toEqual({ etat: 'tableau' });
+        expect(det.piece_jointe).toMatchObject({ etat: 'ok' });
         // Version d'un autre jour : retrouvée par son motif (date et heure quelconques) puis remplacée
         asanaEtat.pieces[0].name = asanaEtat.pieces[0].name.replace(/_\d{8}_\d{4}/, '_01012020_0000');
         await envoyer(corps);
@@ -658,5 +662,19 @@ describe('champs étendus et tableau dans le brief du projet', () => {
 
     it('la progression est publiée pendant un envoi puis retirée', async () => {
         expect((await admin.get(`/api/rida/${ridaId}/asana/progression`)).data).toBeNull();
+    });
+
+    it("journal : une entrée ou tout l'historique effacés, réservé à l'administrateur", async () => {
+        await envoyer({ portee: 'tout', taches: false, brief: true });
+        const avant = (await admin.get(`/api/rida/${ridaId}/asana/journal`)).data as Array<{ id: number }>;
+        expect(avant.length).toBeGreaterThan(1);
+        expect((await simple.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(403);
+        expect((await simple.delete(`/api/rida/${ridaId}/asana/journal`)).status).toBe(403);
+        expect((await admin.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(200);
+        expect((await admin.delete(`/api/rida/${ridaId}/asana/journal/${avant[0].id}`)).status).toBe(404);
+        expect((await admin.get(`/api/rida/${ridaId}/asana/journal`)).data).toHaveLength(avant.length - 1);
+        const r = await admin.delete(`/api/rida/${ridaId}/asana/journal`);
+        expect(r.data).toMatchObject({ success: true, supprimees: avant.length - 1 });
+        expect((await admin.get(`/api/rida/${ridaId}/asana/journal`)).data).toEqual([]);
     });
 });

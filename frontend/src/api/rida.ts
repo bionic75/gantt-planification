@@ -321,6 +321,19 @@ export interface DemandeMail extends DemandeExport {
     eml?: boolean;
 }
 
+export interface BilanEnvoiMails {
+    success: boolean;
+    batchId: string;
+    enqueued: number;
+    destinataires: string[];
+    sansDestinataire: string[];
+}
+
+export interface DestinatairePropose {
+    nom: string;
+    email: string;
+}
+
 export interface MailRida {
     destinataire: string;
     chef_projet: string;
@@ -537,6 +550,9 @@ export const apiRida = {
     mails: (corps: DemandeMail) => api.post<{ mails: MailRida[] }>('/rida/export/mail', corps),
     relance: (corps: DemandeMail & { porteur: string; seulement_retard?: boolean }) =>
         api.post<{ mails: MailRida[] }>('/rida/relance', corps),
+    destinatairesMail: (q: string) => api.get<DestinatairePropose[]>(`/rida/destinataires?q=${encodeURIComponent(q)}`),
+    envoyerMails: (corps: DemandeMail & { destinataires?: string[] }) =>
+        api.post<BilanEnvoiMails>('/rida/export/mail/envoyer', corps),
     mailsZip: (corps: DemandeMail) => telecharger('/rida/export/mail/zip', corps, 'RIDA_mails.zip'),
     asanaApercu: (id: number, corps: { portee: PorteeAsana; lignes?: number[] }) =>
         api.post<RapportAsana>(`/rida/${id}/asana/apercu`, corps),
@@ -546,12 +562,18 @@ export const apiRida = {
     ) => api.post<RapportAsana>(`/rida/${id}/asana/envoyer`, corps),
     asanaProgression: (id: number) => api.get<ProgressionAsana | null>(`/rida/${id}/asana/progression`),
     asanaJournal: (id: number) => api.get<EntreeJournalAsana[]>(`/rida/${id}/asana/journal`),
+    asanaSupprimerJournal: (id: number, journalId?: number) =>
+        api.delete<{ success: boolean; supprimees: number }>(
+            `/rida/${id}/asana/journal${journalId === undefined ? '' : `/${journalId}`}`
+        ),
     asanaJournalDetail: (id: number, journalId: number) =>
         api.get<{
             detail: {
                 lignes?: LigneSynchro[];
                 orphelines?: Array<{ gid: string; nom: string }>;
                 avertissements?: string[];
+                brief?: { etat: string; message?: string };
+                piece_jointe?: { etat: string; nom?: string; message?: string };
             };
         }>(`/rida/${id}/asana/journal/${journalId}`),
     formatFichier: () => api.get<FormatFichier>('/rida/format-fichier'),

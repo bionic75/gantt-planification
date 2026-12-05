@@ -1,5 +1,5 @@
-<!-- RIDA › fenêtre d'export : archive Excel (un onglet par RIDA) ou mails par chef de projet (aperçu, .eml, copie du
-     tableau + ouverture du mail). Rien n'est envoyé par l'application. -->
+<!-- RIDA › fenêtre d'export : archive Excel (un onglet par RIDA) ou envoi des mails aux chefs de projet (aperçu,
+     destinataires multiples, confirmation puis mise en file d'envoi ; brouillons .eml possibles). -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import {
@@ -13,6 +13,10 @@ import {
     type ThemeRida
 } from '@/api/rida';
 import AppModal from '@/composants/AppModal.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { questionEnvoi } from '@/outils/courriels';
+import ChampDestinataires from './ChampDestinataires.vue';
+import { suivreEnvoiMail } from './suiviEnvoiMail';
 import {
     colonnesInitiales,
     COLONNES_EXPORT,
@@ -44,7 +48,9 @@ const modeles = ref<ModeleMail[]>([]);
 const modeleId = ref('');
 const objet = ref('');
 const intro = ref('');
-const destinataire = ref('');
+const adresses = ref<string[]>([]);
+const premiereAdresse = computed(() => adresses.value[0] ?? '');
+const confirmer = useConfirmation();
 const mails = ref<MailRida[]>([]);
 const choisi = ref(0);
 const occupe = ref(false);
@@ -96,7 +102,7 @@ const exporterExcel = () =>
 
 const apercu = () =>
     envelopper(async () => {
-        mails.value = (await apiRida.mails({ ...base(), destinataire: destinataire.value, eml: false })).mails;
+        mails.value = (await apiRida.mails({ ...base(), destinataire: premiereAdresse.value, eml: false })).mails;
         choisi.value = 0;
         if (!mails.value.length) info.value = 'Aucun mail : aucune ligne à diffuser (ou pas de chef de projet).';
     });
@@ -126,8 +132,24 @@ const copierEtOuvrir = (m: MailRida) =>
 
 const telechargerZip = () =>
     envelopper(async () => {
-        await apiRida.mailsZip({ ...base(), destinataire: destinataire.value });
+        await apiRida.mailsZip({ ...base(), destinataire: premiereAdresse.value });
         info.value = 'Archive des brouillons .eml téléchargée.';
+    });
+
+/** Confirmation, mise en file d'envoi par le serveur, fermeture de la fenêtre, puis suivi de l'envoi en bas de page */
+const envoyer = () =>
+    envelopper(async () => {
+        const sujet = objet.value.trim() || undefined;
+        const question = adresses.value.length
+            ? questionEnvoi(adresses.value, sujet)
+            : `${sujet ? `Un courriel « ${sujet} »` : 'Un courriel'} sera envoyé au chef de projet de chaque RIDA.`;
+        if (!(await confirmer(question, 'Envoyer', { danger: false }))) return;
+        const bilan = await apiRida.envoyerMails({ ...base(), destinataires: adresses.value });
+        const remarque = bilan.sansDestinataire.length
+            ? `Sans destinataire (aucun e-mail de chef de projet) : ${bilan.sansDestinataire.join(' ; ')}.`
+            : '';
+        suivreEnvoiMail(bilan.batchId, bilan.enqueued, bilan.destinataires, remarque);
+        emit('close');
     });
 
 function appliquerModele() {
@@ -153,35 +175,19 @@ onMounted(async () => {
 </script>
 
 <template>
-    <AppModal id="ridaExportModal" :opened="true" title="Exporter" @close="emit('close')">
+    <AppModal
+        id="ridaExportModal"
+        :opened="true"
+        :title="onglet === 'excel' ? 'Exporter en Excel' : 'Envoyer par mail'"
+        @close="emit('close')"
+    >
         <div class="rida-export">
             <p class="rida-export__cible">
                 {{ ridas.length }} RIDA :
                 {{ ridas.map(r => r.nom).join(', ') }}
             </p>
-            <div class="rida-export__onglets" role="tablist">
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="onglet === 'excel'"
-                    :class="{ active: onglet === 'excel' }"
-                    @click="onglet = 'excel'"
-                >
-                    Archive Excel
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="onglet === 'mail'"
-                    :class="{ active: onglet === 'mail' }"
-                    @click="onglet = 'mail'"
-                >
-                    Mails aux chefs de projet
-                </button>
-            </div>
-
             <fieldset class="rida-export__colonnes">
-                <legend>Colonnes</legend>
+                <legend>{{ onglet === 'mail' ? 'Colonnes à afficher dans le mail' : 'Colonnes' }}</legend>
                 <label v-for="c in COLONNES_EXPORT" :key="c.cle">
                     <input
                         v-model="colonnes"
@@ -239,13 +245,7 @@ onMounted(async () => {
                     <textarea v-model="intro" rows="3"></textarea>
                 </label>
                 <small>Variables : {samu} {chef_projet} {date} {nb_actions}</small>
-                <label>
-                    Destinataire (vide : chef de projet du RIDA)
-                    <input v-model="destinataire" type="email" placeholder="prenom.nom@exemple.fr" />
-                </label>
-                <p class="rida-export__aide">
-                    Lignes présélectionnées : « À diffuser » et non closes. Un mail par chef de projet.
-                </p>
+                <ChampDestinataires v-model="adresses" libelle="Destinataire(s)" />
                 <div class="rida-export__actions">
                     <button type="button" :disabled="occupe" @click="apercu">👁 Aperçu</button>
                     <button type="button" :disabled="occupe || !mails.length" @click="telechargerZip">
@@ -294,6 +294,11 @@ onMounted(async () => {
                 </div>
             </template>
             <p v-if="info" class="rida-export__info" role="status">{{ info }}</p>
+            <div v-if="onglet === 'mail'" class="rida-export__pied">
+                <button type="button" class="rida-export__action" :disabled="occupe" @click="envoyer">
+                    ✉ Mails au(x) chef(s) de projet
+                </button>
+            </div>
         </div>
     </AppModal>
 </template>

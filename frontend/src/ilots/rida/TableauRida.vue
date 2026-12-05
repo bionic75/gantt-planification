@@ -25,6 +25,7 @@ import SynchroAsana from './SynchroAsana.vue';
 import { fenetreVisible, HAUTEUR_LIGNE, scrollPourLigne, SEUIL_FENETRE } from './fenetre';
 import { styleColonneTheme, THEME_ORIGINE, themeVersCss } from './themes';
 import {
+    appliquerRaccourciSynthese,
     appliquerRegles,
     basculerTri,
     CHAMPS_FILTRE,
@@ -33,11 +34,13 @@ import {
     filtrer,
     filtreActif,
     normaliserConfig,
+    raccourciActif,
     synthese,
     trier,
     type ChampFiltre,
     type CleColonne,
-    type ConfigVue
+    type ConfigVue,
+    type RaccourciSynthese
 } from './tableau';
 
 const props = defineProps<{ ridaId: number; nom: string; actif?: boolean }>();
@@ -54,6 +57,11 @@ const themes = ref<ThemeRida[]>([]);
 const themeDefaut = ref<number | null>(null);
 const themeRida = ref<number | null>(null);
 const exportOuvert = ref(false);
+const ongletExport = ref<'excel' | 'mail'>('excel');
+function ouvrirExport(onglet: 'excel' | 'mail') {
+    ongletExport.value = onglet;
+    exportOuvert.value = true;
+}
 const asanaOuvert = ref(false);
 const panneauId = ref<number | null>(null);
 const syntheseOuverte = ref(false);
@@ -436,15 +444,17 @@ async function supprimerVue() {
 
 // ---------- Raccourcis du bandeau de synthèse ----------
 
-const filtrerSur = (champ: ChampFiltre, valeur: string) => {
-    config.value = {
-        ...config.value,
-        filtres: {
-            ...config.value.filtres,
-            [champ]: [valeur === '(sans porteur)' || valeur === '(sans thématique)' ? '' : valeur]
-        }
-    };
+// Un seul filtre à la fois depuis la synthèse : le raccourci remplace les autres, un second clic le retire
+const raccourci = (r: RaccourciSynthese) => {
+    config.value = appliquerRaccourciSynthese(config.value, r);
 };
+const filtrerSur = (champ: ChampFiltre, valeur: string) => raccourci({ type: 'valeur', champ, valeur });
+const statutFiltre = computed(() => {
+    const s = config.value.filtres.statut;
+    return s?.length === 1 && raccourciActif(config.value, { type: 'valeur', champ: 'statut', valeur: s[0] ?? '' })
+        ? s[0]
+        : undefined;
+});
 
 function ouvrirLigne(id: number) {
     panneauId.value = id;
@@ -500,42 +510,49 @@ surReouverture(() => void charger());
                 :ouvert="syntheseOuverte"
                 :retard-actif="config.retard"
                 :diffuser-actif="config.diffusable"
+                :statut-actif="statutFiltre"
                 @basculer="syntheseOuverte = !syntheseOuverte"
                 @filtrer-statut="filtrerSur('statut', $event)"
                 @filtrer-porteur="filtrerSur('porteur', $event)"
                 @filtrer-thematique="filtrerSur('thematique', $event)"
-                @filtrer-retard="config = { ...config, retard: !config.retard }"
-                @filtrer-diffuser="config = { ...config, diffusable: !config.diffusable }"
+                @filtrer-retard="raccourci({ type: 'retard' })"
+                @filtrer-diffuser="raccourci({ type: 'diffusable' })"
                 @ouvrir-ligne="ouvrirLigne"
             />
         </RubriqueRida>
         <RubriqueRida id="tableau-outils" teinte="vert" titre="Outils et filtres" ouvert-par-defaut>
             <div class="rida-tableau__barre">
-                <button type="button" class="rida-tableau__ajout" @click="ajouter">➕ Ajouter une ligne</button>
                 <OutilsTableau
                     v-model:config="config"
                     :valeurs="valeursFiltre"
                     :vues="vues"
                     :vue-id="vueId"
                     :themes="themesEcran"
-                    @exporter="exportOuvert = true"
+                    @exporter="ouvrirExport('excel')"
+                    @envoyer="ouvrirExport('mail')"
                     @asana="asanaOuvert = true"
                     @appliquer-vue="appliquerVue"
                     @enregistrer-vue="enregistrerVue"
                     @remplacer-vue="remplacerVue"
                     @supprimer-vue="supprimerVue"
                     @partager-vue="partagerVue"
-                />
-                <span class="rida-etat" role="status" aria-live="polite">
-                    <template v-if="etat === 'enregistrement'">Enregistrement…</template>
-                    <template v-else-if="etat === 'enregistre'">✅ Enregistré</template>
-                    <template v-else-if="etat === 'erreur'">❌ Erreur d'enregistrement</template>
-                </span>
-                <span class="rida-tableau__compte">
-                    {{ affichees.length
-                    }}<template v-if="affichees.length !== lignes.length"> / {{ lignes.length }}</template>
-                    ligne(s)
-                </span>
+                >
+                    <template #ajout>
+                        <button type="button" class="rida-tableau__ajout" @click="ajouter">➕ Ajouter une ligne</button>
+                    </template>
+                    <template #etat>
+                        <span class="rida-etat" role="status" aria-live="polite">
+                            <template v-if="etat === 'enregistrement'">Enregistrement…</template>
+                            <template v-else-if="etat === 'enregistre'">✅ Enregistré</template>
+                            <template v-else-if="etat === 'erreur'">❌ Erreur d'enregistrement</template>
+                        </span>
+                        <span class="rida-tableau__compte">
+                            {{ affichees.length
+                            }}<template v-if="affichees.length !== lignes.length"> / {{ lignes.length }}</template>
+                            ligne(s)
+                        </span>
+                    </template>
+                </OutilsTableau>
             </div>
         </RubriqueRida>
         <datalist :id="`ridaPorteurs${ridaId}`">
@@ -790,7 +807,6 @@ surReouverture(() => void charger());
             v-if="asanaOuvert"
             :rida-id="ridaId"
             :nom="nom"
-            :lignes-affichees="filtreActif(config) ? affichees.map(l => l.id) : undefined"
             @close="asanaOuvert = false"
             @erreur="emit('erreur', $event)"
             @envoye="rechargerLignes"
@@ -800,6 +816,7 @@ surReouverture(() => void charger());
             :ridas="[{ id: ridaId, nom }]"
             :lignes="lignesExportees"
             :visibles="colonnesVisibles"
+            :onglet-initial="ongletExport"
             :theme-id="config.themeId ?? themeRida"
             @close="exportOuvert = false"
             @erreur="emit('erreur', $event)"

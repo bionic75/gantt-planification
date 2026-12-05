@@ -15,6 +15,7 @@ import { surReouverture } from '@/ilots/activation';
 import { deconnecterDepuisApplication, quitterDeplacementsVersPlanification } from '@/ilots/navigation/navigation';
 import FenetreMessage from '@/ilots/saisie/FenetreMessage.vue';
 import { useSessionStore } from '@/stores/session';
+import BandeauEnvoiMail from './BandeauEnvoiMail.vue';
 import ListeRidas from './ListeRidas.vue';
 import ParametrageRida from './ParametrageRida.vue';
 import ParPorteur from './ParPorteur.vue';
@@ -79,6 +80,7 @@ surReouverture(() => {
 
 <template>
     <PastillesApplication ref="pastilles" prefixe="rida" />
+    <BandeauEnvoiMail />
     <EnTeteApplication titre="RIDA" prefixe="rida" :session="session" @deconnexion="deconnexion = true">
         <template #onglets>
             <button

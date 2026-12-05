@@ -320,6 +320,24 @@ export async function updateReferentiel(id: unknown, corps: any) {
 }
 
 /** Comptes actifs proposés comme chef de projet (identité seulement) */
+/** Comptes actifs dont le nom ou l'adresse commence par la saisie (proposition de destinataires du mail) */
+export async function rechercherDestinataires(q: unknown) {
+    const saisie = String(q ?? '')
+        .trim()
+        .toLowerCase();
+    if (saisie.length < 2) return [];
+    const users = await prisma.user.findMany({
+        where: { actif: 1 },
+        select: { prenom: true, nom: true, email: true },
+        orderBy: [{ nom: 'asc' }, { prenom: 'asc' }]
+    });
+    return users
+        .filter(u => u.email)
+        .map(u => ({ nom: `${u.prenom} ${u.nom}`.trim(), email: String(u.email) }))
+        .filter(u => [u.nom, u.email, ...u.nom.split(/\s+/)].some(mot => mot.toLowerCase().startsWith(saisie)))
+        .slice(0, 10);
+}
+
 export async function listUtilisateurs() {
     const users = await prisma.user.findMany({
         where: { actif: 1 },

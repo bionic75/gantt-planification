@@ -46,6 +46,8 @@ router.put('/rida/format-fichier', acces, requireAdmin, h(ctrl.saveFormatFichier
 router.post('/rida/format-fichier/apercu', acces, requireAdmin, h(ctrl.apercuFormatFichier));
 router.post('/rida/export/xlsx', acces, h(ctrl.exportExcel));
 router.post('/rida/export/mail', acces, h(ctrl.exportMail));
+router.get('/rida/destinataires', acces, h(ctrl.destinatairesMail));
+router.post('/rida/export/mail/envoyer', acces, h(ctrl.exportMailEnvoyer));
 router.post('/rida/export/mail/zip', acces, h(ctrl.exportMailZip));
 router.post('/rida/relance', acces, h(ctrl.exportRelance));
 
@@ -70,6 +72,8 @@ router.post('/rida/:id/asana/apercu', acces, h(ctrl.asanaApercu));
 router.post('/rida/:id/asana/envoyer', acces, h(ctrl.asanaEnvoyer));
 router.get('/rida/:id/asana/progression', acces, h(ctrl.asanaProgression));
 router.get('/rida/:id/asana/journal', acces, h(ctrl.asanaJournal));
+router.delete('/rida/:id/asana/journal', acces, requireAdmin, h(ctrl.asanaJournalSupprimer));
+router.delete('/rida/:id/asana/journal/:journalId', acces, requireAdmin, h(ctrl.asanaJournalSupprimer));
 router.get('/rida/:id/asana/journal/:journalId', acces, h(ctrl.asanaJournalDetail));
 
 router.get('/rida/:id/lignes', acces, h(ctrl.lignes));

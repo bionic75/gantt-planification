@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-399 routes, par module (`backend/src/modules/<module>`) :
+403 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -436,7 +436,9 @@ Protections :
 | POST | `/api/rida/:id/asana/apercu` | rida |
 | POST | `/api/rida/:id/asana/envoyer` | rida |
 | GET | `/api/rida/:id/asana/journal` | rida |
+| DELETE | `/api/rida/:id/asana/journal` | admin |
 | GET | `/api/rida/:id/asana/journal/:journalId` | rida |
+| DELETE | `/api/rida/:id/asana/journal/:journalId` | admin |
 | GET | `/api/rida/:id/asana/progression` | rida |
 | GET | `/api/rida/:id/lignes` | rida |
 | POST | `/api/rida/:id/lignes` | rida |
@@ -457,7 +459,9 @@ Protections :
 | DELETE | `/api/rida/asana/correspondances/:id` | admin |
 | GET | `/api/rida/asana/projets` | rida |
 | GET | `/api/rida/asana/utilisateurs` | admin |
+| GET | `/api/rida/destinataires` | rida |
 | POST | `/api/rida/export/mail` | rida |
+| POST | `/api/rida/export/mail/envoyer` | rida |
 | POST | `/api/rida/export/mail/zip` | rida |
 | POST | `/api/rida/export/xlsx` | rida |
 | GET | `/api/rida/format-fichier` | rida |
