@@ -561,6 +561,17 @@ function tableauHtml(rida: RidaExport, colonnes: ColonneExport[], theme: ThemeCo
         : 'none';
     const marge = theme.densite === 'compact' ? '3px 5px' : '6px 9px';
     const police = `${theme.police}, Arial, sans-serif`;
+    // Colonnes de texte long : largeur fixée (celle du thème, en caractères) et retour à la ligne ; toutes les autres
+    // colonnes restent sur une ligne, sans troncature des en-têtes ni des valeurs
+    const LONGUES: string[] = ['description', 'commentaires', 'notes_internes_ans'];
+    const gabarit = (cle: ColonneExport) => {
+        if (!LONGUES.includes(cle)) return { attr: ' nowrap="nowrap"', style: { 'white-space': 'nowrap' } };
+        const px = Math.round((theme.colonnes[cle]?.largeur ?? LARGEURS[cle]) * 6.5) + 16;
+        return {
+            attr: ` width="${px}"`,
+            style: { width: `${px}px`, 'min-width': `${px}px`, 'white-space': 'normal', 'word-wrap': 'break-word' }
+        };
+    };
     const cadre = (fond: string, texte: string) =>
         css({
             'border-left': theme.bordures.colonnes ? bord : 'none',
@@ -573,15 +584,16 @@ function tableauHtml(rida: RidaExport, colonnes: ColonneExport[], theme: ThemeCo
             'vertical-align': 'top'
         });
     const entete = colonnes
-        .map(
-            cle =>
-                `<th style="${cadre(theme.entete.fond, theme.entete.texte)};${css({
-                    'font-size': `${theme.tailleEntete}pt`,
-                    'font-weight': theme.entete.gras ? 'bold' : 'normal',
-                    'font-style': theme.entete.italique ? 'italic' : 'normal',
-                    'text-align': theme.colonnes[cle]?.alignement ?? theme.entete.alignement
-                })}">${echapperHtml(TITRES[cle])}</th>`
-        )
+        .map(cle => {
+            const g = gabarit(cle);
+            return `<th${g.attr} style="${cadre(theme.entete.fond, theme.entete.texte)};${css({
+                ...g.style,
+                'font-size': `${theme.tailleEntete}pt`,
+                'font-weight': theme.entete.gras ? 'bold' : 'normal',
+                'font-style': theme.entete.italique ? 'italic' : 'normal',
+                'text-align': theme.colonnes[cle]?.alignement ?? theme.entete.alignement
+            })}">${echapperHtml(TITRES[cle])}</th>`;
+        })
         .join('');
     const corps = rida.lignes
         .map((l, rang) => {
@@ -589,13 +601,17 @@ function tableauHtml(rida: RidaExport, colonnes: ColonneExport[], theme: ThemeCo
             const cellules = colonnes
                 .map(cle => {
                     const s = styleCellule(theme, cle, rang, r);
-                    return `<td style="${cadre(s.fond, s.texte)};${css({
+                    const g = gabarit(cle);
+                    // Cellule vide : espace insécable, sinon Outlook n'affiche pas ses bordures
+                    const texte = echapperHtml(String(valeur(l, cle))).replace(/\n/g, '<br>') || '&nbsp;';
+                    return `<td${g.attr} style="${cadre(s.fond, s.texte)};${css({
+                        ...g.style,
                         'font-size': `${theme.tailleCorps}pt`,
                         'font-weight': s.gras ? 'bold' : 'normal',
                         'font-style': s.italique ? 'italic' : 'normal',
                         'text-decoration': s.barre ? 'line-through' : 'none',
                         'text-align': s.alignement
-                    })}">${echapperHtml(String(valeur(l, cle))).replace(/\n/g, '<br>')}</td>`;
+                    })}">${texte}</td>`;
                 })
                 .join('');
             return `<tr>${cellules}</tr>`;

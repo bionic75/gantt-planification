@@ -261,6 +261,25 @@ describe('export mail', () => {
         expect(sansChef).toMatchObject({ destinataire: '', rida_noms: ['SUPPORT_N2'] });
     });
 
+    it('mail : en-têtes et valeurs sur une ligne, colonnes de texte à largeur fixe, cellules vides gardant leurs bordures', async () => {
+        const { mails } = (await simple.post('/api/rida/export/mail', corps())).data;
+        const html = mails.find((m: any) => m.chef_projet).html as string;
+        const entetes = [...html.matchAll(/<th([^>]*)>([^<]*)<\/th>/g)];
+        expect(entetes.length).toBeGreaterThan(5);
+        for (const [, attrs, titre] of entetes) {
+            if (['Description', 'Commentaires'].includes(titre)) {
+                expect(attrs).toMatch(/width="\d+"/);
+                expect(attrs).not.toContain('nowrap');
+            } else {
+                expect(attrs, titre).toContain('nowrap="nowrap"');
+            }
+        }
+        expect(html).toContain('white-space:nowrap');
+        // aucune cellule de données vide : l'espace insécable maintient les bordures
+        expect(html).not.toMatch(/<td[^>]*><\/td>/);
+        expect(html).toContain('&nbsp;');
+    });
+
     it("HTML compatible messagerie : styles en ligne, rien d'externe, tout échappé, notes absentes", async () => {
         const { mails } = (await simple.post('/api/rida/export/mail', corps())).data;
         const html = mails.find((m: any) => m.chef_projet).html as string;
