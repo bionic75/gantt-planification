@@ -807,7 +807,6 @@ surReouverture(() => void charger());
             v-if="asanaOuvert"
             :rida-id="ridaId"
             :nom="nom"
-            :lignes-affichees="filtreActif(config) ? affichees.map(l => l.id) : undefined"
             @close="asanaOuvert = false"
             @erreur="emit('erreur', $event)"
             @envoye="rechargerLignes"
