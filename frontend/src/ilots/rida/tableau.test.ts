@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LigneRida, RegleFormat } from '@/api/rida';
 import {
+    appliquerRaccourciSynthese,
     appliquerRegles,
     basculerTri,
     configParDefaut,
@@ -8,8 +9,10 @@ import {
     filtrer,
     filtreActif,
     normaliserConfig,
+    raccourciActif,
     synthese,
-    trier
+    trier,
+    type ConfigVue
 } from './tableau';
 
 const JOUR = '2026-12-04';
@@ -289,5 +292,31 @@ describe('normaliserConfig : thème de la vue', () => {
         expect(normaliserConfig({ themeId: 'x' }).themeId).toBeNull();
         expect(normaliserConfig({ themeId: -1 }).themeId).toBeNull();
         expect(normaliserConfig({}).themeId).toBeNull();
+    });
+});
+
+describe('raccourcis de la synthèse : un seul filtre à la fois', () => {
+    it('un raccourci remplace les autres filtres, un second clic le retire', () => {
+        let c: ConfigVue = { ...configParDefaut(), diffusable: true, retard: true, filtres: { porteur: ['ANS'] } };
+        c = appliquerRaccourciSynthese(c, { type: 'valeur', champ: 'statut', valeur: 'En cours' });
+        expect(c).toMatchObject({ retard: false, diffusable: false, masquerFermees: false });
+        expect(c.filtres).toEqual({ statut: ['En cours'] });
+        expect(raccourciActif(c, { type: 'valeur', champ: 'statut', valeur: 'En cours' })).toBe(true);
+        c = appliquerRaccourciSynthese(c, { type: 'retard' });
+        expect(c.retard).toBe(true);
+        expect(c.filtres).toEqual({});
+        c = appliquerRaccourciSynthese(c, { type: 'diffusable' });
+        expect([c.retard, c.diffusable]).toEqual([false, true]);
+        c = appliquerRaccourciSynthese(c, { type: 'diffusable' });
+        expect(filtreActif(c)).toBe(false);
+    });
+
+    it('sans porteur : valeur vide ; la recherche texte est conservée', () => {
+        const c = appliquerRaccourciSynthese(
+            { ...configParDefaut(), recherche: 'fibre' },
+            { type: 'valeur', champ: 'porteur', valeur: '(sans porteur)' }
+        );
+        expect(c.filtres).toEqual({ porteur: [''] });
+        expect(c.recherche).toBe('fibre');
     });
 });

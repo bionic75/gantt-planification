@@ -316,12 +316,43 @@
 /* Barre d'outils */
 .rida-outils {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 100%;
+}
+/* Trois rangées : recherche et affichage, vues, exports et ASANA ; chacune avec son intitulé */
+.rida-outils__rangee {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
+.rida-outils__rangee::before {
+    flex: 0 0 150px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #4a6b4f;
+}
+.rida-outils__rangee--affichage::before {
+    content: 'Recherche et affichage';
+}
+.rida-outils__rangee--vues::before {
+    content: 'Vues';
+}
+.rida-outils__rangee--actions::before {
+    content: 'Exports et ASANA';
+}
 .rida-outils__recherche {
+    flex: 1 1 220px;
     min-width: 180px;
+}
+.rida-outils__etat {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
 }
 .rida-menu {
     position: relative;
