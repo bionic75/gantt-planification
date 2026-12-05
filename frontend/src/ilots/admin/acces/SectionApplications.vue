@@ -223,6 +223,10 @@ async function retirer(app: string, compte: CompteAcces) {
     background: #e0f2f1;
     stroke: #00796b;
 }
+.apps__vignette--rida {
+    background: #fff3e0;
+    stroke: #e65100;
+}
 .apps__vignette--analyse {
     background: #e8eaf6;
     stroke: #3949ab;
