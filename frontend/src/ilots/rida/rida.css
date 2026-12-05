@@ -1564,23 +1564,6 @@ button.rida-pastille--active {
     font-weight: 600;
 }
 
-.rida-asana__onglet {
-    padding: 12px 14px;
-    border: 1px solid #d5dbdb;
-    border-radius: 6px;
-    background: #f8fafb;
-}
-.rida-asana__onglet summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: #2c3e50;
-}
-.rida-asana__onglet ol {
-    margin: 10px 0;
-    padding-left: 22px;
-    line-height: 1.6;
-}
-
 /* Fenêtres d'export et de synchro ASANA : boîte assez large pour leur contenu, libellés sur une seule ligne */
 .gp-modale__boite:has(.rida-export),
 .gp-modale__boite:has(.rida-asana) {

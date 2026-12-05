@@ -147,29 +147,6 @@ onMounted(() => void chargerJournal().catch(e => emit('erreur', message(e))));
                 {{ nom }} → section « RIDA » du projet ASANA. Envoi manuel, sens unique : rien n'est lu depuis ASANA, et
                 une ligne supprimée ici n'est pas supprimée là-bas. Les notes internes ANS ne sont jamais envoyées.
             </p>
-            <details class="rida-asana__onglet">
-                <summary>Afficher les lignes dans un onglet « RIDA » d'ASANA</summary>
-                <p>
-                    ASANA ne permet pas de créer un onglet par programme : à faire une fois par projet, à la main. Les
-                    tâches arrivent dans la section « RIDA », l'onglet les affiche.
-                </p>
-                <ol>
-                    <li>
-                        Dans le projet ASANA, cliquer sur <strong>+</strong> à droite des onglets, puis choisir
-                        <strong>Liste</strong>.
-                    </li>
-                    <li>Renommer l'onglet en <strong>RIDA</strong> (clic droit sur l'onglet › Renommer).</li>
-                    <li>
-                        Replier les autres sections, ou ajouter un filtre <strong>Section</strong> sur « RIDA » : par
-                        défaut la liste montre tout le projet.
-                    </li>
-                    <li>
-                        Afficher les colonnes utiles (<strong>Options › Colonnes</strong>) : Type, Statut, Priorité,
-                        Thématique, N° RIDA, échéance, assigné.
-                    </li>
-                </ol>
-                <p>Le lien vers l'application figure dans la description du projet (« Lien RIDA : … »).</p>
-            </details>
             <label>
                 Contenu à publier
                 <select v-model="contenu" @change="changerPortee">
