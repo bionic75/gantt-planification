@@ -431,7 +431,39 @@ defineExpose({ charger });
                                 :aria-label="`Associer ${r.nom} à un projet ASANA`"
                                 @click="appariementPour = r"
                             >
-                                {{ r.asana_project_url ? '🔗' : '⛓‍💥' }}
+                                <svg
+                                    v-if="r.asana_project_url"
+                                    class="rida-liste__chaine rida-liste__chaine--liee"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                </svg>
+                                <svg
+                                    v-else
+                                    class="rida-liste__chaine rida-liste__chaine--libre"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                    <path d="M8 2v3M2 8h3M16 22v-3M22 16h-3" />
+                                </svg>
                             </button>
                             <a
                                 v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"

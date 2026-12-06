@@ -95,7 +95,7 @@ async function rompre() {
         <div class="rida-appariement">
             <p class="rida-appariement__actuel" role="status">
                 <template v-if="lie">
-                    🔗 {{ rida.nom }} est lié au projet
+                    {{ rida.nom }} est lié au projet
                     <strong>{{ nomActuel || rida.asana_project_url }}</strong>
                     <a
                         v-if="/^https?:\/\//i.test(rida.asana_project_url ?? '')"
@@ -105,7 +105,7 @@ async function rompre() {
                         >↗ ouvrir</a
                     >
                 </template>
-                <template v-else>⛓‍💥 {{ rida.nom }} n'est lié à aucun projet ASANA.</template>
+                <template v-else>{{ rida.nom }} n'est lié à aucun projet ASANA.</template>
             </p>
 
             <label class="rida-appariement__champ">
@@ -135,7 +135,7 @@ async function rompre() {
 
             <div class="rida-export__actions">
                 <button v-if="lie" type="button" class="rida-appariement__rompre" :disabled="occupe" @click="rompre">
-                    ⛓‍💥 Rompre le lien
+                    Rompre le lien
                 </button>
                 <button type="button" @click="emit('close')">Fermer</button>
             </div>

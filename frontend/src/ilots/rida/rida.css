@@ -1851,6 +1851,12 @@ button.rida-pastille--active {
 .rida-liste__asana input {
     width: calc(100% - 4rem);
 }
+.rida-liste__chaine--liee {
+    color: #1a56c4;
+}
+.rida-liste__chaine--libre {
+    color: #c0392b;
+}
 .rida-liste__asana-chaine {
     display: inline-block;
     width: 1.8rem;
