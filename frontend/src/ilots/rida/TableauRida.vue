@@ -24,6 +24,7 @@ import SyntheseRida from './SyntheseRida.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { fenetreVisible, HAUTEUR_LIGNE, scrollPourLigne, SEUIL_FENETRE } from './fenetre';
 import { styleColonneTheme, THEME_ORIGINE, themeVersCss } from './themes';
+import IconeRida from './IconeRida.vue';
 import {
     appliquerRaccourciSynthese,
     appliquerRegles,
@@ -503,7 +504,7 @@ surReouverture(() => void charger());
 
 <template>
     <section ref="racine" class="rida-tableau" :data-rida="nom" @keydown="naviguer">
-        <h2 class="rida-onglet-titre">RIDA {{ nom }}</h2>
+        <h2 class="rida-onglet-titre"><IconeRida nom="tableau" tuile />RIDA {{ nom }}</h2>
         <RubriqueRida id="tableau-synthese" teinte="jaune" titre="Synthèse" ouvert-par-defaut>
             <SyntheseRida
                 :synthese="syn"

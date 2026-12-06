@@ -21,6 +21,7 @@ import ParametrageRida from './ParametrageRida.vue';
 import ParPorteur from './ParPorteur.vue';
 import TableauRida from './TableauRida.vue';
 import './rida.css';
+import IconeRida from './IconeRida.vue';
 
 type Onglet = 'liste' | 'porteurs' | 'param' | number;
 
@@ -90,7 +91,7 @@ surReouverture(() => {
                 :class="{ active: onglet === 'liste' }"
                 @click="((onglet = 'liste'), liste?.charger())"
             >
-                Liste des RIDA
+                <IconeRida nom="liste" />Liste des RIDA
             </button>
             <button
                 id="ridaTabPorteurs"
@@ -99,7 +100,7 @@ surReouverture(() => {
                 :class="{ active: onglet === 'porteurs' }"
                 @click="((onglet = 'porteurs'), porteurs?.charger())"
             >
-                Par porteur
+                <IconeRida nom="porteurs" />Par porteur
             </button>
             <span v-for="o in ouverts" :key="o.id" class="rida-onglet">
                 <button
@@ -109,7 +110,7 @@ surReouverture(() => {
                     :data-onglet-rida="o.nom"
                     @click="onglet = o.id"
                 >
-                    {{ o.nom }}
+                    <IconeRida nom="tableau" />{{ o.nom }}
                 </button>
                 <button type="button" class="rida-onglet__fermer" :aria-label="`Fermer ${o.nom}`" @click="fermer(o.id)">
                     ×
@@ -123,7 +124,7 @@ surReouverture(() => {
                 :class="{ active: onglet === 'param' }"
                 @click="onglet = 'param'"
             >
-                Paramétrage
+                <IconeRida nom="param" />Paramétrage
             </button>
         </template>
     </EnTeteApplication>
