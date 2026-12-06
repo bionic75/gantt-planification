@@ -10,6 +10,7 @@ import ReglesFormat from './ReglesFormat.vue';
 import RubriqueRida from './RubriqueRida.vue';
 import ThemesRida from './ThemesRida.vue';
 import { apiRida, type NatureReferentiel, type Referentiels } from '@/api/rida';
+import IconeRida from './IconeRida.vue';
 
 const emit = defineEmits<{ erreur: [string]; importe: [] }>();
 
@@ -59,7 +60,7 @@ onMounted(() => void charger());
 
 <template>
     <section class="rida-param">
-        <h2 class="rida-onglet-titre">Paramétrage</h2>
+        <h2 class="rida-onglet-titre"><IconeRida nom="param" tuile />Paramétrage</h2>
         <RubriqueRida id="listes" teinte="lavande" titre="Listes de valeurs">
             <div class="rida-param__listes">
                 <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">

@@ -10,6 +10,7 @@ import RelanceRida from './RelanceRida.vue';
 import RubriqueRida from './RubriqueRida.vue';
 import { decouperMentions } from './tableau';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
+import IconeRida from './IconeRida.vue';
 
 const emit = defineEmits<{ erreur: [string]; ouvrir: [ridaId: number, ligneId: number] }>();
 
@@ -77,7 +78,7 @@ surReouverture(() => void charger());
 
 <template>
     <section class="rida-porteurs">
-        <h2 class="rida-onglet-titre">Par porteur</h2>
+        <h2 class="rida-onglet-titre"><IconeRida nom="porteurs" tuile />Par porteur</h2>
         <RubriqueRida id="porteurs-filtres" teinte="vert" titre="Filtres" ouvert-par-defaut>
             <div class="rida-tableau__barre">
                 <input
