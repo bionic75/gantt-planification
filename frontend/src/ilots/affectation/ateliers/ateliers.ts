@@ -20,6 +20,7 @@ export interface FormulaireAteliers {
     nb: number;
     zone: string;
     delaiVisite: number | '';
+    delaiDemo: number | '';
     delaiMep: number | '';
     ecart12: number | '';
     ecartAteliers: number | '';
@@ -43,6 +44,7 @@ export const formulaireVide = (): FormulaireAteliers => ({
     nb: 4,
     zone: '',
     delaiVisite: 14,
+    delaiDemo: 7,
     delaiMep: 28,
     ecart12: 7,
     ecartAteliers: 14,
@@ -77,6 +79,7 @@ export function formulaireDuSamu(
         f.nb = enregistre.nb_ateliers;
         f.zone = enregistre.zone;
         f.delaiVisite = enregistre.delai_visite_atelier;
+        f.delaiDemo = l.ecarts?.delaiDemo ?? 7;
         f.delaiMep = enregistre.delai_mep;
         f.ecart12 = l.ecarts?.ecart12 ?? 7;
         f.ecartAteliers = l.ecarts?.ecartAteliers ?? 14;
@@ -94,6 +97,7 @@ export function formulaireDuSamu(
         f.zone = projet.zone || '';
         f.nb = precedent.nb;
         f.delaiVisite = precedent.delaiVisite;
+        f.delaiDemo = precedent.delaiDemo;
         f.delaiMep = precedent.delaiMep;
         f.ecart12 = precedent.ecart12;
         f.ecartAteliers = precedent.ecartAteliers;
@@ -130,6 +134,7 @@ export const corpsRetroplanning = (f: FormulaireAteliers): CorpsRetroplanning =>
     nb: Number(f.nb),
     zone: f.zone,
     delaiVisite: f.delaiVisite === '' ? 14 : f.delaiVisite,
+    delaiDemo: f.delaiDemo === '' ? 7 : f.delaiDemo,
     delaiMep: f.delaiMep === '' ? 28 : f.delaiMep,
     ecart12: f.ecart12 === '' ? 7 : f.ecart12,
     ecartAteliers: f.ecartAteliers === '' ? 14 : f.ecartAteliers,
@@ -188,9 +193,9 @@ export function prochainJalon(r: Retroplanning, jour = new Date().toISOString().
     return m ? `${m.jalon} — ${dateCourte(m.planifiee || m.proposee)}` : 'Terminé';
 }
 
-/** Visite métier et ateliers planifiés */
+/** Visite métier, démo bandeau et ateliers planifiés */
 export function avancement(r: Retroplanning) {
-    const ateliers = r.jalons.filter(j => j.key === 'visite' || estAtelier(j.key));
+    const ateliers = r.jalons.filter(j => j.key === 'visite' || j.key === 'demo' || estAtelier(j.key));
     const planifies = ateliers.filter(j => j.planifiee).length;
     return {
         texte: `${planifies}/${ateliers.length} planifiés`,

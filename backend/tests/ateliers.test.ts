@@ -44,6 +44,7 @@ describe('calcul des dates (cas calculés avec les formules du classeur Excel)',
         expect(r.status, JSON.stringify(r.data)).toBe(200);
         expect(dates(r.data.rows)).toEqual({
             visite: ['2027-05-14', '2027-05-14'],
+            demo: ['2027-05-21', '2027-05-21'],
             a1: ['2027-05-28', '2027-05-28'],
             a2: ['2027-06-04', '2027-06-04'],
             a3: ['2027-06-18', '2027-06-18'],
@@ -53,13 +54,14 @@ describe('calcul des dates (cas calculés avec les formules du classeur Excel)',
         });
         expect(r.data.rows.find((x: any) => x.key === 'a4').statut).toBe('Décalé hors vacances / week-end');
         expect(r.data.rows.find((x: any) => x.key === 'a3').statut).toBe('Date cible');
-        expect(r.data.rows.map((x: any) => x.ordre)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(r.data.rows.map((x: any) => x.ordre)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     });
 
     it('zone A, 7 ateliers : atelier 4 reculé avant les vacances de la Toussaint', async () => {
         const r = await sim(admin, { mep: '2026-12-31', nb: 7, zone: 'A' });
         expect(dates(r.data.rows)).toEqual({
             visite: ['2026-08-28', '2026-08-28'],
+            demo: ['2026-09-04', '2026-09-04'],
             a1: ['2026-09-11', '2026-09-11'],
             a2: ['2026-09-18', '2026-09-18'],
             a3: ['2026-10-02', '2026-10-02'],
@@ -82,6 +84,7 @@ describe('calcul des dates (cas calculés avec les formules du classeur Excel)',
         const r = await sim(admin, { mep: '2026-11-15', nb: 7, zone: 'B' });
         expect(dates(r.data.rows)).toEqual({
             visite: ['2026-07-17', '2026-07-17'],
+            demo: ['2026-07-24', '2026-07-24'],
             a1: ['2026-07-31', '2026-07-31'],
             a2: ['2026-08-07', '2026-08-07'],
             a3: ['2026-08-21', '2026-08-21'],
@@ -165,6 +168,20 @@ describe('calcul des dates (cas calculés avec les formules du classeur Excel)',
         expect(
             diff(custom.find((r: any) => r.key === 'a1').proposee, custom.find((r: any) => r.key === 'visite').cible)
         ).toBe(21);
+    });
+
+    it('démo bandeau : jalon distinct de la visite métier, délai paramétrable (7 jours par défaut)', async () => {
+        const base = (await sim(admin, { mep: '2027-03-15', nb: 3, zone: 'B' })).data.rows;
+        const custom = (await sim(admin, { mep: '2027-03-15', nb: 3, zone: 'B', delaiDemo: 10 })).data.rows;
+        const jours = (rows: any, k: any) => rows.find((r: any) => r.key === k);
+        const ecart = (rows: any) =>
+            Math.round((Date.parse(jours(rows, 'a1').proposee) - Date.parse(jours(rows, 'demo').cible)) / 86400000);
+        expect(jours(base, 'visite').jalon).toBe('Visite métier');
+        expect(jours(base, 'demo').jalon).toBe('Démo bandeau');
+        expect(ecart(base)).toBe(7);
+        expect(ecart(custom)).toBe(10);
+        expect(jours(custom, 'visite').cible).toBe(jours(base, 'visite').cible);
+        expect((await sim(admin, { mep: '2027-03-15', nb: 3, zone: 'B', delaiDemo: -1 })).status).toBe(400);
     });
 
     it('la visite métier est une date théorique calculée (jamais reprise du déploiement)', async () => {
@@ -280,14 +297,18 @@ describe('rétroplannings enregistrés', () => {
         const created = await admin.put('/api/affectation/ateliers', body);
         expect(created.status, JSON.stringify(created.data)).toBe(200);
         expect(created.data).toMatchObject({ created: true, samu_name: 'SAMU-SAS 56' });
-        const again = await admin.put('/api/affectation/ateliers', { ...body, nb: 5, zone: 'A' });
+        const again = await admin.put('/api/affectation/ateliers', { ...body, nb: 5, zone: 'A', delaiDemo: 10 });
         expect(again.data).toMatchObject({ created: false, id: created.data.id });
 
         const list = (await admin.get('/api/affectation/ateliers')).data.retroplannings;
         const row = list.find((r: any) => r.samu_name === 'SAMU-SAS 56');
         expect(list.filter((r: any) => r.samu_name === 'SAMU-SAS 56')).toHaveLength(1);
         expect(row).toMatchObject({ nb_ateliers: 5, zone: 'A', mep_date: '2027-05-20' });
-        expect(row.jalons).toHaveLength(8);
+        expect(row.jalons).toHaveLength(9);
+        expect(row.lignes.ecarts.delaiDemo).toBe(10);
+        const a1 = row.jalons.find((j: any) => j.key === 'a1');
+        const demo = row.jalons.find((j: any) => j.key === 'demo');
+        expect(Math.round((Date.parse(a1.proposee) - Date.parse(demo.cible)) / 86400000)).toBe(10);
         expect(row.jalons.find((j: any) => j.key === 'a1').planifiee).toBe('2027-03-30');
         expect(
             (await admin.get('/api/affectation/ateliers/meta')).data.samus.find(

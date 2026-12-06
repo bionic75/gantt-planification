@@ -139,10 +139,12 @@ describe('formulaire de la simulation', () => {
             mep: '2032-09-15',
             zone: 'A',
             delaiVisite: '' as const,
+            delaiDemo: '' as const,
             ecart12: '' as const
         };
         expect(corpsRetroplanning(f)).toMatchObject({
             delaiVisite: 14,
+            delaiDemo: 7,
             delaiMep: 28,
             ecart12: 7,
             ecartAteliers: 14,

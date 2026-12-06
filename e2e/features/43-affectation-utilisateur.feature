@@ -39,5 +39,5 @@ Fonctionnalité: Aide à l'affectation : profil « Utilisateur »
     Et que j'ouvre les ateliers métier en tant que "Utilisateur"
     Quand je choisis le SAMU de test dans la simulation
     Et je choisis la zone "A" et 3 ateliers
-    Alors le rétroplanning simulé présente la visite métier, 3 ateliers et la mise en production
+    Alors le rétroplanning simulé présente la visite métier, la démo bandeau, 3 ateliers et la mise en production
     Et l'enregistrement est réservé aux administrateurs

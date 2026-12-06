@@ -17,7 +17,7 @@ Fonctionnalité: Aide à l'affectation : ateliers métier, sondages de date et c
     Et la zone de vacances n'est pas déterminée pour ce SAMU
     Et la simulation est "Non enregistré"
     Quand je choisis la zone "A" et 3 ateliers
-    Alors le rétroplanning simulé présente la visite métier, 3 ateliers et la mise en production
+    Alors le rétroplanning simulé présente la visite métier, la démo bandeau, 3 ateliers et la mise en production
     Et la mise en production est proposée le "mer. 15/09/2032"
     Quand je porte l'écart entre l'atelier 1 et l'atelier 2 à 14 jours
     Alors l'atelier 1 est proposé plus tôt qu'avant
@@ -28,7 +28,7 @@ Fonctionnalité: Aide à l'affectation : ateliers métier, sondages de date et c
     Quand j'enregistre le rétroplanning
     Alors une annonce des ateliers indique "Rétroplanning enregistré."
     Et la simulation indique "Rétroplanning enregistré le"
-    Et la liste des rétroplannings présente le SAMU de test avec "0/4 planifiés"
+    Et la liste des rétroplannings présente le SAMU de test avec "0/5 planifiés"
     Quand je lance une nouvelle simulation
     Alors la simulation ne présente plus de SAMU
     Quand je modifie le rétroplanning du SAMU de test depuis la liste
@@ -43,7 +43,7 @@ Fonctionnalité: Aide à l'affectation : ateliers métier, sondages de date et c
     Et que j'enregistre le rétroplanning
     Quand je planifie l'atelier 1 au "2032-06-01" à "10:00" et j'enregistre le rétroplanning
     Alors l'atelier 1 est "Planifié" et propose « Inviter »
-    Et la liste des rétroplannings présente le SAMU de test avec "1/4 planifiés"
+    Et la liste des rétroplannings présente le SAMU de test avec "1/5 planifiés"
     Quand j'ouvre l'invitation de l'atelier 1
     Alors l'invitation présente l'objet "[SI-SAMU] {samu} - Atelier Métier #1 | "
     Et l'invitation propose une fin de l'atelier à "11:00"

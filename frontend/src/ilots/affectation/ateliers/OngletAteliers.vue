@@ -147,7 +147,7 @@ function choisirSamu(nom: string) {
     void recalculer();
 }
 
-function delai(champ: 'delaiVisite' | 'delaiMep' | 'ecart12' | 'ecartAteliers', v: string) {
+function delai(champ: 'delaiVisite' | 'delaiDemo' | 'delaiMep' | 'ecart12' | 'ecartAteliers', v: string) {
     f[champ] = v === '' ? '' : Number(v);
     programmer();
 }
@@ -482,6 +482,18 @@ surReouverture(() => void ouvrir());
                             @input="delai('delaiVisite', ($event.target as HTMLInputElement).value)"
                         />
                         <div class="at-hint">Par défaut 14 jours.</div>
+                    </div>
+                    <div class="at-field">
+                        <label for="atDelaiDemo">Délai Démo Bandeau avant atelier 1 (jours)</label>
+                        <input
+                            id="atDelaiDemo"
+                            type="number"
+                            min="0"
+                            max="365"
+                            :value="f.delaiDemo"
+                            @input="delai('delaiDemo', ($event.target as HTMLInputElement).value)"
+                        />
+                        <div class="at-hint">Par défaut 7 jours.</div>
                     </div>
                     <div class="at-field">
                         <label for="atDelaiMep">Délai minimal avant la MEP (jours)</label>
