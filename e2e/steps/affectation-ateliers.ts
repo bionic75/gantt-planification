@@ -79,10 +79,11 @@ When('je choisis la zone {string} et {int} ateliers', async ({ monde }, zone, nb
 });
 
 Then(
-    'le rétroplanning simulé présente la visite métier, {int} ateliers et la mise en production',
+    'le rétroplanning simulé présente la visite métier, la démo bandeau, {int} ateliers et la mise en production',
     async ({ monde }, nb) => {
-        await expect(tableau(monde).locator('tbody tr')).toHaveCount(nb + 3, { timeout: 20000 });
+        await expect(tableau(monde).locator('tbody tr')).toHaveCount(nb + 4, { timeout: 20000 });
         await expect(ligneJalon(monde, 'Visite métier')).toHaveCount(1);
+        await expect(ligneJalon(monde, 'Démo bandeau')).toHaveCount(1);
         for (let k = 1; k <= nb; k++) await expect(ligneJalon(monde, `Atelier ${k}`)).toHaveCount(1);
         await expect(ligneJalon(monde, 'MEP')).toHaveCount(1);
     }
@@ -121,7 +122,7 @@ Given(
         await monde.page.locator('#atSamu2').selectOption(samu(monde));
         await monde.page.locator('#atZone2').selectOption(zone);
         await monde.page.locator('#atNb2').selectOption(String(nb));
-        await expect(tableau(monde).locator('tbody tr')).toHaveCount(nb + 3, { timeout: 20000 });
+        await expect(tableau(monde).locator('tbody tr')).toHaveCount(nb + 4, { timeout: 20000 });
     }
 );
 
