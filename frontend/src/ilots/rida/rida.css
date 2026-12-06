@@ -1849,7 +1849,60 @@ button.rida-pastille--active {
     white-space: nowrap;
 }
 .rida-liste__asana input {
-    width: calc(100% - 2rem);
+    width: calc(100% - 4rem);
+}
+.rida-liste__asana-chaine {
+    display: inline-block;
+    width: 1.8rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+/* Fenêtre d'appariement avec un projet ASANA */
+.rida-appariement {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: min(560px, 90vw);
+}
+.rida-appariement__champ {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+}
+.rida-appariement__adresse {
+    display: flex;
+    gap: 6px;
+}
+.rida-appariement__adresse input {
+    flex: 1;
+}
+.rida-appariement__liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+}
+.rida-appariement__liste li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #e6ecf7;
+}
+.rida-appariement__courant {
+    background: #e8f5e9;
+}
+.rida-appariement__rompre {
+    color: #c0392b;
 }
 .rida-liste__asana-lien {
     display: inline-block;

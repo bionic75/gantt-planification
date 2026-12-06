@@ -10,6 +10,7 @@ import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
 import ExportRida from './ExportRida.vue';
 import EnteteTri from './EnteteTri.vue';
 import RubriqueRida from './RubriqueRida.vue';
+import AppariementAsana from './AppariementAsana.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
@@ -25,6 +26,7 @@ const exportOuvert = ref(false);
 const ongletExport = ref<'excel' | 'mail'>('excel');
 const exportUnique = ref<Rida | null>(null);
 const asanaPour = ref<Rida | null>(null);
+const appariementPour = ref<Rida | null>(null);
 const chefFiltre = ref('');
 const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
@@ -418,6 +420,19 @@ defineExpose({ charger });
                                 placeholder="https://app.asana.com/0/…"
                                 @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
                             />
+                            <button
+                                type="button"
+                                class="rida-liste__asana-chaine"
+                                :title="
+                                    r.asana_project_url
+                                        ? 'Modifier ou rompre le lien ASANA'
+                                        : 'Associer à un projet ASANA'
+                                "
+                                :aria-label="`Associer ${r.nom} à un projet ASANA`"
+                                @click="appariementPour = r"
+                            >
+                                {{ r.asana_project_url ? '🔗' : '⛓‍💥' }}
+                            </button>
                             <a
                                 v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"
                                 class="rida-liste__asana-lien"
@@ -486,6 +501,13 @@ defineExpose({ charger });
             :onglet-initial="ongletExport"
             @close="exportOuvert = false"
             @erreur="emit('erreur', $event)"
+        />
+        <AppariementAsana
+            v-if="appariementPour"
+            :rida="appariementPour"
+            @close="appariementPour = null"
+            @erreur="emit('erreur', $event)"
+            @modifie="charger"
         />
         <SynchroAsana
             v-if="asanaPour"
