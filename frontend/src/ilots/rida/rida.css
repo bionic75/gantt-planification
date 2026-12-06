@@ -2157,34 +2157,31 @@ button.rida-pastille--active {
     color: #c0392b;
 }
 
-/* ---- Icônes stylisées des onglets RIDA ---- */
+/* ---- Icônes stylisées des onglets RIDA : tracés blancs (barre d'onglets) et pastille pleine devant le titre ---- */
 .rida-icone {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     vertical-align: middle;
+    color: #fff;
 }
 .rida-icone svg {
     width: 17px;
     height: 17px;
-    stroke-width: 1.9;
+    stroke-width: 2;
 }
 .rida-icone--liste {
-    color: #2e7d32;
-    --rida-icone-fond: #e8f5e9;
+    --rida-icone-fond: #2e7d32;
 }
 .rida-icone--porteurs {
-    color: #1565c0;
-    --rida-icone-fond: #e3f2fd;
+    --rida-icone-fond: #1565c0;
 }
 .rida-icone--tableau {
-    color: #e65100;
-    --rida-icone-fond: #fff3e0;
+    --rida-icone-fond: #e65100;
 }
 .rida-icone--param {
-    color: #6a1b9a;
-    --rida-icone-fond: #f3e5f5;
+    --rida-icone-fond: #6a1b9a;
 }
 .tab-btn > .rida-icone {
     margin-right: 6px;
@@ -2194,7 +2191,6 @@ button.rida-pastille--active {
     height: 34px;
     border-radius: 10px;
     background: var(--rida-icone-fond);
-    box-shadow: inset 0 0 0 1px currentColor;
 }
 .rida-icone--tuile svg {
     width: 21px;
