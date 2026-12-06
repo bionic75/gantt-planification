@@ -10,6 +10,7 @@ import { consoliderParChef, etatAsana, LIBELLE_ETAT } from './consolidation';
 import ExportRida from './ExportRida.vue';
 import EnteteTri from './EnteteTri.vue';
 import RubriqueRida from './RubriqueRida.vue';
+import AppariementAsana from './AppariementAsana.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
@@ -25,6 +26,7 @@ const exportOuvert = ref(false);
 const ongletExport = ref<'excel' | 'mail'>('excel');
 const exportUnique = ref<Rida | null>(null);
 const asanaPour = ref<Rida | null>(null);
+const appariementPour = ref<Rida | null>(null);
 const chefFiltre = ref('');
 const filtre = ref<'tous' | Rida['statut']>('tous');
 const nouveau = ref('');
@@ -418,6 +420,51 @@ defineExpose({ charger });
                                 placeholder="https://app.asana.com/0/…"
                                 @change="changerProjetAsana(r, ($event.target as HTMLInputElement).value)"
                             />
+                            <button
+                                type="button"
+                                class="rida-liste__asana-chaine"
+                                :title="
+                                    r.asana_project_url
+                                        ? 'Modifier ou rompre le lien ASANA'
+                                        : 'Associer à un projet ASANA'
+                                "
+                                :aria-label="`Associer ${r.nom} à un projet ASANA`"
+                                @click="appariementPour = r"
+                            >
+                                <svg
+                                    v-if="r.asana_project_url"
+                                    class="rida-liste__chaine rida-liste__chaine--liee"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                </svg>
+                                <svg
+                                    v-else
+                                    class="rida-liste__chaine rida-liste__chaine--libre"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                    <path d="M8 2v3M2 8h3M16 22v-3M22 16h-3" />
+                                </svg>
+                            </button>
                             <a
                                 v-if="/^https?:\/\//i.test(r.asana_project_url ?? '')"
                                 class="rida-liste__asana-lien"
@@ -486,6 +533,13 @@ defineExpose({ charger });
             :onglet-initial="ongletExport"
             @close="exportOuvert = false"
             @erreur="emit('erreur', $event)"
+        />
+        <AppariementAsana
+            v-if="appariementPour"
+            :rida="appariementPour"
+            @close="appariementPour = null"
+            @erreur="emit('erreur', $event)"
+            @modifie="charger"
         />
         <SynchroAsana
             v-if="asanaPour"
