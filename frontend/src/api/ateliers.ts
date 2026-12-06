@@ -21,7 +21,7 @@ export interface MetaAteliers {
     contenus: string[];
 }
 
-/** Données propres à chaque jalon (clé : visite, a1…a6, livrables, mep) */
+/** Données propres à chaque jalon (clé : visite, demo, a1…a6, livrables, mep) */
 export interface LignesRetroplanning {
     jalons: Record<string, string>;
     contenus: Record<string, string>;
@@ -33,7 +33,7 @@ export interface LignesRetroplanning {
     envois: Record<string, Envoi>;
     teams: string;
     destinataires: { userIds: number[]; emails: string[] };
-    ecarts?: { ecart12?: number; ecartAteliers?: number };
+    ecarts?: { ecart12?: number; ecartAteliers?: number; delaiDemo?: number };
 }
 
 export interface CorpsRetroplanning {
@@ -42,6 +42,7 @@ export interface CorpsRetroplanning {
     nb: number;
     zone: string;
     delaiVisite: number;
+    delaiDemo: number;
     delaiMep: number;
     ecart12: number;
     ecartAteliers: number;

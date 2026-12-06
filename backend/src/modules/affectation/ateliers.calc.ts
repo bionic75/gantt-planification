@@ -4,7 +4,8 @@
 // Règles :
 // - la MEP est ferme ; le dernier atelier est visé à MEP − marge (28 jours par défaut) ;
 // - chaque atelier précédent est visé 14 jours (paramétrable) avant la date proposée du suivant, sauf l'atelier 1 : 7 jours (paramétrable) avant l'atelier 2 ;
-// - la visite métier + démo bandeau est une date théorique visée 14 jours (par défaut) avant la date proposée de l'atelier 1 ;
+// - la visite métier est une date théorique visée 14 jours (par défaut) avant la date proposée de l'atelier 1 ;
+// - la démo bandeau est une date théorique visée 7 jours (par défaut) avant la date proposée de l'atelier 1 ;
 // - une date cible qui tombe un week-end ou pendant les vacances scolaires de la zone est reculée au dernier jour ouvré disponible ;
 // - « Livrables prêts » reprend la date proposée du dernier atelier.
 import { BUILTIN_HOLIDAYS } from './ateliers.data.ts';
@@ -13,6 +14,8 @@ export const ZONES = ['A', 'B', 'C'];
 export const MIN_ATELIERS = 3;
 export const MAX_ATELIERS = 7;
 export const DEFAULT_DELAI_VISITE = 14;
+/** Délai par défaut entre la démo bandeau et l'atelier 1 (jours) */
+export const DEFAULT_DELAI_DEMO = 7;
 export const DEFAULT_DELAI_MEP = 28;
 /** Écart par défaut entre l'atelier 1 et l'atelier 2, puis entre les ateliers suivants (jours) */
 export const ECART_ATELIER_1_2 = 7;
@@ -31,7 +34,9 @@ export const CONTENUS = [
 export const CONTENU_VISITE = 'Préparation commune avant le démarrage des ateliers';
 export const CONTENU_LIVRABLES = 'Matrice de configuration téléphonique, guides vocaux et configuration locale';
 export const CONTENU_MEP = 'Mise en production';
-export const JALON_VISITE = 'Visite métier + démo bandeau';
+export const CONTENU_DEMO = 'Démonstration du bandeau avant le démarrage des ateliers';
+export const JALON_VISITE = 'Visite métier';
+export const JALON_DEMO = 'Démo bandeau';
 
 const MS_DAY = 86400000;
 const toUtc = (d: string) => {
@@ -81,6 +86,7 @@ type RetroInput = {
     nb: number;
     zone: string;
     delaiVisite?: number;
+    delaiDemo?: number;
     delaiMep?: number;
     ecart12?: number;
     ecartAteliers?: number;
@@ -113,6 +119,7 @@ export function validateInput(input: Partial<RetroInput>) {
     if (!ZONES.includes(String(input.zone))) return 'Zone scolaire invalide (A, B ou C)';
     for (const [label, v] of [
         ['Délai visite / atelier 1', input.delaiVisite],
+        ['Délai démo bandeau / atelier 1', input.delaiDemo],
         ['Délai minimal avant la MEP', input.delaiMep],
         ['Écart atelier 1 / atelier 2', input.ecart12],
         ['Écart entre les ateliers', input.ecartAteliers]
@@ -125,11 +132,12 @@ export function validateInput(input: Partial<RetroInput>) {
 }
 
 /**
- * Calcul des jalons : visite métier, ateliers 1 à N, livrables, MEP
+ * Calcul des jalons : visite métier, démo bandeau, ateliers 1 à N, livrables, MEP
  */
 export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; warnings: string[] } {
     const nb = Number(input.nb);
     const delaiVisite = input.delaiVisite == null ? DEFAULT_DELAI_VISITE : Number(input.delaiVisite);
+    const delaiDemo = input.delaiDemo == null ? DEFAULT_DELAI_DEMO : Number(input.delaiDemo);
     const delaiMep = input.delaiMep == null ? DEFAULT_DELAI_MEP : Number(input.delaiMep);
     const ecart12 = input.ecart12 == null ? ECART_ATELIER_1_2 : Number(input.ecart12);
     const ecartAteliers = input.ecartAteliers == null ? ECART_ATELIERS : Number(input.ecartAteliers);
@@ -149,6 +157,9 @@ export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; war
     // La visite métier est toujours une date théorique calculée à partir de l'atelier 1
     const visiteCible = addDays(at[1].proposee as string, -delaiVisite);
     const visiteProposee = lastAvailable(visiteCible, holidays);
+    // La démo bandeau est elle aussi calculée à partir de l'atelier 1, avec son propre délai
+    const demoCible = addDays(at[1].proposee as string, -delaiDemo);
+    const demoProposee = lastAvailable(demoCible, holidays);
 
     const rows: RetroRow[] = [];
     const statutDate = (cible: string | null, proposee: string | null) =>
@@ -193,10 +204,20 @@ export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; war
         statutDate(visiteCible, visiteProposee),
         visiteProposee === visiteCible ? 'ok' : 'warn'
     );
+    push(
+        'demo',
+        1,
+        input.jalons?.demo || JALON_DEMO,
+        CONTENU_DEMO,
+        demoCible,
+        demoProposee,
+        statutDate(demoCible, demoProposee),
+        demoProposee === demoCible ? 'ok' : 'warn'
+    );
     for (let k = 1; k <= nb; k++) {
         push(
             `a${k}`,
-            k,
+            k + 1,
             input.jalons?.[`a${k}`] || `Atelier ${k}`,
             input.contenus?.[`a${k}`] || CONTENUS[k - 1],
             at[k].cible,
@@ -207,7 +228,7 @@ export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; war
     }
     push(
         'livrables',
-        nb + 1,
+        nb + 2,
         'Livrables prêts',
         CONTENU_LIVRABLES,
         at[nb].proposee,
@@ -215,7 +236,7 @@ export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; war
         'Prêts à l’issue du dernier atelier',
         'info'
     );
-    push('mep', nb + 2, 'MEP', CONTENU_MEP, mep, mep, 'Jalon ferme', 'fix');
+    push('mep', nb + 3, 'MEP', CONTENU_MEP, mep, mep, 'Jalon ferme', 'fix');
 
     // Contrôles de cohérence
     if (!isAvailable(mep, holidays))
@@ -225,5 +246,7 @@ export function computeRetroplanning(input: RetroInput): { rows: RetroRow[]; war
         warnings.push(
             'La date proposée pour la visite métier est déjà passée : avancez la MEP ou réduisez les délais.'
         );
+    if (demoProposee && demoProposee < today)
+        warnings.push('La date proposée pour la démo bandeau est déjà passée : avancez la MEP ou réduisez les délais.');
     return { rows, warnings };
 }

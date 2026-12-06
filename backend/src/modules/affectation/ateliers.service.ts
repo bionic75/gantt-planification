@@ -15,6 +15,7 @@ import {
     CONTENUS,
     DEFAULT_DELAI_MEP,
     DEFAULT_DELAI_VISITE,
+    DEFAULT_DELAI_DEMO,
     ECART_ATELIER_1_2,
     ECART_ATELIERS,
     holidaysOfZone,
@@ -87,6 +88,7 @@ export async function meta() {
         defaults: {
             nb: 4,
             delaiVisite: DEFAULT_DELAI_VISITE,
+            delaiDemo: DEFAULT_DELAI_DEMO,
             delaiMep: DEFAULT_DELAI_MEP,
             ecart12: ECART_ATELIER_1_2,
             ecartAteliers: ECART_ATELIERS
@@ -120,7 +122,13 @@ function cleanLignes(raw: any) {
         const c = typeof src.contenus?.[key] === 'string' ? src.contenus[key].replace(/\s+/g, ' ').trim() : '';
         if (c) contenus[key] = c.slice(0, 200);
     }
-    for (const key of ['visite', ...Array.from({ length: MAX_ATELIERS }, (_, i) => `a${i + 1}`), 'livrables', 'mep']) {
+    for (const key of [
+        'visite',
+        'demo',
+        ...Array.from({ length: MAX_ATELIERS }, (_, i) => `a${i + 1}`),
+        'livrables',
+        'mep'
+    ]) {
         if (isValidDate(src.planifiees?.[key])) planifiees[key] = src.planifiees[key];
         if (planifiees[key] && /^([01]\d|2[0-3]):[0-5]\d$/.test(src.heures?.[key])) heures[key] = src.heures[key];
     }
@@ -155,6 +163,7 @@ export async function toInput(b: any) {
         nb: Number(b.nb ?? b.nb_ateliers),
         zone: String(b.zone || '').toUpperCase(),
         delaiVisite: b.delaiVisite ?? b.delai_visite_atelier ?? DEFAULT_DELAI_VISITE,
+        delaiDemo: b.delaiDemo ?? b.lignes?.ecarts?.delaiDemo ?? DEFAULT_DELAI_DEMO,
         delaiMep: b.delaiMep ?? b.delai_mep ?? DEFAULT_DELAI_MEP,
         ecart12: b.ecart12 ?? b.lignes?.ecarts?.ecart12 ?? ECART_ATELIER_1_2,
         ecartAteliers: b.ecartAteliers ?? b.lignes?.ecarts?.ecartAteliers ?? ECART_ATELIERS
@@ -165,6 +174,7 @@ export async function toInput(b: any) {
     return {
         ...input,
         delaiVisite: Number(input.delaiVisite),
+        delaiDemo: Number(input.delaiDemo),
         delaiMep: Number(input.delaiMep),
         ecart12: Number(input.ecart12),
         ecartAteliers: Number(input.ecartAteliers),
@@ -267,7 +277,7 @@ export async function save(body: any, author: { userId: number; name: string }) 
             ...serveur,
             destinataires: input.destinataires,
             teams: input.teams,
-            ecarts: { ecart12: input.ecart12, ecartAteliers: input.ecartAteliers }
+            ecarts: { ecart12: input.ecart12, ecartAteliers: input.ecartAteliers, delaiDemo: input.delaiDemo }
         }),
         updated_at: sqlTimestamp()
     };
