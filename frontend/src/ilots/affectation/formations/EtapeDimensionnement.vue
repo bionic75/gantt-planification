@@ -26,6 +26,17 @@ const EFFECTIFS = [
 const entier = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 const amu = computed(() => f.value.effectifs.arm + f.value.effectifs.mru);
 const autres = computed(() => f.value.effectifs.mrl + f.value.effectifs.osnp + f.value.effectifs.divers);
+/** Un champ par formateur relais prévu, et au moins deux par salle */
+const nbRelais = computed(() => {
+    const prevus =
+        (f.value.relaisAmu ?? Math.ceil(amu.value / 50)) + (f.value.relaisAutres ?? Math.ceil(autres.value / 50));
+    return Math.min(100, Math.max(prevus, 2 * f.value.salles.length));
+});
+function nommerRelais(i: number, nom: string) {
+    const noms = (f.value.nomsRelais ??= []);
+    while (noms.length < i) noms.push('');
+    noms[i] = nom;
+}
 const court = computed(() => props.calcul?.plannings[0] ?? null);
 
 const champLundi = ref<HTMLInputElement | null>(null);
@@ -207,6 +218,23 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
         <button v-if="f.salles.length < 10" type="button" class="fp-bouton" @click="ajouterSalle">
             Ajouter une salle
         </button>
+    </fieldset>
+
+    <fieldset class="fp-bloc-saisie">
+        <legend>Formateurs relais</legend>
+        <div class="fp-champs">
+            <label v-for="n in nbRelais" :key="n">
+                Relais {{ n }}
+                <input
+                    :id="`fpRelais${n}`"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Nom (facultatif)"
+                    :value="f.nomsRelais?.[n - 1] ?? ''"
+                    @input="nommerRelais(n - 1, ($event.target as HTMLInputElement).value)"
+                />
+            </label>
+        </div>
     </fieldset>
 
     <fieldset class="fp-bloc-saisie">

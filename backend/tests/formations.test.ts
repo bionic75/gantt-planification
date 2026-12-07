@@ -119,6 +119,12 @@ describe('formations présentielles', () => {
         await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres: nomme });
         const relais = (await lire()).sequences.find((s: any) => s.formateurs.includes('Bruno NOM'));
         expect(relais).toBeDefined();
+        const avecRelais = { ...nomme, nomsRelais: ['Léa', 'Max'] };
+        await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres: avecRelais });
+        const cible = (await lire()).sequences.find((s: any) => s.formateurs.includes('Léa'));
+        const url = `/api/affectation/formations/sequences/${cible.id}`;
+        await admin.put(url, { ...cible, date: '', population: 'AMU', formateurs: ['Léa', 'Max'] });
+        expect((await lire()).sequences.find((s: any) => s.id === cible.id).type).toBe('seuls_amu');
     });
 
     it('SAMU inconnu, paramètres, variante ou couleur invalides : 400', async () => {

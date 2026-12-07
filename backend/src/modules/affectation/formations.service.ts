@@ -75,7 +75,8 @@ function parametresValides(brut: unknown): Parametres {
         relaisAutres: p.relaisAutres ?? null,
         salles: p.salles.map(s => ({ nom: s.nom.trim(), positions: s.positions })),
         experts: p.experts.map(e => e.trim().slice(0, 100)),
-        experts2: (p.experts2 ?? []).map(e => e.trim().slice(0, 100))
+        experts2: (p.experts2 ?? []).map(e => e.trim().slice(0, 100)),
+        nomsRelais: (p.nomsRelais ?? []).map(e => e.trim().slice(0, 100))
     };
 }
 
@@ -169,7 +170,7 @@ async function sequenceValide(corps: any, plan: { id: number; parametres: string
     const type: TypeSequence =
         population === 'RELAIS'
             ? 'relais'
-            : `${formateurs.some(f => !/^relais\b/i.test(f)) ? 'ans' : 'seuls'}_${population === 'AMU' ? 'amu' : 'autres'}`;
+            : `${formateurs.some(f => !/^relais\b/i.test(f) && !p.nomsRelais?.includes(f)) ? 'ans' : 'seuls'}_${population === 'AMU' ? 'amu' : 'autres'}`;
     const positions = p.salles[salle].positions;
     return {
         date,

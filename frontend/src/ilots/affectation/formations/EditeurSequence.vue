@@ -9,6 +9,7 @@ const props = defineProps<{
     sequence: SequenceFormation;
     salles: ParametresFormation['salles'];
     experts: string[];
+    nomsRelais: string[];
     couleurs: CouleursFormation;
     erreur: string;
 }>();
@@ -18,7 +19,10 @@ const s = ref<SequenceFormation>({ ...props.sequence, formateurs: [...props.sequ
 while (s.value.formateurs.length < 2) s.value.formateurs.push('');
 const perso = ref(!!props.sequence.couleur);
 const couleur = ref(props.sequence.couleur || props.couleurs[props.sequence.type]);
-const relais = Array.from({ length: Math.max(2, 2 * props.salles.length) }, (_, i) => `Relais ${i + 1}`);
+const relais = Array.from(
+    { length: Math.max(2, 2 * props.salles.length, props.nomsRelais.length) },
+    (_, i) => props.nomsRelais[i] || `Relais ${i + 1}`
+);
 
 /** Valeur en place absente des listes (« ANS 1 », ancien expert) : elle reste proposée */
 const autre = (n = '') => !!n && !props.experts.includes(n) && !relais.includes(n);

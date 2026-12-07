@@ -18,6 +18,7 @@ export interface ParametresFormation {
     salles: Array<{ nom: string; positions: number }>;
     experts: string[];
     experts2?: string[];
+    nomsRelais?: string[];
 }
 
 export interface SequenceFormation {

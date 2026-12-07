@@ -134,6 +134,17 @@ describe('plannings de formation', () => {
         expect(calculer({ ...base, salles, experts: ['A', 'B'], experts2: ['C', 'D'] }).experts).toBe(4);
     });
 
+    it('noms des relais personnalisés : générés et reportés', () => {
+        const nomme = { ...base, nomsRelais: ['Léa', ''] };
+        const sequences = genererPlanning(nomme, 'court').sequences;
+        expect(sequences[3]!.formateurs).toEqual(['ANS 1', 'Léa']);
+        expect(sequences.at(-1)!.formateurs).toEqual(['Léa', 'Relais 2']);
+        const avant = genererPlanning(base, 'court').sequences;
+        expect(reporterExperts(avant, base, nomme)[3]!.formateurs).toEqual(['ANS 1', 'Léa']);
+        const renomme = reporterExperts(sequences, nomme, { ...base, nomsRelais: ['Max', 'Noa'] });
+        expect(renomme.at(-1)!.formateurs).toEqual(['Max', 'Noa']);
+    });
+
     it('relais : valeur par défaut et alerte si insuffisants', () => {
         expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
         expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);

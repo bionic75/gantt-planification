@@ -35,7 +35,7 @@ function ajouterSemaine() {
     jusqua.value = ajouterJours(dernier, 7);
 }
 const cote = computed(() => props.plan.sequences.filter(s => !s.date));
-const alertes = computed(() => anomalies(props.plan.sequences));
+const alertes = computed(() => anomalies(props.plan.sequences, props.plan.parametres.nomsRelais));
 const choisie = ref<SequenceFormation | null>(null);
 const erreur = ref('');
 let saisie: { sequence: SequenceFormation; ecart: number } | null = null;
@@ -161,6 +161,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
         v-if="choisie"
         :sequence="choisie"
         :salles="salles"
+        :noms-relais="plan.parametres.nomsRelais ?? []"
         :experts="experts"
         :couleurs="couleurs"
         :erreur="erreur"

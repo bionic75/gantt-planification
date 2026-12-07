@@ -18,6 +18,8 @@ export type Parametres = {
     /** Expert métier ANS de chaque salle, et second expert facultatif (ils alternent) */
     experts: string[];
     experts2?: string[];
+    /** Noms des formateurs relais ; vide : « Relais n » */
+    nomsRelais?: string[];
 };
 export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
 export type Sequence = {
@@ -100,8 +102,13 @@ export function validerParametres(brut: unknown): string | null {
     for (const liste of [p.experts, p.experts2 ?? []])
         if (!Array.isArray(liste) || liste.length > 20 || liste.some(e => typeof e !== 'string'))
             return 'Liste des experts invalide';
+    const noms = p.nomsRelais ?? [];
+    if (!Array.isArray(noms) || noms.length > 100 || noms.some(n => typeof n !== 'string'))
+        return 'Noms des formateurs relais invalides';
     return null;
 }
+
+const nomRelais = (p: Parametres, i: number) => p.nomsRelais?.[i]?.trim() || `Relais ${i + 1}`;
 
 const expertsDe = (p: Parametres, salle: number) =>
     [p.experts[salle], p.experts2?.[salle]].map(e => e?.trim() ?? '').filter(Boolean);
@@ -114,9 +121,9 @@ function expertsRelais(p: Parametres, salle: number) {
 
 /** @param rang rang de la séquence dans la salle en semaine 1 : les deux experts alternent */
 function formateurs(p: Parametres, salle: number, semaine1: boolean, rang = 0) {
-    if (!semaine1) return [`Relais ${2 * salle + 1}`, `Relais ${2 * salle + 2}`];
+    if (!semaine1) return [nomRelais(p, 2 * salle), nomRelais(p, 2 * salle + 1)];
     const experts = expertsDe(p, salle);
-    return [experts[rang % experts.length] ?? `ANS ${salle + 1}`, `Relais ${salle + 1}`];
+    return [experts[rang % experts.length] ?? `ANS ${salle + 1}`, nomRelais(p, salle)];
 }
 
 /**
@@ -127,6 +134,10 @@ export function reporterExperts<
     T extends { date: string; debut: string; salle: number; population: string; formateurs: string[] }
 >(sequences: T[], ancien: Parametres, nouveau: Parametres): T[] {
     const rangs: number[] = [];
+    const renommes = new Map<string, string>();
+    const nbNoms = Math.max(ancien.nomsRelais?.length ?? 0, nouveau.nomsRelais?.length ?? 0, 2 * nouveau.salles.length);
+    for (let i = 0; i < nbNoms; i++)
+        for (const nom of [`Relais ${i + 1}`, nomRelais(ancien, i)]) renommes.set(nom, nomRelais(nouveau, i));
     const reports = new Map<T, string[]>();
     for (const s of [...sequences].sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut))) {
         const relais = s.population === 'RELAIS';
@@ -140,7 +151,7 @@ export function reporterExperts<
             s,
             s.formateurs.map((f, i) => {
                 const vide = /^ANS \d+$/.test(f);
-                if (!vide && !(change && avant.includes(f))) return f;
+                if (!vide && !(change && avant.includes(f))) return renommes.get(f) ?? f;
                 if (relais) return apres[i] ?? `ANS ${i + 1}`;
                 return apres[rang % apres.length] ?? `ANS ${s.salle + 1}`;
             })

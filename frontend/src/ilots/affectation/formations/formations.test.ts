@@ -118,6 +118,7 @@ describe('modification du planning', () => {
         expect(texte).toMatch(/sans expert ANS/);
         expect(texte).toMatch(/2 experts ANS/);
         expect(anomalies([seq({ date: '' }), seq({ date: '' })])).toEqual([]);
+        expect(anomalies([seq({ formateurs: ['Léa'] })], ['Léa']).join()).toMatch(/sans expert ANS/);
     });
 
     it('grille en modification : toutes les salles, semaine ajoutée à la demande ; mises de côté absentes', () => {
