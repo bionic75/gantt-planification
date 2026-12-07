@@ -338,3 +338,18 @@
     padding: 0;
     border: 0;
 }
+.fp-points {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: auto;
+    margin: 0;
+    padding: 0 7px 4px;
+    border: 1px solid #555;
+    border-radius: 5px;
+    background: #fff;
+    color: #1c1c1c;
+    font-weight: 700;
+    line-height: 12px;
+    cursor: pointer;
+}

@@ -178,6 +178,17 @@ async function relire() {
     plans.value = (await apiFormations.liste()).plans;
 }
 
+async function renommerRelais(nomsRelais: string[]) {
+    if (!plan.value) return;
+    try {
+        await apiFormations.enregistrer(samu.value, { ...plan.value.parametres, nomsRelais });
+        f.value.nomsRelais = [...nomsRelais];
+        await relire();
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+
 async function enregistrerProjet() {
     message.value = '';
     try {
@@ -292,6 +303,7 @@ surReouverture(() => void charger());
                     :couleurs="couleurs"
                     :retenir="vue === 'enregistre' ? undefined : retenir"
                     @change="relire"
+                    @renommer="renommerRelais"
                 />
                 <ul class="fp-legende" aria-label="Légende">
                     <li v-for="t in typesPresents" :key="t">

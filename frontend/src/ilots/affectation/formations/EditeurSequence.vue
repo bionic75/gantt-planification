@@ -13,7 +13,11 @@ const props = defineProps<{
     couleurs: CouleursFormation;
     erreur: string;
 }>();
-const emit = defineEmits<{ close: []; enregistrer: [sequence: SequenceFormation]; supprimer: [id: number] }>();
+const emit = defineEmits<{
+    close: [];
+    enregistrer: [sequence: SequenceFormation, nomsRelais?: string[]];
+    supprimer: [id: number];
+}>();
 
 const s = ref<SequenceFormation>({ ...props.sequence, formateurs: [...props.sequence.formateurs] });
 while (s.value.formateurs.length < 2) s.value.formateurs.push('');
@@ -30,13 +34,21 @@ const autre = (n = '') => !!n && !props.experts.includes(n) && !relais.includes(
 /** Formation des relais : place fixe */
 const fixe = props.sequence.population === 'RELAIS';
 
+/** Noms saisis pour les relais choisis (vide : « Relais n ») */
+const noms = ref(relais.map((_, i) => props.nomsRelais[i] ?? ''));
+const rangRelais = (nom = '') => relais.indexOf(nom);
+
 const valider = (date = s.value.date) =>
-    emit('enregistrer', {
-        ...s.value,
-        date,
-        formateurs: s.value.formateurs.filter(f => f.trim()),
-        couleur: perso.value ? couleur.value : null
-    });
+    emit(
+        'enregistrer',
+        {
+            ...s.value,
+            date,
+            formateurs: s.value.formateurs.filter(f => f.trim()),
+            couleur: perso.value ? couleur.value : null
+        },
+        noms.value.some((n, i) => n.trim() !== (props.nomsRelais[i] ?? '')) ? noms.value.map(n => n.trim()) : undefined
+    );
 </script>
 
 <template>
@@ -81,6 +93,18 @@ const valider = (date = s.value.date) =>
                         </optgroup>
                     </select>
                 </label>
+                <template v-for="(nom, i) in s.formateurs" :key="`nom${i}`">
+                    <label v-if="rangRelais(nom) >= 0">
+                        Nom du relais {{ rangRelais(nom) + 1 }} (tout le plan)
+                        <input
+                            :id="`fpNomRelais${i + 1}`"
+                            v-model="noms[rangRelais(nom)]"
+                            type="text"
+                            maxlength="100"
+                            placeholder="Nom (facultatif)"
+                        />
+                    </label>
+                </template>
             </div>
             <div class="fp-champs">
                 <label class="fp-case"><input v-model="perso" type="checkbox" /> Couleur particulière</label>

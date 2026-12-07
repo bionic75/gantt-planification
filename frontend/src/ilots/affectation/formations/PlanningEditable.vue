@@ -16,7 +16,7 @@ const props = defineProps<{
     /** Proposition : enregistre le planning et renvoie ses séquences ; null si abandon */
     retenir?: () => Promise<SequenceFormation[] | null>;
 }>();
-const emit = defineEmits<{ change: [] }>();
+const emit = defineEmits<{ change: []; renommer: [nomsRelais: string[]] }>();
 const confirmer = useConfirmation();
 
 const salles = computed(() => props.plan.parametres.salles);
@@ -107,6 +107,17 @@ async function enregistree(s: SequenceFormation) {
     return sequences?.find(x => x.date === s.date && x.salle === s.salle && x.debut === s.debut) ?? null;
 }
 
+async function mettreSequenceDeCote(sequence: SequenceFormation) {
+    erreur.value = '';
+    const s = await enregistree(sequence);
+    if (s) await enregistrer({ ...s, date: '' }, s);
+}
+/** Contenu de la fenêtre ; des relais renommés le sont ensuite dans tout le plan */
+async function valider(s: SequenceFormation, nomsRelais?: string[]) {
+    await enregistrer(s);
+    if (nomsRelais && !erreur.value) emit('renommer', nomsRelais);
+}
+
 function saisir(sequence: SequenceFormation, ecart: number) {
     saisie = { sequence, ecart };
 }
@@ -128,10 +139,7 @@ async function poser(date: string, salle: number, minutes: number) {
 async function mettreDeCote() {
     const sequence = saisie?.sequence;
     saisie = null;
-    erreur.value = '';
-    if (!sequence?.date) return;
-    const s = await enregistree(sequence);
-    if (s) await enregistrer({ ...s, date: '' }, s);
+    if (sequence?.date && sequence.population !== 'RELAIS') await mettreSequenceDeCote(sequence);
 }
 
 function ajouter() {
@@ -176,6 +184,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 :couleurs="couleurs"
                 :edition="edition"
                 @modifier="modifier"
+                @cote="mettreSequenceDeCote"
                 @saisir="saisir"
                 @deposer="poser"
             />
@@ -212,7 +221,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
         :couleurs="couleurs"
         :erreur="erreur"
         @close="choisie = null"
-        @enregistrer="enregistrer($event)"
+        @enregistrer="valider"
         @supprimer="supprimer"
     />
 </template>

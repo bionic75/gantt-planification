@@ -13,6 +13,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
     modifier: [sequence: SequenceFormation];
+    cote: [sequence: SequenceFormation];
     saisir: [sequence: SequenceFormation, ecartMinutes: number];
     deposer: [date: string, salle: number, minutes: number];
 }>();
@@ -95,6 +96,17 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                                 @click="edition && emit('modifier', b.sequence)"
                                 @keydown.enter="edition && emit('modifier', b.sequence)"
                             >
+                                <button
+                                    v-if="edition && b.sequence.population !== 'RELAIS'"
+                                    type="button"
+                                    class="fp-points"
+                                    title="Mettre de côté"
+                                    :aria-label="`Mettre de côté la séquence de ${h(b.sequence.debut)}`"
+                                    @click.stop="emit('cote', b.sequence)"
+                                    @keydown.enter.stop
+                                >
+                                    …
+                                </button>
                                 <strong>{{ h(b.sequence.debut) }} - {{ h(b.sequence.fin) }}</strong>
                                 <span>{{ LIBELLES_POPULATIONS[b.sequence.population] }}</span>
                                 <small>{{ b.sequence.formateurs.join(' + ') }}</small>
