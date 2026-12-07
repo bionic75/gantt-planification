@@ -46,6 +46,8 @@ async function charger() {
 }
 
 async function choisirSamu(nom: string) {
+    // Une saisie faite avant de choisir le SAMU est conservée
+    const avaitUnSamu = !!samu.value;
     samu.value = nom;
     message.value = '';
     plan.value = null;
@@ -53,8 +55,9 @@ async function choisirSamu(nom: string) {
         const lu = nom ? (await apiFormations.lire(nom)).plan : null;
         if (samu.value !== nom) return; // un autre SAMU a été choisi entre-temps
         plan.value = lu;
-        // Plan enregistré : son dimensionnement est repris ; sinon formulaire neuf
-        f.value = lu ? structuredClone(lu.parametres) : formulaireVide();
+        // Plan enregistré : son dimensionnement est repris ; en quittant un autre SAMU, formulaire neuf
+        if (lu) f.value = structuredClone(lu.parametres);
+        else if (avaitUnSamu) f.value = formulaireVide();
         vue.value = lu ? 'enregistre' : 'court';
     } catch (e) {
         erreur.value = texte(e);
