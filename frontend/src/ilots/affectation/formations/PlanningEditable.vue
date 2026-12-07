@@ -1,11 +1,12 @@
 <!-- Formations présentielles › planning (enregistré, ou proposition enregistrée à la première modification) : glisser-déposer, séquences mises de côté, contenu des cellules -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
 import { ajouterJours, anomalies, deposer, grille, LIBELLES_POPULATIONS } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
+import { creerHistorique } from './historique';
 
 const props = defineProps<{
     samu: string;
@@ -40,6 +41,13 @@ const choisie = ref<SequenceFormation | null>(null);
 const erreur = ref('');
 let saisie: { sequence: SequenceFormation; ecart: number } | null = null;
 
+const historique = creerHistorique(apiFormations);
+const taille = historique.taille;
+watch(
+    () => props.samu,
+    () => historique.vider()
+);
+
 async function executer(action: () => Promise<unknown>) {
     erreur.value = '';
     try {
@@ -50,12 +58,41 @@ async function executer(action: () => Promise<unknown>) {
         erreur.value = e instanceof Error ? e.message : 'Action impossible';
     }
 }
-const enregistrer = (s: SequenceFormation) =>
-    executer(() => (s.id ? apiFormations.modifierSequence(s) : apiFormations.ajouterSequence(props.samu, s)));
+/** Séquence telle qu'elle est enregistrée, avant la modification */
+const etat = (id: number) => props.plan.sequences.find(x => x.id === id);
+
+const enregistrer = (s: SequenceFormation, avant = s.id ? etat(s.id) : undefined) =>
+    executer(async () => {
+        if (s.id) {
+            await apiFormations.modifierSequence(s);
+            if (avant) historique.noter({ type: 'modifiee', avant: { ...avant } });
+        } else {
+            const { id } = await apiFormations.ajouterSequence(props.samu, s);
+            historique.noter({ type: 'ajoutee', id });
+        }
+    });
+
+const annuler = () => executer(() => historique.annuler(props.samu));
+
+const racine = ref<HTMLElement | null>(null);
+function clavier(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    // Pas dans un champ de saisie, ni quand l'onglet est masqué ou une fenêtre ouverte
+    if ((e.target as HTMLElement).closest('input, textarea, select') || choisie.value) return;
+    if (!racine.value?.offsetParent || !taille.value) return;
+    e.preventDefault();
+    void annuler();
+}
+onMounted(() => window.addEventListener('keydown', clavier));
+onBeforeUnmount(() => window.removeEventListener('keydown', clavier));
 
 async function supprimer(id: number) {
-    if (await confirmer('Supprimer définitivement cette séquence ?', 'Supprimer'))
-        await executer(() => apiFormations.supprimerSequence(id));
+    if (!(await confirmer('Supprimer cette séquence ?', 'Supprimer'))) return;
+    const avant = etat(id);
+    await executer(async () => {
+        await apiFormations.supprimerSequence(id);
+        if (avant) historique.noter({ type: 'supprimee', avant: { ...avant } });
+    });
 }
 
 /** Séquence modifiable : celle d'une proposition est d'abord enregistrée avec tout le planning */
@@ -66,6 +103,7 @@ async function enregistree(s: SequenceFormation) {
         return null;
     }
     const sequences = await props.retenir();
+    if (sequences) historique.vider();
     return sequences?.find(x => x.date === s.date && x.salle === s.salle && x.debut === s.debut) ?? null;
 }
 
@@ -82,7 +120,7 @@ async function poser(date: string, salle: number, minutes: number) {
     saisie = null;
     erreur.value = '';
     const s = await enregistree(sequence);
-    if (s) await enregistrer(deposer(s, date, salle, minutes - ecart));
+    if (s) await enregistrer(deposer(s, date, salle, minutes - ecart), s);
 }
 async function mettreDeCote() {
     const sequence = saisie?.sequence;
@@ -90,7 +128,7 @@ async function mettreDeCote() {
     erreur.value = '';
     if (!sequence?.date) return;
     const s = await enregistree(sequence);
-    if (s) await enregistrer({ ...s, date: '' });
+    if (s) await enregistrer({ ...s, date: '' }, s);
 }
 
 function ajouter() {
@@ -114,6 +152,11 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
 </script>
 
 <template>
+    <div ref="racine" class="fp-vues">
+        <button type="button" class="fp-bouton" :disabled="!taille" title="Ctrl+Z (⌘Z sur Mac)" @click="annuler">
+            ↶ Annuler la dernière modification
+        </button>
+    </div>
     <p class="fp-aide">
         Glissez une séquence pour la déplacer, ou dans « Mises de côté » pour la replacer plus tard. Cliquez dessus pour
         modifier son contenu.
@@ -166,7 +209,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
         :couleurs="couleurs"
         :erreur="erreur"
         @close="choisie = null"
-        @enregistrer="enregistrer"
+        @enregistrer="enregistrer($event)"
         @supprimer="supprimer"
     />
 </template>
