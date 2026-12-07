@@ -1,0 +1,139 @@
+# Planification des formations présentielles — note de conception
+
+Onglet de l'application « Aide à l'affectation opérationnelle ». Les mentions **(choix proposé)** sont des décisions
+que j'ai prises et qui n'ont pas été demandées : à corriger si besoin.
+
+## 1. Intention
+
+Les experts métier conçoivent avec chaque SAMU son plan de formation en présentiel. Aujourd'hui, ce plan est un
+tableau Excel construit à la main. L'onglet doit : dimensionner, proposer des plannings, les ajuster, les exporter,
+puis recueillir auprès du SAMU les noms des apprenants et produire les feuilles d'émargement.
+
+**Réussite :** un expert obtient en quelques minutes un planning présentable au SAMU, sans recalcul à la main.
+
+**Hors périmètre (choix proposé) :** convocations par mail, suivi des présences après signature, e-learning,
+réservation de salles, affectation automatique des experts dans le planning des ressources.
+
+**Échec même si « ça marche » :** une régénération qui efface des inscriptions ou des ajustements sans prévenir ; une
+séquence de semaine 1 sans formateur ANS ; un lien public qui donne accès à autre chose qu'au plan du SAMU concerné.
+
+## 2. Approche retenue
+
+- **Retenue :** chaque séquence est enregistrée individuellement (nouvelles tables). Édition, inscriptions,
+  historique et émargement s'y rattachent.
+- **Écartée :** tout le plan dans un seul bloc, comme les ateliers métier. Plus rapide au départ, mais les saisies
+  simultanées via le lien SAMU peuvent s'écraser et l'historique devient fragile.
+
+## 3. Écran
+
+Titre de l'onglet précédé d'une icône (personne devant un tableau de formation). Trois rubriques dépliables.
+Un plan de formation par SAMU **(choix proposé)**. Tout compte ayant accès à l'application peut créer et modifier un
+plan **(choix proposé : les experts métier ne sont pas forcément administrateurs)**.
+
+## 4. Étape 1 — Dimensionnement
+
+### Saisie
+
+| Donnée | Défaut |
+|---|---|
+| SAMU (liste des déploiements) | — |
+| Lundi de la première semaine **(choix proposé)** | — |
+| Nombre d'ARM, MRU, MRL, OSNP, Divers | 0 |
+| Durée d'une séquence AMU (ARM, MRU) | 3 h |
+| Durée d'une séquence Autres (MRL, OSNP, Divers) | 1 h 30 |
+| Apprenants maximum par formateur | 6 |
+| Formateurs relais AMU | (ARM + MRU) / 50, arrondi au supérieur |
+| Formateurs relais Autres | (MRL + OSNP + Divers) / 50, arrondi au supérieur |
+| Salles (1 ou plus), avec le nombre de positions apprenants de chacune | 1 salle |
+| Experts métier ANS : nombre et noms | nombre = nombre de salles |
+
+### Résultats
+
+- Apprenants par séquence : le plus petit de « 2 formateurs × 6 » et du nombre de positions de la salle.
+- Nombre de séquences AMU et Autres nécessaires pour former tout le monde. Si les salles ont des capacités
+  différentes, le compte dépend des salles utilisées : il est celui de la proposition « Au plus court ».
+- Nombre de semaines, formateurs ANS et relais nécessaires.
+- Alertes : formateurs relais saisis insuffisants (1 par salle en semaine 1, 2 par salle ensuite), experts ANS
+  inférieurs au nombre de salles, salle sans position.
+
+## 5. Étape 2 — Planning
+
+### Règles
+
+- Formation des formateurs relais : lundi 14 h à mardi 18 h de la semaine 1 (lundi 14 h-18 h, mardi 9 h-12 h et
+  13 h-18 h **(choix proposé)**), dans la salle 1.
+- Utilisateurs : à partir du mercredi de la semaine 1, 9 h à 18 h, 30 min entre deux séquences, pause méridienne
+  d'au moins 1 h. Avec les durées par défaut : 9 h-12 h AMU, 13 h-16 h AMU, 16 h 30-18 h Autres.
+- Quand il ne reste que des séquences « Autres », elles occupent aussi les créneaux libérés.
+- Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls.
+- Semaine 2 et suivantes : **2 relais** par salle.
+- Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
+- ARM et MRU sont mélangés dans les séquences AMU (principe du modèle fourni).
+
+### Trois propositions
+
+1. **Au plus court** : toutes les salles et tous les créneaux remplis dès le mercredi.
+2. **Équilibrée** : même nombre de semaines, séquences réparties pour limiter les journées pleines.
+3. **Maximum avec l'ANS** : les séquences AMU occupent la semaine 1 en priorité ; les « Autres » passent ensuite.
+
+Si deux propositions sont identiques (petit effectif), l'écran le dit au lieu d'afficher un doublon.
+Les propositions ne sont enregistrées que lorsque l'expert en retient une.
+
+### Affichage et modification
+
+Grille par semaine, au format du modèle : une colonne par jour, divisée en autant de colonnes que de salles
+utilisées ce jour-là, heures en lignes, légende des couleurs, bloc « Principes » (texte modifiable) et éléments de
+dimensionnement.
+
+Un clic sur une case ouvre : date, heure de début, heure de fin, population (AMU / Autres), profils formés (ARM, MRU,
+MRL, OSNP, Divers), formateurs, salle, couleur. La couleur est préremplie selon le type :
+orange = formation des relais, violet = ANS + relais, bleu = relais seuls.
+On peut aussi ajouter et supprimer une séquence.
+
+Une modification qui enfreint une règle (chevauchement dans une salle, formateur à deux endroits, semaine 1 sans
+expert ANS, hors 9 h-18 h) est **signalée** ; seul le chevauchement dans une salle est **refusé**
+**(choix proposé : le terrain impose parfois des exceptions)**.
+
+Régénérer remplace le planning après confirmation. C'est impossible tant que des apprenants sont inscrits.
+
+### Exports
+
+Excel et PowerPoint, une feuille ou diapositive par semaine, mêmes colonnes, couleurs et légende que l'écran.
+
+## 6. Étape 3 — Inscriptions par le SAMU
+
+- Bouton « Générer le lien SAMU » : adresse unique à jeton aléatoire, sans compte. Révocable, renouvelable, expire
+  par défaut 30 jours après la dernière séquence **(choix proposé)**. Limitation des requêtes, comme les sondages.
+- La page montre uniquement le planning de ce SAMU. Pour chaque séquence : ajouter, modifier, retirer un apprenant
+  (nom, prénom, profil ; adresse mail facultative) **(choix proposé)**.
+- Capacité de la séquence non dépassable. Alerte si une même personne est inscrite deux fois.
+- Chaque saisie est enregistrée individuellement ; deux personnes ne s'écrasent pas.
+- Historique : date, action, ancienne et nouvelle valeur, nom indiqué par la personne qui saisit (demandé à
+  l'ouverture de la page). Consultable par l'expert.
+- Supprimer ou déplacer une séquence qui a des inscrits demande confirmation et le signale sur la page SAMU.
+- **Feuilles d'émargement** (PDF), par séquence ou toutes : SAMU, date, horaires, salle, formateurs, liste des
+  inscrits avec colonne signature, lignes vides pour les ajouts le jour même, signatures des formateurs.
+
+Les noms d'apprenants sont des données personnelles : visibles par toute personne détenant le lien, d'où la
+révocation et l'expiration. L'expert peut supprimer toutes les inscriptions d'un plan **(choix proposé)**.
+
+## 7. Livraisons
+
+Chacune est testable seule et fait l'objet de sa propre Pull Request.
+
+1. Onglet, dimensionnement, génération des 3 propositions, enregistrement et affichage de la grille.
+2. Modification des séquences, exports Excel et PowerPoint.
+3. Lien SAMU, inscriptions, historique, feuilles d'émargement.
+
+## 8. Laissé à la réalisation
+
+Noms des tables et des routes, découpage des fichiers, dessin exact de l'icône, mise en page fine des exports,
+tests (calculs de dimensionnement et de génération en priorité).
+
+## 9. À confirmer
+
+1. **Couleurs** : par encadrement (orange, violet, bleu, comme proposé) ou par population (AMU / Autres) ? Le modèle
+   distingue aussi « relais assistés par l'ANS » : ta règle ne prévoit pas ce cas, je ne l'ai pas repris.
+2. **« Population » et « Population formée »** apparaissent toutes deux dans la demande : j'ai compris AMU / Autres
+   pour la première et les profils (ARM, MRU…) pour la seconde.
+3. **Conservation des noms** : faut-il les effacer automatiquement après un délai ?
