@@ -61,15 +61,15 @@ export const DERNIERE_HEURE = 19;
 const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 const PLAGE = (DERNIERE_HEURE - PREMIERE_HEURE) * 60;
 
-/** @param edition modification : toutes les salles affichées, de la première semaine à une semaine libre */
-export function grille(sequences: SequenceFormation[], edition?: { salles: number[]; lundi: string }) {
+/** @param edition modification : toutes les salles affichées, semaines continues jusqu'à `jusqua` au moins */
+export function grille(sequences: SequenceFormation[], edition?: { salles: number[]; lundi: string; jusqua?: string }) {
     const placees = sequences.filter(s => s.date);
     let lundis = [...new Set(placees.map(s => lundiDe(s.date)))].sort();
     if (edition) {
         const premier = [lundiDe(edition.lundi), ...lundis].sort()[0]!;
-        const dernier = lundis.at(-1) ?? premier;
+        const dernier = [premier, ...lundis, edition.jusqua ?? premier].sort().at(-1)!;
         lundis = [];
-        for (let l = premier; l <= ajouterJours(dernier, 7); l = ajouterJours(l, 7)) lundis.push(l);
+        for (let l = premier; l <= dernier; l = ajouterJours(l, 7)) lundis.push(l);
     }
     return lundis.map(lundi => ({
         lundi,

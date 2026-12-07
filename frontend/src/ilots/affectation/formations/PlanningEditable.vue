@@ -1,10 +1,10 @@
 <!-- Formations présentielles › planning (enregistré, ou proposition enregistrée à la première modification) : glisser-déposer, séquences mises de côté, contenu des cellules -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
-import { anomalies, deposer, LIBELLES_POPULATIONS } from './formations';
+import { ajouterJours, anomalies, deposer, grille, LIBELLES_POPULATIONS } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 
 const props = defineProps<{
@@ -21,8 +21,19 @@ const confirmer = useConfirmation();
 const salles = computed(() => props.plan.parametres.salles);
 const edition = computed(() => ({
     salles: salles.value.flatMap((s, i) => (s.positions > 0 ? [i] : [])),
-    lundi: props.plan.parametres.lundi
+    lundi: props.plan.parametres.lundi,
+    jusqua: jusqua.value
 }));
+/** Dernière semaine ajoutée à la demande */
+const jusqua = ref('');
+watch(
+    () => props.samu,
+    () => (jusqua.value = '')
+);
+function ajouterSemaine() {
+    const dernier = grille(props.plan.sequences, edition.value).at(-1)!.lundi;
+    jusqua.value = ajouterJours(dernier, 7);
+}
 const cote = computed(() => props.plan.sequences.filter(s => !s.date));
 const alertes = computed(() => anomalies(props.plan.sequences));
 const choisie = ref<SequenceFormation | null>(null);
@@ -122,6 +133,9 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 @saisir="saisir"
                 @deposer="poser"
             />
+            <button type="button" class="fp-bouton fp-plus" title="Ajouter une semaine" @click="ajouterSemaine">
+                <span aria-hidden="true">+</span> Ajouter une semaine
+            </button>
         </div>
         <aside class="fp-cote" aria-label="Séquences mises de côté" @dragover.prevent @drop.prevent="mettreDeCote">
             <h4>Mises de côté</h4>

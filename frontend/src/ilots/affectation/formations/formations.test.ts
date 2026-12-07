@@ -120,9 +120,11 @@ describe('modification du planning', () => {
         expect(anomalies([seq({ date: '' }), seq({ date: '' })])).toEqual([]);
     });
 
-    it('grille en modification : toutes les salles et une semaine libre ; mises de côté absentes', () => {
+    it('grille en modification : toutes les salles, semaine ajoutée à la demande ; mises de côté absentes', () => {
         const g = miseEnGrille([seq({}), seq({ date: '' })], { salles: [0, 1], lundi: '2030-01-07' });
-        expect(g.map(s => s.lundi)).toEqual(['2030-01-07', '2030-01-14']);
+        expect(g.map(s => s.lundi)).toEqual(['2030-01-07']);
+        const plus = miseEnGrille([seq({})], { salles: [0], lundi: '2030-01-07', jusqua: '2030-01-14' });
+        expect(plus.map(s => s.lundi)).toEqual(['2030-01-07', '2030-01-14']);
         expect(g[0]!.jours[0]!.colonnes.map(c => c.salle)).toEqual([0, 1]);
         expect(miseEnGrille([seq({ date: '' })])).toEqual([]);
     });

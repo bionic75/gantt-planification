@@ -9,7 +9,7 @@ const props = defineProps<{
     salles: ParametresFormation['salles'];
     couleurs: CouleursFormation;
     /** Modification : blocs déplaçables et cliquables */
-    edition?: { salles: number[]; lundi: string };
+    edition?: { salles: number[]; lundi: string; jusqua?: string };
 }>();
 const emit = defineEmits<{
     modifier: [sequence: SequenceFormation];
