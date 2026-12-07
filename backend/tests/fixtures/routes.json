@@ -265,6 +265,31 @@
         "guard": "affectation"
     },
     {
+        "method": "PUT",
+        "path": "/api/affectation/formations",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/calculer",
+        "guard": "affectation"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/couleurs",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/meta",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/plan",
+        "guard": "affectation"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/import/asana-csv",
         "guard": "admin"

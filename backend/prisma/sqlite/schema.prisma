@@ -1090,3 +1090,36 @@ model RidaSyncJournal {
   @@index([rida_id, id], map: "idx_rida_sync_journal_rida")
   @@map("rida_sync_journal")
 }
+
+/// Plan de formation présentielle d'un SAMU (un par SAMU) : paramètres du dimensionnement et variante retenue
+model FormationPlan {
+  id         Int     @id @default(autoincrement())
+  samu_name  String  @unique
+  /// JSON : paramètres du dimensionnement
+  parametres String
+  variante   String
+  created_at String? @default(dbgenerated("CURRENT_TIMESTAMP"))
+  updated_at String? @default(dbgenerated("CURRENT_TIMESTAMP"))
+
+  @@map("formation_plans")
+}
+
+/// Séquence d'un plan de formation
+model FormationSequence {
+  id         Int     @id @default(autoincrement())
+  plan_id    Int
+  date       String
+  debut      String
+  fin        String
+  /// Rang de la salle dans les paramètres du plan
+  salle      Int
+  population String
+  type       String
+  /// JSON : noms des formateurs
+  formateurs String
+  capacite   Int
+  couleur    String?
+
+  @@index([plan_id], map: "idx_formation_sequences_plan")
+  @@map("formation_sequences")
+}
