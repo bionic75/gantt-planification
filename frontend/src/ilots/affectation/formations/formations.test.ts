@@ -180,3 +180,11 @@ describe('compteurs d’agents formés', () => {
         expect(g[0]!.jours[2]!.colonnes.map(c => c.salle)).toEqual([0, 1, 2]);
     });
 });
+
+describe('formateurs entre salles', () => {
+    it('le dépôt évite un créneau où un formateur est déjà dans une autre salle', () => {
+        const ailleurs = seq({ id: 1, salle: 1 });
+        const aPlacer = seq({ id: 2, date: '2030-01-10', debut: '09:00', fin: '10:30' });
+        expect(placer([ailleurs], aPlacer, '2030-01-09', 0, 9 * 60)).toMatchObject({ debut: '12:00' });
+    });
+});

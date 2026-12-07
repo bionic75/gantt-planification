@@ -151,6 +151,26 @@ describe('plannings de formation', () => {
         expect(validerParametres({ ...base, salles: [salle, salle, salle, salle] })).toMatch(/1 à 3/);
     });
 
+    it('jamais le même formateur dans deux salles au même moment, experts répartis', () => {
+        const salle = base.salles[0]!;
+        const doublons = (p: Parametres) => {
+            const s = genererPlanning(p, 'court').sequences;
+            return s.flatMap((a, i) =>
+                s
+                    .slice(i + 1)
+                    .filter(b => a.date === b.date && a.debut < b.fin && b.debut < a.fin)
+                    .flatMap(b => a.formateurs.filter(f => b.formateurs.includes(f)))
+            );
+        };
+        const trois = { ...base, salles: [salle, salle, salle] };
+        expect(doublons({ ...trois, experts: ['A', 'A', 'A'], experts2: ['B', 'B', 'B'] })).toEqual([]);
+        expect(doublons({ ...trois, nomsRelais: ['Léa', 'Léa', 'Léa', 'Léa', 'Léa', 'Léa'] })).toEqual([]);
+        const unSeulDuo = { ...trois, experts: ['A'], experts2: ['B'] };
+        expect(doublons(unSeulDuo)).toEqual([]);
+        const premier = genererPlanning(unSeulDuo, 'court').sequences.filter(s => s.date === '2030-01-09');
+        expect(premier.filter(s => s.debut === '09:00').map(s => s.formateurs[0])).toEqual(['A', 'B', 'ANS 3']);
+    });
+
     it('relais : valeur par défaut et alerte si insuffisants', () => {
         expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
         expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);

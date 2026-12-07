@@ -367,3 +367,7 @@
 .fp-global {
     font-size: 15px;
 }
+/* Panneau « Mises de côté » aligné sur le haut de la première semaine */
+.fp-editable-grille .fp-semaine:first-child h4 {
+    margin-top: 0;
+}

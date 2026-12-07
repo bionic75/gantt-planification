@@ -160,6 +160,49 @@ export function reporterExperts<
     return sequences.map(s => ({ ...s, formateurs: reports.get(s)! }));
 }
 
+/**
+ * Aucun formateur dans deux salles au même moment : le doublon (ou « ANS n » à identifier) est remplacé par un expert
+ * ou un relais libre sur le créneau, sinon laissé « à identifier ».
+ */
+export function sansDoublons<
+    T extends {
+        date: string;
+        debut: string;
+        fin: string;
+        salle: number;
+        population: string;
+        formateurs: string[];
+    }
+>(sequences: T[], p: Parametres): T[] {
+    const experts = [...new Set(p.salles.flatMap((_, i) => expertsDe(p, i)))];
+    const nbRelais = Math.max(2 * p.salles.length, p.nomsRelais?.length ?? 0);
+    const relais = Array.from({ length: nbRelais }, (_, i) => nomRelais(p, i));
+    const faites: T[] = [];
+    const reparties = new Map<T, T>();
+    const ordre = [...sequences].sort((a, b) => (a.date + a.debut + a.salle).localeCompare(b.date + b.debut + b.salle));
+    for (const s of ordre) {
+        const pris = new Set(
+            faites
+                .filter(a => a.date && a.date === s.date && a.debut < s.fin && s.debut < a.fin)
+                .flatMap(a => a.formateurs)
+        );
+        const formateurs: string[] = [];
+        const libre = (n: string) => !pris.has(n) && !formateurs.includes(n) && !s.formateurs.includes(n);
+        for (const f of s.formateurs) {
+            const doublon = pris.has(f) || formateurs.includes(f);
+            const vide = /^ANS \d+$/.test(f);
+            if (s.population === 'RELAIS' || (!doublon && !vide)) formateurs.push(f);
+            else if (vide || experts.includes(f))
+                formateurs.push(experts.find(libre) ?? (vide && !doublon ? f : `ANS ${s.salle + 1}`));
+            else formateurs.push(relais.find(libre) ?? `Relais ${nbRelais + s.salle + 1}`);
+        }
+        const copie = { ...s, formateurs };
+        faites.push(copie);
+        reparties.set(s, copie);
+    }
+    return sequences.map(s => reparties.get(s)!);
+}
+
 /** @param parJour nombre maximal de séquences par salle et par jour */
 function placer(p: Parametres, variante: Variante, parJour: number): Planning {
     const reste = {
@@ -234,7 +277,7 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
         }
     }
     sequences.sort((a, b) => (a.date + a.salle + a.debut).localeCompare(b.date + b.salle + b.debut));
-    return { variante, sequences, semaines, nbAmu: nb.AMU, nbAutres: nb.AUTRES };
+    return { variante, sequences: sansDoublons(sequences, p), semaines, nbAmu: nb.AMU, nbAutres: nb.AUTRES };
 }
 
 export function genererPlanning(p: Parametres, variante: Variante): Planning {
@@ -273,7 +316,7 @@ export function calculer(p: Parametres) {
             `Formateurs relais insuffisants : ${relais.amu + relais.autres} prévus, ${relais.necessaires} nécessaires.`
         );
     const utiles = p.salles.flatMap((s, i) => (s.positions > 0 ? [expertsDe(p, i)] : []));
-    const pourvues = utiles.filter(e => e.length).length;
+    const pourvues = new Set(utiles.flat()).size;
     if (pourvues && pourvues < salles)
         alertes.push(`Experts métier insuffisants : ${pourvues} identifiés, ${salles} nécessaires en semaine 1.`);
     const choisis = utiles.flat();

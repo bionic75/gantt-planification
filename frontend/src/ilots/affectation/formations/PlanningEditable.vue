@@ -135,7 +135,9 @@ async function poser(date: string, salle: number, minutes: number) {
     if (!s) return;
     const place = placer(props.plan.sequences, s, date, salle, minutes - ecart);
     if (place) await enregistrer(place, s);
-    else erreur.value = 'Pas de place ce jour-là avec 30 minutes entre les séquences et 1 heure de pause.';
+    else
+        erreur.value =
+            'Pas de créneau ce jour-là : pauses obligatoires, ou formateur déjà mobilisé dans une autre salle.';
 }
 async function mettreDeCote() {
     const sequence = saisie?.sequence;

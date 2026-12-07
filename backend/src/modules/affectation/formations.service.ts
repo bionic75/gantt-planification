@@ -3,7 +3,14 @@ import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
-import { calculer, genererPlanning, reporterExperts, validerParametres, VARIANTES } from './formations.calc.ts';
+import {
+    calculer,
+    genererPlanning,
+    reporterExperts,
+    sansDoublons,
+    validerParametres,
+    VARIANTES
+} from './formations.calc.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
 
 const CLE_COULEURS = 'formation_couleurs';
@@ -113,7 +120,7 @@ export async function enregistrer(corps: any) {
             const ancien = JSON.parse(existant.parametres) as Parametres;
             const lues = await tx.formationSequence.findMany({ where: { plan_id: plan.id } });
             const sequences = lues.map(s => ({ ...s, formateurs: JSON.parse(s.formateurs) as string[] }));
-            for (const s of reporterExperts(sequences, ancien, parametres))
+            for (const s of sansDoublons(reporterExperts(sequences, ancien, parametres), parametres))
                 await tx.formationSequence.update({
                     where: { id: s.id },
                     data: { formateurs: JSON.stringify(s.formateurs) }
@@ -182,6 +189,21 @@ async function sequenceValide(corps: any, plan: { id: number; parametres: string
         const occupee = autres.find(a => a.debut < fin && a.fin > debut);
         if (occupee) throw badRequest(`Salle déjà occupée de ${occupee.debut} à ${occupee.fin} ce jour-là`);
         verifierPauses({ debut, fin }, autres);
+    }
+    if (date && (deplacee || actuelle?.formateurs !== JSON.stringify(formateurs))) {
+        const ailleurs = await prisma.formationSequence.findMany({
+            where: {
+                plan_id: plan.id,
+                date,
+                salle: { not: salle },
+                debut: { lt: fin },
+                fin: { gt: debut },
+                ...(id ? { id: { not: id } } : {})
+            }
+        });
+        const pris = new Set(ailleurs.flatMap(a => JSON.parse(a.formateurs) as string[]));
+        const doublon = formateurs.find((f, i) => pris.has(f) || formateurs.indexOf(f) !== i);
+        if (doublon) throw badRequest(`${doublon} est déjà mobilisé sur ce créneau`);
     }
     const type: TypeSequence =
         population === 'RELAIS'

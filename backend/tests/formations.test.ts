@@ -117,6 +117,28 @@ describe('formations présentielles', () => {
         expect((await ajouter('13:00', '14:30')).status).toBe(200);
     });
 
+    it('formateur déjà dans une autre salle sur le créneau : refusé', async () => {
+        const deux = { ...parametres, salles: [...parametres.salles, { nom: 'Salle 2', positions: 12 }] };
+        await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres: deux });
+        const ajouter = (salle: number, formateurs: string[]) =>
+            admin.post('/api/affectation/formations/sequences', {
+                samu_name: 'SAMU 25',
+                date: '2030-03-04',
+                debut: '09:00',
+                fin: '12:00',
+                salle,
+                population: 'AMU',
+                formateurs,
+                couleur: null
+            });
+        expect((await ajouter(0, ['Alice', 'Relais 1'])).status).toBe(200);
+        expect((await ajouter(1, ['Bruno', 'Relais 1'])).status).toBe(400);
+        const seconde = await ajouter(1, ['Bruno', 'Relais 2']);
+        expect(seconde.status).toBe(200);
+        // La salle 2 est libérée : les tests suivants reviennent à une seule salle
+        await admin.delete(`/api/affectation/formations/sequences/${seconde.data.id}`);
+    });
+
     it('ajout et suppression d’une séquence', async () => {
         const avant = (await lire()).sequences.length;
         const r = await admin.post('/api/affectation/formations/sequences', {

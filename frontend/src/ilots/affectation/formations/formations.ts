@@ -132,7 +132,11 @@ export function placer(
     for (let ecart = 0; ecart <= PLAGE; ecart += 30)
         for (const sens of [1, -1]) {
             const essai = deposer(s, date, salle, debutVise + sens * ecart);
-            if (!pauseManquante(essai, autres)) return essai;
+            const ailleurs = sequences.filter(
+                a => a.date === date && a.salle !== salle && a.id !== s.id && a.debut < essai.fin && essai.debut < a.fin
+            );
+            const pris = ailleurs.some(a => a.formateurs.some(f => s.formateurs.includes(f)));
+            if (!pris && !pauseManquante(essai, autres)) return essai;
         }
     return null;
 }
