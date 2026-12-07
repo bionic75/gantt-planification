@@ -10,7 +10,8 @@ import {
     etatPlan,
     anomalies,
     deposer,
-    grille as miseEnGrille
+    grille as miseEnGrille,
+    placer
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -128,5 +129,26 @@ describe('modification du planning', () => {
         expect(plus.map(s => s.lundi)).toEqual(['2030-01-07', '2030-01-14']);
         expect(g[0]!.jours[0]!.colonnes.map(c => c.salle)).toEqual([0, 1]);
         expect(miseEnGrille([seq({ date: '' })])).toEqual([]);
+    });
+});
+
+describe('pauses entre séquences', () => {
+    const matin = seq({ id: 1 });
+    const autre = seq({ id: 2, date: '2030-01-10', debut: '13:00', fin: '14:30' });
+
+    it('placer : horaire conforme le plus proche de celui visé', () => {
+        expect(placer([matin], autre, '2030-01-09', 0, 12 * 60)).toMatchObject({ debut: '13:00', fin: '14:30' });
+        const apresMidi = seq({ id: 3, debut: '13:00', fin: '16:00' });
+        expect(placer([matin, apresMidi], autre, '2030-01-09', 0, 16 * 60)).toMatchObject({ debut: '16:30' });
+        expect(placer([matin, apresMidi], matin, '2030-01-09', 0, 9 * 60)).toMatchObject({ debut: '09:00' });
+        const plein = seq({ id: 4, debut: '08:00', fin: '19:00' });
+        expect(placer([plein], autre, '2030-01-09', 0, 12 * 60)).toBeNull();
+    });
+
+    it('écarts signalés', () => {
+        const texte = anomalies([matin, seq({ id: 5, debut: '12:00', fin: '13:30' })]).join(' | ');
+        expect(texte).toMatch(/30 minutes/);
+        const sansPause = anomalies([matin, seq({ id: 5, debut: '12:30', fin: '14:00' })]).join(' | ');
+        expect(sansPause).toMatch(/pause méridienne/);
     });
 });

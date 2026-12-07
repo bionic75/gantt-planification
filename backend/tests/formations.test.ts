@@ -99,6 +99,24 @@ describe('formations présentielles', () => {
         expect((await admin.post('/api/affectation/formations/sequences', nouvelle)).status).toBe(400);
     });
 
+    it('30 minutes entre deux séquences et 1 heure de pause méridienne', async () => {
+        const ajouter = (debut: string, fin: string) =>
+            admin.post('/api/affectation/formations/sequences', {
+                samu_name: 'SAMU 25',
+                date: '2030-02-04',
+                debut,
+                fin,
+                salle: 0,
+                population: 'AUTRES',
+                formateurs: [],
+                couleur: null
+            });
+        expect((await ajouter('09:00', '12:00')).status).toBe(200);
+        expect((await ajouter('12:00', '13:00')).status).toBe(400);
+        expect((await ajouter('12:30', '14:00')).status).toBe(400);
+        expect((await ajouter('13:00', '14:30')).status).toBe(200);
+    });
+
     it('ajout et suppression d’une séquence', async () => {
         const avant = (await lire()).sequences.length;
         const r = await admin.post('/api/affectation/formations/sequences', {

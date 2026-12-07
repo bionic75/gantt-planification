@@ -101,8 +101,8 @@ On peut aussi ajouter et supprimer une séquence, la déplacer par glisser-dépo
 Le projet peut être enregistré dès l'étape 1, avant le choix d'un planning.
 
 Une modification qui enfreint une règle (chevauchement dans une salle, formateur à deux endroits, semaine 1 sans
-expert ANS, hors 9 h-18 h) est **signalée** ; seul le chevauchement dans une salle est **refusé**
-**(choix proposé : le terrain impose parfois des exceptions)**.
+expert ANS, hors 9 h-18 h) est **signalée** ; sont **refusés** : le chevauchement dans une salle, moins de 30 minutes entre deux séquences et une pause
+méridienne de moins d'une heure.
 
 Régénérer remplace le planning après confirmation. C'est impossible tant que des apprenants sont inscrits.
 

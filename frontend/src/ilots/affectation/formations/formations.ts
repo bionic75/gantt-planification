@@ -106,6 +106,36 @@ export function deposer(s: SequenceFormation, date: string, salle: number, debut
     return { ...s, date, salle, debut: heure(debut), fin: heure(debut + duree) };
 }
 
+type Creneau = { debut: string; fin: string };
+
+/** 30 minutes entre deux séquences d'une salle ; 1 heure libre entre 11h30 et 14h30 (mêmes règles côté serveur) */
+export function pauseManquante(s: Creneau, autres: Creneau[]) {
+    const proches = autres.some(a => minutes(a.debut) < minutes(s.fin) + 30 && minutes(s.debut) < minutes(a.fin) + 30);
+    if (proches) return 'moins de 30 minutes entre deux séquences';
+    const jour = [s, ...autres];
+    const libre = [690, 720, 750, 780, 810].some(t =>
+        jour.every(x => minutes(x.fin) <= t || minutes(x.debut) >= t + 60)
+    );
+    return libre ? null : 'pause méridienne de moins d’une heure';
+}
+
+/** Dépôt d'une séquence : horaire conforme le plus proche de celui visé, null s'il n'y en a pas ce jour-là */
+export function placer(
+    sequences: SequenceFormation[],
+    s: SequenceFormation,
+    date: string,
+    salle: number,
+    debutVise: number
+) {
+    const autres = sequences.filter(a => a.date === date && a.salle === salle && a.id !== s.id);
+    for (let ecart = 0; ecart <= PLAGE; ecart += 30)
+        for (const sens of [1, -1]) {
+            const essai = deposer(s, date, salle, debutVise + sens * ecart);
+            if (!pauseManquante(essai, autres)) return essai;
+        }
+    return null;
+}
+
 /** Règles non respectées par le planning modifié (signalées, non bloquantes) */
 export function anomalies(sequences: SequenceFormation[], nomsRelais: string[] = []) {
     const placees = sequences.filter(s => s.date).sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut));
@@ -121,6 +151,9 @@ export function anomalies(sequences: SequenceFormation[], nomsRelais: string[] =
             messages.add(`${quand} : la formation des relais exige 2 experts ANS.`);
         else if (s.population !== 'RELAIS' && !ans && s.date <= finSemaine1)
             messages.add(`${quand} : séquence de semaine 1 sans expert ANS.`);
+        const salle = placees.filter(a => a !== s && a.date === s.date && a.salle === s.salle);
+        const pause = pauseManquante(s, salle);
+        if (pause) messages.add(`${s.date.split('-').reverse().join('/')} : ${pause}.`);
         for (const autre of placees.slice(i + 1)) {
             if (autre.date !== s.date || autre.debut >= s.fin) continue;
             for (const f of s.formateurs)

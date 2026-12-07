@@ -133,6 +133,19 @@ export async function enregistrer(corps: any) {
     });
 }
 
+const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+
+/** 30 minutes entre deux séquences d'une salle ; 1 heure libre entre 11h30 et 14h30 (mêmes règles à l'écran) */
+function verifierPauses(s: { debut: string; fin: string }, autres: Array<{ debut: string; fin: string }>) {
+    if (autres.some(a => minutes(a.debut) < minutes(s.fin) + 30 && minutes(s.debut) < minutes(a.fin) + 30))
+        throw badRequest('Laissez au moins 30 minutes entre deux séquences d’une même salle');
+    const jour = [s, ...autres];
+    const libre = [690, 720, 750, 780, 810].some(t =>
+        jour.every(x => minutes(x.fin) <= t || minutes(x.debut) >= t + 60)
+    );
+    if (!libre) throw badRequest('La pause méridienne doit durer au moins 1 heure');
+}
+
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const POPULATIONS = ['RELAIS', 'AMU', 'AUTRES'] as const;
 
@@ -154,18 +167,21 @@ async function sequenceValide(corps: any, plan: { id: number; parametres: string
     const couleur = corps?.couleur || null;
     if (couleur && !COULEUR.test(String(couleur))) throw badRequest('Couleur invalide (format #rrggbb)');
 
-    if (date) {
-        const occupee = await prisma.formationSequence.findFirst({
-            where: {
-                plan_id: plan.id,
-                date,
-                salle,
-                debut: { lt: fin },
-                fin: { gt: debut },
-                ...(id ? { id: { not: id } } : {})
-            }
+    // Contrôlé seulement si la place change : le contenu d'une séquence reste modifiable
+    const actuelle = id ? await prisma.formationSequence.findUnique({ where: { id } }) : null;
+    const deplacee =
+        !actuelle ||
+        actuelle.date !== date ||
+        actuelle.debut !== debut ||
+        actuelle.fin !== fin ||
+        actuelle.salle !== salle;
+    if (date && deplacee) {
+        const autres = await prisma.formationSequence.findMany({
+            where: { plan_id: plan.id, date, salle, ...(id ? { id: { not: id } } : {}) }
         });
+        const occupee = autres.find(a => a.debut < fin && a.fin > debut);
         if (occupee) throw badRequest(`Salle déjà occupée de ${occupee.debut} à ${occupee.fin} ce jour-là`);
+        verifierPauses({ debut, fin }, autres);
     }
     const type: TypeSequence =
         population === 'RELAIS'

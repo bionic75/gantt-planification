@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
-import { ajouterJours, anomalies, deposer, grille, LIBELLES_POPULATIONS } from './formations';
+import { ajouterJours, anomalies, grille, placer, LIBELLES_POPULATIONS } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 import { creerHistorique } from './historique';
 
@@ -120,7 +120,10 @@ async function poser(date: string, salle: number, minutes: number) {
     saisie = null;
     erreur.value = '';
     const s = await enregistree(sequence);
-    if (s) await enregistrer(deposer(s, date, salle, minutes - ecart), s);
+    if (!s) return;
+    const place = placer(props.plan.sequences, s, date, salle, minutes - ecart);
+    if (place) await enregistrer(place, s);
+    else erreur.value = 'Pas de place ce jour-là avec 30 minutes entre les séquences et 1 heure de pause.';
 }
 async function mettreDeCote() {
     const sequence = saisie?.sequence;
