@@ -215,7 +215,7 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
                 Retirer la salle {{ i + 1 }}
             </button>
         </div>
-        <button v-if="f.salles.length < 10" type="button" class="fp-bouton" @click="ajouterSalle">
+        <button v-if="f.salles.length < 3" type="button" class="fp-bouton" @click="ajouterSalle">
             Ajouter une salle
         </button>
     </fieldset>

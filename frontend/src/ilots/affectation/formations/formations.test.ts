@@ -11,7 +11,8 @@ import {
     anomalies,
     deposer,
     grille as miseEnGrille,
-    placer
+    placer,
+    compter
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -150,5 +151,32 @@ describe('pauses entre séquences', () => {
         expect(texte).toMatch(/30 minutes/);
         const sansPause = anomalies([matin, seq({ id: 5, debut: '12:30', fin: '14:00' })]).join(' | ');
         expect(sansPause).toMatch(/pause méridienne/);
+    });
+});
+
+describe('compteurs d’agents formés', () => {
+    it('par jour et en cumul, sans dépasser les effectifs', () => {
+        const effectifs = { arm: 15, mru: 5, mrl: 0, osnp: 5, divers: 0 };
+        const r = compter(
+            [
+                seq({ date: '2030-01-09' }),
+                seq({ date: '2030-01-10' }),
+                seq({ date: '2030-01-10', debut: '13:00', population: 'AUTRES' }),
+                seq({ date: '2030-01-08', population: 'RELAIS' }),
+                seq({ date: '' })
+            ],
+            effectifs
+        );
+        expect(r.jours).toEqual({ '2030-01-09': { jour: 12, cumul: 12 }, '2030-01-10': { jour: 13, cumul: 25 } });
+        expect(r).toMatchObject({ formes: 25, total: 25 });
+    });
+
+    it('grille en modification : un jour de formation des relais n’affiche que sa salle', () => {
+        const g = miseEnGrille([seq({ date: '2030-01-07', population: 'RELAIS' })], {
+            salles: [0, 1, 2],
+            lundi: '2030-01-07'
+        });
+        expect(g[0]!.jours[0]!.colonnes.map(c => c.salle)).toEqual([0]);
+        expect(g[0]!.jours[2]!.colonnes.map(c => c.salle)).toEqual([0, 1, 2]);
     });
 });

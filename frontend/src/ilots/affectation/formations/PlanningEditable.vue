@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
-import { ajouterJours, anomalies, grille, placer, LIBELLES_POPULATIONS } from './formations';
+import { ajouterJours, anomalies, compter, grille, placer, LIBELLES_POPULATIONS } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 import { creerHistorique } from './historique';
 
@@ -37,6 +37,7 @@ function ajouterSemaine() {
 }
 const cote = computed(() => props.plan.sequences.filter(s => !s.date));
 const alertes = computed(() => anomalies(props.plan.sequences, props.plan.parametres.nomsRelais));
+const compteurs = computed(() => compter(props.plan.sequences, props.plan.parametres.effectifs));
 const choisie = ref<SequenceFormation | null>(null);
 const erreur = ref('');
 let saisie: { sequence: SequenceFormation; ecart: number } | null = null;
@@ -176,12 +177,19 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
     <ul v-if="alertes.length" class="fp-alerte" aria-label="Points à vérifier">
         <li v-for="a in alertes" :key="a">{{ a }}</li>
     </ul>
+    <p class="fp-global" role="status">
+        Agents formés sur ce planning : <strong>{{ compteurs.formes }} / {{ compteurs.total }}</strong>
+        <span v-if="compteurs.formes < compteurs.total" class="fp-alerte">
+            — {{ compteurs.total - compteurs.formes }} sans place
+        </span>
+    </p>
     <div class="fp-editable">
         <div class="fp-editable-grille">
             <GrilleSemaine
                 :sequences="plan.sequences"
                 :salles="salles"
                 :couleurs="couleurs"
+                :compteurs="compteurs"
                 :edition="edition"
                 @modifier="modifier"
                 @cote="mettreSequenceDeCote"

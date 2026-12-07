@@ -95,7 +95,7 @@ export function validerParametres(brut: unknown): string | null {
     if (!entier(p.ratio, 1, 50)) return 'Nombre d’apprenants par formateur invalide (1 à 50)';
     for (const v of [p.relaisAmu, p.relaisAutres])
         if (v !== null && v !== undefined && !entier(v, 0, 500)) return 'Nombre de formateurs relais invalide';
-    if (!Array.isArray(p.salles) || p.salles.length < 1 || p.salles.length > 10) return 'Indiquez de 1 à 10 salles';
+    if (!Array.isArray(p.salles) || p.salles.length < 1 || p.salles.length > 3) return 'Indiquez de 1 à 3 salles';
     if (p.salles.some(s => !s || typeof s.nom !== 'string' || s.nom.length > 100 || !entier(s.positions, 0, 500)))
         return 'Salle invalide (nom et nombre de positions de 0 à 500)';
     if (!p.salles.some(s => s.positions > 0)) return 'Au moins une salle doit avoir une position de travail';

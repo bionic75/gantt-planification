@@ -353,3 +353,17 @@
     line-height: 12px;
     cursor: pointer;
 }
+.fp-pied {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    border-top: 2px solid #555;
+    background: #eef3fb;
+    color: #1c1c1c;
+    font-size: 12px;
+}
+.fp-global {
+    font-size: 15px;
+}

@@ -2,12 +2,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
-import { DERNIERE_HEURE, grille, LIBELLES_POPULATIONS, PREMIERE_HEURE } from './formations';
+import { type compter, DERNIERE_HEURE, grille, LIBELLES_POPULATIONS, PREMIERE_HEURE } from './formations';
 
 const props = defineProps<{
     sequences: SequenceFormation[];
     salles: ParametresFormation['salles'];
     couleurs: CouleursFormation;
+    /** Agents formés par jour et en cumul */
+    compteurs?: ReturnType<typeof compter>;
     /** Modification : blocs déplaçables et cliquables */
     edition?: { salles: number[]; lundi: string; jusqua?: string };
 }>();
@@ -113,6 +115,12 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                             </li>
                         </ul>
                     </div>
+                </div>
+                <div v-if="compteurs" class="fp-pied">
+                    <template v-if="compteurs.jours[jour.date]">
+                        <strong>{{ compteurs.jours[jour.date]!.jour }} formés</strong>
+                        <small>Cumul : {{ compteurs.jours[jour.date]!.cumul }} / {{ compteurs.total }}</small>
+                    </template>
                 </div>
             </div>
         </div>

@@ -145,6 +145,12 @@ describe('plannings de formation', () => {
         expect(renomme.at(-1)!.formateurs).toEqual(['Max', 'Noa']);
     });
 
+    it('trois salles au maximum', () => {
+        const salle = base.salles[0]!;
+        expect(validerParametres({ ...base, salles: [salle, salle, salle] })).toBeNull();
+        expect(validerParametres({ ...base, salles: [salle, salle, salle, salle] })).toMatch(/1 à 3/);
+    });
+
     it('relais : valeur par défaut et alerte si insuffisants', () => {
         expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
         expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);

@@ -76,9 +76,10 @@ export function grille(sequences: SequenceFormation[], edition?: { salles: numbe
         jours: [0, 1, 2, 3, 4].map(n => {
             const date = ajouterJours(lundi, n);
             const duJour = placees.filter(s => s.date === date);
-            const salles = [...new Set([...(edition?.salles ?? []), ...duJour.map(s => s.salle)])].sort(
-                (a, b) => a - b
-            );
+            // La formation des relais n'occupe qu'une salle : les autres ne sont pas affichées ces jours-là
+            const relaisSeuls = duJour.length > 0 && duJour.every(s => s.population === 'RELAIS');
+            const proposees = relaisSeuls ? [] : (edition?.salles ?? []);
+            const salles = [...new Set([...proposees, ...duJour.map(s => s.salle)])].sort((a, b) => a - b);
             return {
                 date,
                 colonnes: salles.map(salle => ({
@@ -167,4 +168,20 @@ export function etatPlan(p: { debut: string | null; fin: string | null }, aujour
     if (!p.debut) return 'À planifier';
     if (aujourdhui < p.debut) return 'À venir';
     return aujourdhui > (p.fin ?? p.debut) ? 'Terminé' : 'En cours';
+}
+
+/** Agents formés par jour et en cumul : places des séquences d'utilisateurs, dans la limite des effectifs */
+export function compter(sequences: SequenceFormation[], e: ParametresFormation['effectifs']) {
+    const reste = { AMU: e.arm + e.mru, AUTRES: e.mrl + e.osnp + e.divers };
+    const total = reste.AMU + reste.AUTRES;
+    const jours: Record<string, { jour: number; cumul: number }> = {};
+    let formes = 0;
+    for (const s of [...sequences].sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut))) {
+        if (!s.date || s.population === 'RELAIS') continue;
+        const n = Math.min(s.capacite, reste[s.population]);
+        reste[s.population] -= n;
+        formes += n;
+        jours[s.date] = { jour: (jours[s.date]?.jour ?? 0) + n, cumul: formes };
+    }
+    return { jours, formes, total };
 }
