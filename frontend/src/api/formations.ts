@@ -21,6 +21,9 @@ export interface ParametresFormation {
 }
 
 export interface SequenceFormation {
+    /** Présent pour une séquence enregistrée */
+    id?: number;
+    /** Vide : séquence mise de côté */
     date: string;
     debut: string;
     fin: string;
@@ -79,7 +82,11 @@ export const apiFormations = {
     liste: () => api.get<{ plans: ResumePlanFormation[] }>('/affectation/formations'),
     lire: (samu: string) =>
         api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
-    enregistrer: (samu_name: string, parametres: ParametresFormation, variante: VarianteFormation) =>
+    ajouterSequence: (samu_name: string, s: SequenceFormation) =>
+        api.post<{ id: number }>('/affectation/formations/sequences', { samu_name, ...s }),
+    modifierSequence: (s: SequenceFormation) => api.put<{ id: number }>(`/affectation/formations/sequences/${s.id}`, s),
+    supprimerSequence: (id: number) => api.delete<{ id: number }>(`/affectation/formations/sequences/${id}`),
+    enregistrer: (samu_name: string, parametres: ParametresFormation, variante?: VarianteFormation) =>
         api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
     couleurs: (couleurs: Partial<CouleursFormation>) =>
         api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })

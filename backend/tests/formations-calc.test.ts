@@ -96,9 +96,18 @@ describe('plannings de formation', () => {
             ['Alice', 'Relais 1'],
             ['Bruno', 'Relais 1']
         ]);
-        expect(p.sequences[0]!.formateurs).toEqual(['Alice', 'Relais 1']);
+        expect(p.sequences.slice(0, 3).map(s => s.formateurs)).toEqual(Array(3).fill(['Alice', 'Bruno']));
         const double = calculer({ ...base, experts: ['Alice'], experts2: ['Alice'] });
         expect(double.alertes.join(' ')).toMatch(/Alice/);
+    });
+
+    it('formation des relais : toujours 2 experts ANS, alerte s’il en manque un', () => {
+        const seul = { ...base, experts: ['Alice'] };
+        expect(genererPlanning(seul, 'court').sequences[0]!.formateurs).toEqual(['Alice', 'ANS 2']);
+        expect(calculer(seul).alertes.join(' ')).toMatch(/2 experts métier ANS/);
+        const deuxSalles = { ...base, salles: [...base.salles, ...base.salles], experts: ['Alice', 'Bruno'] };
+        expect(genererPlanning(deuxSalles, 'court').sequences[0]!.formateurs).toEqual(['Alice', 'Bruno']);
+        expect(calculer(deuxSalles).alertes.join(' ')).not.toMatch(/2 experts métier ANS/);
     });
 
     it('relais : valeur par défaut et alerte si insuffisants', () => {

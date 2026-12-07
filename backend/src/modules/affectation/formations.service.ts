@@ -1,7 +1,7 @@
 // Planification des formations présentielles : un plan par SAMU, séquences enregistrées une à une, couleurs communes
 import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
-import { badRequest } from '../../lib/http-error.ts';
+import { badRequest, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
 import { calculer, genererPlanning, validerParametres, VARIANTES } from './formations.calc.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
@@ -81,27 +81,131 @@ function parametresValides(brut: unknown): Parametres {
 
 export const calcul = (brut: unknown) => calculer(parametresValides(brut));
 
+/** Sans variante : seul le dimensionnement est enregistré, le planning existant est conservé */
 export async function enregistrer(corps: any) {
     const samu = String(corps?.samu_name ?? '').trim();
     if (!(await samusDeployes()).includes(samu)) throw badRequest('Ce SAMU ne figure pas dans les déploiements');
-    const variante = corps?.variante as Variante;
-    if (!VARIANTES.includes(variante)) throw badRequest('Proposition de planning inconnue');
+    const variante = corps?.variante as Variante | undefined;
+    if (variante !== undefined && !VARIANTES.includes(variante)) throw badRequest('Proposition de planning inconnue');
     const parametres = parametresValides(corps?.parametres);
-    const planning = genererPlanning(parametres, variante);
+    const planning = variante ? genererPlanning(parametres, variante) : null;
 
     return prisma.$transaction(async tx => {
-        const data = { parametres: JSON.stringify(parametres), variante, updated_at: sqlTimestamp() };
+        const existant = await tx.formationPlan.findUnique({ where: { samu_name: samu } });
+        if (!planning && existant) {
+            const horsSalle = await tx.formationSequence.count({
+                where: { plan_id: existant.id, salle: { gte: parametres.salles.length } }
+            });
+            if (horsSalle) throw badRequest('Le planning utilise une salle supprimée : retenez un nouveau planning');
+        }
+        const data = {
+            parametres: JSON.stringify(parametres),
+            variante: variante ?? existant?.variante ?? '',
+            updated_at: sqlTimestamp()
+        };
         const plan = await tx.formationPlan.upsert({
             where: { samu_name: samu },
             create: { samu_name: samu, ...data },
             update: data
         });
-        await tx.formationSequence.deleteMany({ where: { plan_id: plan.id } });
-        await tx.formationSequence.createMany({
-            data: planning.sequences.map(s => ({ ...s, plan_id: plan.id, formateurs: JSON.stringify(s.formateurs) }))
-        });
+        if (planning) {
+            await tx.formationSequence.deleteMany({ where: { plan_id: plan.id } });
+            await tx.formationSequence.createMany({
+                data: planning.sequences.map(s => ({
+                    ...s,
+                    plan_id: plan.id,
+                    formateurs: JSON.stringify(s.formateurs)
+                }))
+            });
+        }
         return { id: plan.id, samu_name: samu };
     });
+}
+
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const POPULATIONS = ['RELAIS', 'AMU', 'AUTRES'] as const;
+
+/** Séquence saisie, contrôlée par rapport au plan ; date vide : séquence mise de côté */
+async function sequenceValide(corps: any, plan: { id: number; parametres: string }, id?: number) {
+    const p = JSON.parse(plan.parametres) as Parametres;
+    const date = String(corps?.date ?? '');
+    if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))))
+        throw badRequest('Date invalide');
+    const debut = String(corps?.debut ?? '');
+    const fin = String(corps?.fin ?? '');
+    if (!HEURE.test(debut) || !HEURE.test(fin) || debut >= fin) throw badRequest('Horaires invalides');
+    const salle = Number(corps?.salle);
+    if (!Number.isInteger(salle) || !p.salles[salle]) throw badRequest('Salle inconnue');
+    const population = corps?.population as (typeof POPULATIONS)[number];
+    if (!POPULATIONS.includes(population)) throw badRequest('Population invalide');
+    if (!Array.isArray(corps?.formateurs) || corps.formateurs.length > 6) throw badRequest('Formateurs invalides');
+    const formateurs = (corps.formateurs as unknown[]).map(f => String(f).trim().slice(0, 100)).filter(Boolean);
+    const couleur = corps?.couleur || null;
+    if (couleur && !COULEUR.test(String(couleur))) throw badRequest('Couleur invalide (format #rrggbb)');
+
+    if (date) {
+        const occupee = await prisma.formationSequence.findFirst({
+            where: {
+                plan_id: plan.id,
+                date,
+                salle,
+                debut: { lt: fin },
+                fin: { gt: debut },
+                ...(id ? { id: { not: id } } : {})
+            }
+        });
+        if (occupee) throw badRequest(`Salle déjà occupée de ${occupee.debut} à ${occupee.fin} ce jour-là`);
+    }
+    const type: TypeSequence =
+        population === 'RELAIS'
+            ? 'relais'
+            : `${formateurs.some(f => !/^relais\b/i.test(f)) ? 'ans' : 'seuls'}_${population === 'AMU' ? 'amu' : 'autres'}`;
+    const positions = p.salles[salle].positions;
+    return {
+        date,
+        debut,
+        fin,
+        salle,
+        population,
+        type,
+        formateurs: JSON.stringify(formateurs),
+        capacite: population === 'RELAIS' ? positions : Math.min(2 * p.ratio, positions),
+        couleur
+    };
+}
+
+async function sequenceExistante(id: unknown) {
+    const sequence = await prisma.formationSequence.findUnique({ where: { id: Number(id) || 0 } });
+    if (!sequence) throw notFound('Séquence introuvable');
+    const plan = await prisma.formationPlan.findUnique({ where: { id: sequence.plan_id } });
+    if (!plan) throw notFound('Plan de formation introuvable');
+    return { sequence, plan };
+}
+
+const dater = (id: number) => prisma.formationPlan.update({ where: { id }, data: { updated_at: sqlTimestamp() } });
+
+export async function ajouterSequence(corps: any) {
+    const plan = await prisma.formationPlan.findUnique({ where: { samu_name: String(corps?.samu_name ?? '') } });
+    if (!plan) throw notFound('Plan de formation introuvable');
+    const data = await sequenceValide(corps, plan);
+    const sequence = await prisma.formationSequence.create({ data: { ...data, plan_id: plan.id } });
+    await dater(plan.id);
+    return { id: sequence.id, samu_name: plan.samu_name };
+}
+
+export async function modifierSequence(id: unknown, corps: any) {
+    const { sequence, plan } = await sequenceExistante(id);
+    const data = await sequenceValide(corps, plan, sequence.id);
+    await prisma.formationSequence.update({ where: { id: sequence.id }, data });
+    await dater(plan.id);
+    return { id: sequence.id, samu_name: plan.samu_name };
+}
+
+export async function supprimerSequence(id: unknown) {
+    const { sequence, plan } = await sequenceExistante(id);
+    await prisma.formationSequence.delete({ where: { id: sequence.id } });
+    await dater(plan.id);
+    return { id: sequence.id, samu_name: plan.samu_name };
 }
 
 export async function lire(samu: unknown) {
@@ -128,16 +232,15 @@ export async function liste() {
     return {
         plans: plans
             .map(p => {
-                const dates = sequences
-                    .filter(s => s.plan_id === p.id)
-                    .map(s => s.date)
-                    .sort();
+                const dates = sequences.filter(s => s.plan_id === p.id).map(s => s.date);
+                // Les séquences mises de côté (sans date) comptent mais ne bornent pas la période
+                const places = dates.filter(Boolean).sort();
                 const { effectifs } = JSON.parse(p.parametres) as Parametres;
                 return {
                     samu_name: p.samu_name,
                     variante: p.variante,
-                    debut: dates[0] ?? null,
-                    fin: dates.at(-1) ?? null,
+                    debut: places[0] ?? null,
+                    fin: places.at(-1) ?? null,
                     sequences: dates.length,
                     apprenants: Object.values(effectifs).reduce((a, b) => a + b, 0),
                     updated_at: p.updated_at

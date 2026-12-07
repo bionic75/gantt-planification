@@ -106,6 +106,12 @@ export function validerParametres(brut: unknown): string | null {
 const expertsDe = (p: Parametres, salle: number) =>
     [p.experts[salle], p.experts2?.[salle]].map(e => e?.trim() ?? '').filter(Boolean);
 
+/** Formation des relais : deux experts ANS, ceux de sa salle d'abord */
+function expertsRelais(p: Parametres, salle: number) {
+    const tous = p.salles.flatMap((s, i) => (s.positions > 0 && i !== salle ? expertsDe(p, i) : []));
+    return [...new Set([...expertsDe(p, salle), ...tous])].slice(0, 2);
+}
+
 /** @param rang rang de la séquence dans la salle en semaine 1 : les deux experts alternent */
 function formateurs(p: Parametres, salle: number, semaine1: boolean, rang = 0) {
     if (!semaine1) return [`Relais ${2 * salle + 1}`, `Relais ${2 * salle + 2}`];
@@ -134,7 +140,7 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
             salle: salleRelais,
             population: 'RELAIS',
             type: 'relais',
-            formateurs: formateurs(p, salleRelais, true),
+            formateurs: [0, 1].map(i => expertsRelais(p, salleRelais)[i] ?? `ANS ${i + 1}`),
             capacite: p.salles[salleRelais]!.positions
         });
     }
@@ -230,6 +236,7 @@ export function calculer(p: Parametres) {
     if (pourvues && pourvues < salles)
         alertes.push(`Experts métier insuffisants : ${pourvues} identifiés, ${salles} nécessaires en semaine 1.`);
     const choisis = utiles.flat();
+    if (new Set(choisis).size < 2) alertes.push('La formation des relais exige 2 experts métier ANS.');
     for (const nom of new Set(choisis.filter((e, i) => choisis.indexOf(e) !== i)))
         alertes.push(`${nom} est sélectionné plusieurs fois.`);
     if ([0, 1].some(j => ferie(ajouter(p.lundi, j))))

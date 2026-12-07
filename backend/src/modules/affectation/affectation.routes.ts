@@ -90,6 +90,9 @@ router.post('/affectation/formations/calculer', requireAffectationAccess, h(form
 router.get('/affectation/formations/plan', requireAffectationAccess, h(formations.plan));
 router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));
 router.put('/affectation/formations', requireAffectationAccess, h(formations.enregistrer));
+router.post('/affectation/formations/sequences', requireAffectationAccess, h(formations.ajouterSequence));
+router.put('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.modifierSequence));
+router.delete('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.supprimerSequence));
 router.put('/affectation/formations/couleurs', requireAffectationAccess, h(formations.couleurs));
 
 // Import depuis Asana

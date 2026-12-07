@@ -20,6 +20,7 @@ import GrilleSemaine from './GrilleSemaine.vue';
 import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
+import PlanningEditable from './PlanningEditable.vue';
 import './formations.css';
 
 const confirmer = useConfirmation();
@@ -36,6 +37,7 @@ const plan = ref<PlanFormation | null>(null);
 const vue = ref<'enregistre' | VarianteFormation>('court');
 const erreur = ref('');
 const message = ref('');
+const projetEnregistre = ref('');
 const ouvertes = ref({ liste: true, etape1: true, etape2: true, etape3: false, param: false });
 
 const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
@@ -78,7 +80,7 @@ async function choisirSamu(nom: string) {
                 f.value.lundi = semaineProposee(misesEnService.value[nom], aujourdhui);
             }
         }
-        vue.value = lu ? 'enregistre' : 'court';
+        vue.value = lu?.sequences.length ? 'enregistre' : 'court';
     } catch (e) {
         erreur.value = texte(e);
     }
@@ -130,7 +132,10 @@ const typesPresents = computed(() => [...new Set(affiche.value?.sequences.map(s 
 async function retenir() {
     const variante = varianteAffichee.value;
     if (!variante || !samu.value) return;
-    if (plan.value && !(await confirmer(`Remplacer le planning déjà enregistré pour ${samu.value} ?`, 'Remplacer')))
+    if (
+        plan.value?.sequences.length &&
+        !(await confirmer(`Remplacer le planning déjà enregistré pour ${samu.value} ?`, 'Remplacer'))
+    )
         return;
     try {
         await apiFormations.enregistrer(samu.value, f.value, variante);
@@ -142,6 +147,24 @@ async function retenir() {
         erreur.value = texte(e);
     }
 }
+
+async function relire() {
+    plan.value = (await apiFormations.lire(samu.value)).plan;
+    plans.value = (await apiFormations.liste()).plans;
+}
+
+async function enregistrerProjet() {
+    message.value = '';
+    try {
+        await apiFormations.enregistrer(samu.value, f.value);
+        await relire();
+        erreur.value = '';
+        projetEnregistre.value = `Projet enregistré pour ${samu.value}.`;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+watch([f, samu], () => (projetEnregistre.value = ''), { deep: true });
 
 async function changerCouleur(type: TypeSequence, valeur: string) {
     try {
@@ -184,6 +207,18 @@ surReouverture(() => void charger());
                 :erreur="erreur"
                 @samu="choisirSamu"
             />
+            <div class="fp-vues">
+                <button
+                    type="button"
+                    class="fp-bouton fp-bouton--principal"
+                    :disabled="!samu || !pret(f)"
+                    @click="enregistrerProjet"
+                >
+                    Enregistrer le projet
+                </button>
+                <span v-if="projetEnregistre" class="fp-succes" role="status">{{ projetEnregistre }}</span>
+                <span v-else-if="!samu || !pret(f)" class="fp-aide">Choisissez un SAMU et la première semaine.</span>
+            </div>
         </AppSectionAdmin>
 
         <AppSectionAdmin
@@ -194,7 +229,7 @@ surReouverture(() => void charger());
         >
             <div class="fp-vues" role="group" aria-label="Planning affiché">
                 <button
-                    v-if="plan"
+                    v-if="plan?.sequences.length"
                     type="button"
                     class="fp-bouton"
                     :aria-pressed="vue === 'enregistre'"
@@ -218,8 +253,16 @@ surReouverture(() => void charger());
                 {{ masquees }}.
             </p>
             <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
-            <template v-if="affiche && couleurs">
-                <div v-if="vue !== 'enregistre'" class="fp-vues">
+            <template v-if="vue === 'enregistre' && plan && couleurs">
+                <PlanningEditable :samu="samu" :plan="plan" :experts="experts" :couleurs="couleurs" @change="relire" />
+                <ul class="fp-legende" aria-label="Légende">
+                    <li v-for="t in typesPresents" :key="t" :style="{ background: couleurs[t] }">
+                        {{ LIBELLES_TYPES[t] }}
+                    </li>
+                </ul>
+            </template>
+            <template v-else-if="affiche && couleurs">
+                <div class="fp-vues">
                     <button type="button" class="fp-bouton fp-bouton--principal" :disabled="!samu" @click="retenir">
                         Retenir ce planning
                     </button>

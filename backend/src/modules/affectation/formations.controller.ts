@@ -21,7 +21,26 @@ export async function plan(req: Request, res: Response) {
 
 export async function enregistrer(req: Request, res: Response) {
     const r = await svc.enregistrer(req.body);
-    logUserAction(req, 'Formations : planning enregistré', { samu: r.samu_name });
+    const action = req.body?.variante ? 'planning enregistré' : 'dimensionnement enregistré';
+    logUserAction(req, `Formations : ${action}`, { samu: r.samu_name });
+    res.json({ id: r.id });
+}
+
+export async function ajouterSequence(req: Request, res: Response) {
+    const r = await svc.ajouterSequence(req.body);
+    logUserAction(req, 'Formations : séquence ajoutée', { samu: r.samu_name });
+    res.json({ id: r.id });
+}
+
+export async function modifierSequence(req: Request, res: Response) {
+    const r = await svc.modifierSequence(req.params.id, req.body);
+    logUserAction(req, 'Formations : séquence modifiée', { samu: r.samu_name });
+    res.json({ id: r.id });
+}
+
+export async function supprimerSequence(req: Request, res: Response) {
+    const r = await svc.supprimerSequence(req.params.id);
+    logUserAction(req, 'Formations : séquence supprimée', { samu: r.samu_name });
     res.json({ id: r.id });
 }
 

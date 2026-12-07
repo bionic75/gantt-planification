@@ -70,8 +70,9 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 - Utilisateurs : à partir du mercredi de la semaine 1, 9 h à 18 h, 30 min entre deux séquences, pause méridienne
   d'au moins 1 h. Avec les durées par défaut : 9 h-12 h AMU, 13 h-16 h AMU, 16 h 30-18 h Autres.
 - Quand il ne reste que des séquences « Autres », elles occupent aussi les créneaux libérés.
+- Formation des relais : **2 experts métier ANS**.
 - Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls. Si deux experts sont choisis
-  pour la salle, ils alternent d'une séquence à l'autre ; la formation des relais revient au premier **(choix proposé)**.
+  pour la salle, ils alternent d'une séquence à l'autre.
 - Semaine 2 et suivantes : **2 relais** par salle.
 - Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
 - ARM et MRU sont mélangés dans les séquences AMU (principe du modèle fourni).
@@ -95,7 +96,8 @@ Un clic sur une case ouvre : date, heure de début, heure de fin, population for
 **Autres** = MRL + OSNP + Divers), formateurs, salle, couleur. La couleur est préremplie depuis le Paramétrage selon le
 type de séquence, et reste modifiable case par case. Valeurs de départ : orange (formation des relais), violet (ANS +
 relais), bleu (relais seuls).
-On peut aussi ajouter et supprimer une séquence.
+On peut aussi ajouter et supprimer une séquence, la déplacer par glisser-déposer et la mettre de côté pour la replacer.
+Le projet peut être enregistré dès l'étape 1, avant le choix d'un planning.
 
 Une modification qui enfreint une règle (chevauchement dans une salle, formateur à deux endroits, semaine 1 sans
 expert ANS, hors 9 h-18 h) est **signalée** ; seul le chevauchement dans une salle est **refusé**

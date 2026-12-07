@@ -34,7 +34,7 @@ const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—'
                     <td>{{ etatPlan(p, aujourdhui) }}</td>
                     <td>{{ p.sequences }}</td>
                     <td>{{ p.apprenants }}</td>
-                    <td>{{ LIBELLES_VARIANTES[p.variante] }}</td>
+                    <td>{{ LIBELLES_VARIANTES[p.variante] ?? '—' }}</td>
                     <td>
                         <button
                             type="button"

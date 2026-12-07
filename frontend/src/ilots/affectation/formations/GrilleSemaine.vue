@@ -8,9 +8,36 @@ const props = defineProps<{
     sequences: SequenceFormation[];
     salles: ParametresFormation['salles'];
     couleurs: CouleursFormation;
+    /** Modification : blocs déplaçables et cliquables */
+    edition?: { salles: number[]; lundi: string };
+}>();
+const emit = defineEmits<{
+    modifier: [sequence: SequenceFormation];
+    saisir: [sequence: SequenceFormation, ecartMinutes: number];
+    deposer: [date: string, salle: number, minutes: number];
 }>();
 
-const semaines = computed(() => grille(props.sequences));
+const semaines = computed(() => grille(props.sequences, props.edition));
+const PLAGE = (DERNIERE_HEURE - PREMIERE_HEURE) * 60;
+
+/** Minutes correspondant à une position verticale dans un élément de hauteur égale à `plage` minutes */
+function ecart(e: DragEvent, plage: number) {
+    const cadre = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return cadre.height ? ((e.clientY - cadre.top) / cadre.height) * plage : 0;
+}
+const duree = (s: SequenceFormation) =>
+    Number(s.fin.slice(0, 2)) * 60 +
+    Number(s.fin.slice(3)) -
+    Number(s.debut.slice(0, 2)) * 60 -
+    Number(s.debut.slice(3));
+
+function saisir(e: DragEvent, s: SequenceFormation) {
+    e.dataTransfer?.setData('text/plain', String(s.id));
+    emit('saisir', s, ecart(e, duree(s)));
+}
+function lacher(e: DragEvent, date: string, salle: number) {
+    if (props.edition) emit('deposer', date, salle, PREMIERE_HEURE * 60 + ecart(e, PLAGE));
+}
 const heures = Array.from({ length: DERNIERE_HEURE - PREMIERE_HEURE }, (_, i) => `${PREMIERE_HEURE + i}h`);
 const jourFr = (d: string) =>
     new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -44,16 +71,29 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                             {{ salles[col.salle]?.nom || `Salle ${col.salle + 1}` }}
                             <small>{{ salles[col.salle]?.positions }} positions</small>
                         </div>
-                        <ul class="fp-corps">
+                        <ul
+                            class="fp-corps"
+                            :data-date="jour.date"
+                            :data-salle="col.salle"
+                            @dragover="edition && $event.preventDefault()"
+                            @drop.prevent="lacher($event, jour.date, col.salle)"
+                        >
                             <li
                                 v-for="b in col.blocs"
-                                :key="b.sequence.debut"
+                                :key="b.sequence.id ?? b.sequence.debut"
                                 class="fp-bloc"
+                                :class="{ 'fp-bloc--mobile': edition }"
+                                :draggable="!!edition"
+                                :tabindex="edition ? 0 : undefined"
+                                :role="edition ? 'button' : undefined"
                                 :style="{
                                     top: `${b.haut}%`,
                                     height: `${b.hauteur}%`,
                                     background: b.sequence.couleur || couleurs[b.sequence.type]
                                 }"
+                                @dragstart="saisir($event, b.sequence)"
+                                @click="edition && emit('modifier', b.sequence)"
+                                @keydown.enter="edition && emit('modifier', b.sequence)"
                             >
                                 <strong>{{ h(b.sequence.debut) }} - {{ h(b.sequence.fin) }}</strong>
                                 <span>{{ LIBELLES_POPULATIONS[b.sequence.population] }}</span>

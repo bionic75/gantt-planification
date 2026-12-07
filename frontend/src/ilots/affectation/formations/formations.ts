@@ -61,14 +61,24 @@ export const DERNIERE_HEURE = 19;
 const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 const PLAGE = (DERNIERE_HEURE - PREMIERE_HEURE) * 60;
 
-export function grille(sequences: SequenceFormation[]) {
-    const lundis = [...new Set(sequences.map(s => lundiDe(s.date)))].sort();
+/** @param edition modification : toutes les salles affichées, de la première semaine à une semaine libre */
+export function grille(sequences: SequenceFormation[], edition?: { salles: number[]; lundi: string }) {
+    const placees = sequences.filter(s => s.date);
+    let lundis = [...new Set(placees.map(s => lundiDe(s.date)))].sort();
+    if (edition) {
+        const premier = [lundiDe(edition.lundi), ...lundis].sort()[0]!;
+        const dernier = lundis.at(-1) ?? premier;
+        lundis = [];
+        for (let l = premier; l <= ajouterJours(dernier, 7); l = ajouterJours(l, 7)) lundis.push(l);
+    }
     return lundis.map(lundi => ({
         lundi,
         jours: [0, 1, 2, 3, 4].map(n => {
             const date = ajouterJours(lundi, n);
-            const duJour = sequences.filter(s => s.date === date);
-            const salles = [...new Set(duJour.map(s => s.salle))].sort((a, b) => a - b);
+            const duJour = placees.filter(s => s.date === date);
+            const salles = [...new Set([...(edition?.salles ?? []), ...duJour.map(s => s.salle)])].sort(
+                (a, b) => a - b
+            );
             return {
                 date,
                 colonnes: salles.map(salle => ({
@@ -86,7 +96,42 @@ export function grille(sequences: SequenceFormation[]) {
     }));
 }
 
+const heure = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Séquence déplacée : même durée, début calé à la demi-heure et maintenu dans la plage affichée */
+export function deposer(s: SequenceFormation, date: string, salle: number, debutVise: number): SequenceFormation {
+    const duree = minutes(s.fin) - minutes(s.debut);
+    const cale = Math.round(debutVise / 30) * 30;
+    const debut = Math.max(PREMIERE_HEURE * 60, Math.min(cale, DERNIERE_HEURE * 60 - duree));
+    return { ...s, date, salle, debut: heure(debut), fin: heure(debut + duree) };
+}
+
+/** Règles non respectées par le planning modifié (signalées, non bloquantes) */
+export function anomalies(sequences: SequenceFormation[]) {
+    const placees = sequences.filter(s => s.date).sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut));
+    if (!placees.length) return [];
+    const finSemaine1 = ajouterJours(lundiDe(placees[0]!.date), 6);
+    const messages = new Set<string>();
+    placees.forEach((s, i) => {
+        const quand = `${s.date.split('-').reverse().join('/')} à ${s.debut}`;
+        const ans = s.formateurs.filter(f => !/^relais\b/i.test(f)).length;
+        if (s.debut < '09:00' || s.fin > '18:00') messages.add(`${quand} : séquence hors de la plage 9h-18h.`);
+        if ([0, 6].includes(new Date(utc(s.date)).getUTCDay())) messages.add(`${quand} : séquence un week-end.`);
+        if (s.population === 'RELAIS' && ans < 2)
+            messages.add(`${quand} : la formation des relais exige 2 experts ANS.`);
+        else if (s.population !== 'RELAIS' && !ans && s.date <= finSemaine1)
+            messages.add(`${quand} : séquence de semaine 1 sans expert ANS.`);
+        for (const autre of placees.slice(i + 1)) {
+            if (autre.date !== s.date || autre.debut >= s.fin) continue;
+            for (const f of s.formateurs)
+                if (autre.formateurs.includes(f)) messages.add(`${quand} : ${f} est dans deux salles à la fois.`);
+        }
+    });
+    return [...messages];
+}
+
 export function etatPlan(p: { debut: string | null; fin: string | null }, aujourdhui: string) {
-    if (!p.debut || aujourdhui < p.debut) return 'À venir';
+    if (!p.debut) return 'À planifier';
+    if (aujourdhui < p.debut) return 'À venir';
     return aujourdhui > (p.fin ?? p.debut) ? 'Terminé' : 'En cours';
 }

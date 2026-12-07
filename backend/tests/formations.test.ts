@@ -51,7 +51,7 @@ describe('formations présentielles', () => {
         expect((await admin.put('/api/affectation/formations', corps)).status).toBe(200);
         const premier = await lire();
         expect(premier.sequences.length).toBeGreaterThan(3);
-        expect(premier.sequences[0].formateurs).toEqual(['Jade BENJAMIN', 'Relais 1']);
+        expect(premier.sequences[0].formateurs).toEqual(['Jade BENJAMIN', 'ANS 2']);
         expect((await admin.put('/api/affectation/formations', corps)).status).toBe(200);
         const second = await lire();
         expect(second.id).toBe(premier.id);
@@ -71,6 +71,50 @@ describe('formations présentielles', () => {
                 apprenants: 36
             })
         ]);
+    });
+
+    it('modification d’une séquence : déplacement, mise de côté, chevauchement refusé', async () => {
+        const [a, b] = (await lire()).sequences;
+        const url = `/api/affectation/formations/sequences/${a.id}`;
+        expect((await admin.put(url, { ...a, date: b.date, debut: b.debut, fin: b.fin })).status).toBe(400);
+        expect((await admin.put(url, { ...a, fin: a.debut })).status).toBe(400);
+        expect((await admin.put(url, { ...a, salle: 3 })).status).toBe(400);
+        expect((await admin.put(url, { ...a, date: '' })).status).toBe(200);
+        expect((await lire()).sequences.find((s: any) => s.id === a.id).date).toBe('');
+        const deplacee = { ...a, date: '2030-01-14', population: 'AMU', formateurs: ['Relais 1', 'Relais 2'] };
+        expect((await admin.put(url, { ...deplacee, couleur: '#010203' })).status).toBe(200);
+        const lue = (await lire()).sequences.find((s: any) => s.id === a.id);
+        expect(lue).toMatchObject({ date: '2030-01-14', type: 'seuls_amu', couleur: '#010203' });
+    });
+
+    it('ajout et suppression d’une séquence', async () => {
+        const avant = (await lire()).sequences.length;
+        const r = await admin.post('/api/affectation/formations/sequences', {
+            samu_name: 'SAMU 25',
+            date: '',
+            debut: '09:00',
+            fin: '10:30',
+            salle: 0,
+            population: 'AUTRES',
+            formateurs: ['Relais 1'],
+            couleur: null
+        });
+        expect(r.status).toBe(200);
+        expect((await lire()).sequences).toHaveLength(avant + 1);
+        await admin.delete(`/api/affectation/formations/sequences/${r.data.id}`);
+        expect((await lire()).sequences).toHaveLength(avant);
+    });
+
+    it('projet enregistré dès le dimensionnement, sans effacer un planning existant', async () => {
+        await admin.post('/api/affectation/projects', { samu_name: 'SAMU 39', date_debut: '2030-01-07' });
+        const brouillon = { samu_name: 'SAMU 39', parametres };
+        expect((await admin.put('/api/affectation/formations', brouillon)).status).toBe(200);
+        const plans = (await admin.get('/api/affectation/formations')).data.plans;
+        expect(plans.find((p: any) => p.samu_name === 'SAMU 39')).toMatchObject({ sequences: 0, debut: null });
+        const avant = (await lire()).sequences.length;
+        await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres });
+        expect((await lire()).sequences).toHaveLength(avant);
+        expect((await lire()).variante).toBe('court');
     });
 
     it('SAMU inconnu, paramètres, variante ou couleur invalides : 400', async () => {

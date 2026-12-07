@@ -1,7 +1,17 @@
 // Formations présentielles : formulaire et mise en grille
 import { describe, expect, it } from 'vitest';
 import type { SequenceFormation } from '@/api/formations';
-import { formulaireVide, grille, lundiDe, pret, semaineProposee, etatPlan } from './formations';
+import {
+    formulaireVide,
+    grille,
+    lundiDe,
+    pret,
+    semaineProposee,
+    etatPlan,
+    anomalies,
+    deposer,
+    grille as miseEnGrille
+} from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
     date,
@@ -64,8 +74,56 @@ describe('etatPlan', () => {
     it('à venir, en cours, terminé selon la période', () => {
         const p = { debut: '2030-01-07', fin: '2030-01-18' };
         expect(etatPlan(p, '2030-01-06')).toBe('À venir');
+        expect(etatPlan({ debut: null, fin: null }, '2030-01-06')).toBe('À planifier');
         expect(etatPlan(p, '2030-01-07')).toBe('En cours');
         expect(etatPlan(p, '2030-01-18')).toBe('En cours');
         expect(etatPlan(p, '2030-01-19')).toBe('Terminé');
+    });
+});
+
+const seq = (x: object) => ({
+    date: '2030-01-09',
+    debut: '09:00',
+    fin: '12:00',
+    salle: 0,
+    population: 'AMU' as const,
+    type: 'ans_amu' as const,
+    formateurs: ['Alice', 'Relais 1'],
+    capacite: 12,
+    ...x
+});
+
+describe('modification du planning', () => {
+    it('déposer : durée conservée, calée à la demi-heure, dans la plage affichée', () => {
+        expect(deposer(seq({}), '2030-01-10', 1, 13 * 60 + 10)).toMatchObject({
+            date: '2030-01-10',
+            salle: 1,
+            debut: '13:00',
+            fin: '16:00'
+        });
+        expect(deposer(seq({}), '2030-01-10', 0, 23 * 60)).toMatchObject({ debut: '16:00', fin: '19:00' });
+        expect(deposer(seq({}), '2030-01-10', 0, 0)).toMatchObject({ debut: '08:00' });
+    });
+
+    it('anomalies signalées', () => {
+        expect(anomalies([seq({})])).toEqual([]);
+        const texte = anomalies([
+            seq({}),
+            seq({ salle: 1 }),
+            seq({ date: '2030-01-10', debut: '08:00', formateurs: ['Relais 1', 'Relais 2'] }),
+            seq({ date: '2030-01-11', population: 'RELAIS' })
+        ]).join(' | ');
+        expect(texte).toMatch(/Alice.*deux salles/);
+        expect(texte).toMatch(/9h-18h/);
+        expect(texte).toMatch(/sans expert ANS/);
+        expect(texte).toMatch(/2 experts ANS/);
+        expect(anomalies([seq({ date: '' }), seq({ date: '' })])).toEqual([]);
+    });
+
+    it('grille en modification : toutes les salles et une semaine libre ; mises de côté absentes', () => {
+        const g = miseEnGrille([seq({}), seq({ date: '' })], { salles: [0, 1], lundi: '2030-01-07' });
+        expect(g.map(s => s.lundi)).toEqual(['2030-01-07', '2030-01-14']);
+        expect(g[0]!.jours[0]!.colonnes.map(c => c.salle)).toEqual([0, 1]);
+        expect(miseEnGrille([seq({ date: '' })])).toEqual([]);
     });
 });

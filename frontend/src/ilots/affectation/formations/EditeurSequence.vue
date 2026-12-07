@@ -1,0 +1,80 @@
+<!-- Formations présentielles › contenu d'une cellule du planning -->
+<script setup lang="ts">
+import { ref } from 'vue';
+import type { CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
+import AppModal from '@/composants/AppModal.vue';
+import { LIBELLES_POPULATIONS } from './formations';
+
+const props = defineProps<{
+    sequence: SequenceFormation;
+    salles: ParametresFormation['salles'];
+    experts: string[];
+    couleurs: CouleursFormation;
+    erreur: string;
+}>();
+const emit = defineEmits<{ close: []; enregistrer: [sequence: SequenceFormation]; supprimer: [id: number] }>();
+
+const s = ref<SequenceFormation>({ ...props.sequence, formateurs: [...props.sequence.formateurs] });
+while (s.value.formateurs.length < 2) s.value.formateurs.push('');
+const perso = ref(!!props.sequence.couleur);
+const couleur = ref(props.sequence.couleur || props.couleurs[props.sequence.type]);
+const relais = Array.from({ length: Math.max(2, 2 * props.salles.length) }, (_, i) => `Relais ${i + 1}`);
+
+const valider = (date = s.value.date) =>
+    emit('enregistrer', {
+        ...s.value,
+        date,
+        formateurs: s.value.formateurs.filter(f => f.trim()),
+        couleur: perso.value ? couleur.value : null
+    });
+</script>
+
+<template>
+    <AppModal opened :title="sequence.id ? 'Modifier la séquence' : 'Ajouter une séquence'" @close="emit('close')">
+        <form class="fp" @submit.prevent="valider()">
+            <div class="fp-champs">
+                <label>Date (vide : mise de côté) <input v-model="s.date" type="date" /></label>
+                <label>Début <input v-model="s.debut" type="time" step="900" required /></label>
+                <label>Fin <input v-model="s.fin" type="time" step="900" required /></label>
+                <label>
+                    Salle
+                    <select v-model.number="s.salle">
+                        <option v-for="(salle, i) in salles" :key="i" :value="i">{{ salle.nom }}</option>
+                    </select>
+                </label>
+                <label>
+                    Population formée
+                    <select v-model="s.population">
+                        <option v-for="(libelle, cle) in LIBELLES_POPULATIONS" :key="cle" :value="cle">
+                            {{ libelle }}
+                        </option>
+                    </select>
+                </label>
+            </div>
+            <div class="fp-champs">
+                <label v-for="(_, i) in s.formateurs" :key="i">
+                    Formateur {{ i + 1 }}
+                    <input v-model="s.formateurs[i]" type="text" maxlength="100" list="fpFormateurs" />
+                </label>
+                <datalist id="fpFormateurs">
+                    <option v-for="n in [...experts, ...relais]" :key="n" :value="n" />
+                </datalist>
+            </div>
+            <div class="fp-champs">
+                <label class="fp-case"><input v-model="perso" type="checkbox" /> Couleur particulière</label>
+                <label v-if="perso">Couleur <input v-model="couleur" type="color" /></label>
+            </div>
+            <p v-if="erreur" class="fp-alerte" role="alert">{{ erreur }}</p>
+            <div class="fp-vues">
+                <button type="submit" class="fp-bouton fp-bouton--principal">Enregistrer</button>
+                <button v-if="sequence.date" type="button" class="fp-bouton" @click="valider('')">
+                    Mettre de côté
+                </button>
+                <button v-if="sequence.id" type="button" class="fp-bouton" @click="emit('supprimer', sequence.id)">
+                    Supprimer
+                </button>
+                <button type="button" class="fp-bouton" @click="emit('close')">Annuler</button>
+            </div>
+        </form>
+    </AppModal>
+</template>
