@@ -123,6 +123,9 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
                 />
             </label>
         </div>
+        <p class="fp-total">
+            Total des agents à former : <strong>{{ amu + autres }}</strong> (AMU {{ amu }} · Autres {{ autres }})
+        </p>
         <div class="fp-champs">
             <label>
                 Durée séquence AMU (minutes)

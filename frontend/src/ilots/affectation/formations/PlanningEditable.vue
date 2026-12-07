@@ -1,4 +1,4 @@
-<!-- Formations présentielles › planning enregistré : glisser-déposer, séquences mises de côté, contenu des cellules -->
+<!-- Formations présentielles › planning (enregistré, ou proposition enregistrée à la première modification) : glisser-déposer, séquences mises de côté, contenu des cellules -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
@@ -7,7 +7,14 @@ import EditeurSequence from './EditeurSequence.vue';
 import { anomalies, deposer, LIBELLES_POPULATIONS } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 
-const props = defineProps<{ samu: string; plan: PlanFormation; experts: string[]; couleurs: CouleursFormation }>();
+const props = defineProps<{
+    samu: string;
+    plan: Pick<PlanFormation, 'parametres' | 'sequences'>;
+    experts: string[];
+    couleurs: CouleursFormation;
+    /** Proposition : enregistre le planning et renvoie ses séquences ; null si abandon */
+    retenir?: () => Promise<SequenceFormation[] | null>;
+}>();
 const emit = defineEmits<{ change: [] }>();
 const confirmer = useConfirmation();
 
@@ -40,6 +47,17 @@ async function supprimer(id: number) {
         await executer(() => apiFormations.supprimerSequence(id));
 }
 
+/** Séquence modifiable : celle d'une proposition est d'abord enregistrée avec tout le planning */
+async function enregistree(s: SequenceFormation) {
+    if (!props.retenir) return s;
+    if (!props.samu) {
+        erreur.value = 'Choisissez un SAMU (étape 1) pour modifier ce planning.';
+        return null;
+    }
+    const sequences = await props.retenir();
+    return sequences?.find(x => x.date === s.date && x.salle === s.salle && x.debut === s.debut) ?? null;
+}
+
 function saisir(sequence: SequenceFormation, ecart: number) {
     saisie = { sequence, ecart };
 }
@@ -47,16 +65,21 @@ function saisirCote(e: DragEvent, sequence: SequenceFormation) {
     e.dataTransfer?.setData('text/plain', String(sequence.id));
     saisir(sequence, 0);
 }
-function poser(date: string, salle: number, minutes: number) {
+async function poser(date: string, salle: number, minutes: number) {
     if (!saisie) return;
     const { sequence, ecart } = saisie;
     saisie = null;
-    void enregistrer(deposer(sequence, date, salle, minutes - ecart));
+    erreur.value = '';
+    const s = await enregistree(sequence);
+    if (s) await enregistrer(deposer(s, date, salle, minutes - ecart));
 }
-function mettreDeCote() {
+async function mettreDeCote() {
     const sequence = saisie?.sequence;
     saisie = null;
-    if (sequence?.date) void enregistrer({ ...sequence, date: '' });
+    erreur.value = '';
+    if (!sequence?.date) return;
+    const s = await enregistree(sequence);
+    if (s) await enregistrer({ ...s, date: '' });
 }
 
 function ajouter() {
@@ -72,9 +95,9 @@ function ajouter() {
         capacite: 0
     };
 }
-function modifier(s: SequenceFormation) {
+async function modifier(s: SequenceFormation) {
     erreur.value = '';
-    choisie.value = s;
+    choisie.value = await enregistree(s);
 }
 const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
 </script>
@@ -117,7 +140,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 <small>{{ s.formateurs.join(' + ') }}</small>
             </button>
             <p v-if="!cote.length" class="fp-aide">Déposez ici une séquence à replacer.</p>
-            <button type="button" class="fp-bouton" @click="ajouter">Ajouter une séquence</button>
+            <button v-if="!retenir" type="button" class="fp-bouton" @click="ajouter">Ajouter une séquence</button>
         </aside>
     </div>
     <EditeurSequence

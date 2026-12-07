@@ -16,7 +16,6 @@ import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
-import GrilleSemaine from './GrilleSemaine.vue';
 import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
@@ -124,27 +123,34 @@ const affiche = computed(() => {
     const p = propositions.value.find(x => x.variante === vue.value) ?? propositions.value[0];
     return p ? { sequences: p.sequences, salles: f.value.salles } : null;
 });
+const planAffiche = computed(() => {
+    if (vue.value === 'enregistre' && plan.value) return plan.value;
+    return affiche.value ? { parametres: f.value, sequences: affiche.value.sequences } : null;
+});
 const varianteAffichee = computed(
     () => propositions.value.find(x => x.variante === vue.value)?.variante ?? propositions.value[0]?.variante
 );
 const typesPresents = computed(() => [...new Set(affiche.value?.sequences.map(s => s.type) ?? [])] as TypeSequence[]);
 
+/** Enregistre la proposition affichée ; renvoie ses séquences, null si abandon ou échec */
 async function retenir() {
     const variante = varianteAffichee.value;
-    if (!variante || !samu.value) return;
+    if (!variante || !samu.value) return null;
     if (
         plan.value?.sequences.length &&
         !(await confirmer(`Remplacer le planning déjà enregistré pour ${samu.value} ?`, 'Remplacer'))
     )
-        return;
+        return null;
     try {
         await apiFormations.enregistrer(samu.value, f.value, variante);
         plan.value = (await apiFormations.lire(samu.value)).plan;
         vue.value = 'enregistre';
         plans.value = (await apiFormations.liste()).plans;
         message.value = `Planning enregistré pour ${samu.value}.`;
+        return plan.value?.sequences ?? null;
     } catch (e) {
         erreur.value = texte(e);
+        return null;
     }
 }
 
@@ -253,24 +259,24 @@ surReouverture(() => void charger());
                 {{ masquees }}.
             </p>
             <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
-            <template v-if="vue === 'enregistre' && plan && couleurs">
-                <PlanningEditable :samu="samu" :plan="plan" :experts="experts" :couleurs="couleurs" @change="relire" />
-                <ul class="fp-legende" aria-label="Légende">
-                    <li v-for="t in typesPresents" :key="t" :style="{ background: couleurs[t] }">
-                        {{ LIBELLES_TYPES[t] }}
-                    </li>
-                </ul>
-            </template>
-            <template v-else-if="affiche && couleurs">
-                <div class="fp-vues">
+            <template v-if="planAffiche && couleurs">
+                <div v-if="vue !== 'enregistre'" class="fp-vues">
                     <button type="button" class="fp-bouton fp-bouton--principal" :disabled="!samu" @click="retenir">
                         Retenir ce planning
                     </button>
-                    <span v-if="!samu" class="fp-aide">Choisissez un SAMU pour l'enregistrer.</span>
+                    <span v-if="!samu" class="fp-aide">Choisissez un SAMU pour l'enregistrer ou le modifier.</span>
                 </div>
-                <GrilleSemaine :sequences="affiche.sequences" :salles="affiche.salles" :couleurs="couleurs" />
+                <PlanningEditable
+                    :samu="samu"
+                    :plan="planAffiche"
+                    :experts="experts"
+                    :couleurs="couleurs"
+                    :retenir="vue === 'enregistre' ? undefined : retenir"
+                    @change="relire"
+                />
                 <ul class="fp-legende" aria-label="Légende">
-                    <li v-for="t in typesPresents" :key="t" :style="{ background: couleurs[t] }">
+                    <li v-for="t in typesPresents" :key="t">
+                        <span class="fp-pastille" :style="{ background: couleurs[t] }"></span>
                         {{ LIBELLES_TYPES[t] }}
                     </li>
                 </ul>

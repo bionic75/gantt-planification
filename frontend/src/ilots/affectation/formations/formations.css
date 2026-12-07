@@ -180,14 +180,27 @@
 .fp-legende {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 0;
+    gap: 8px 20px;
+    margin: 32px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid #c9d4ea;
     list-style: none;
     font-size: 12px;
 }
 .fp-legende li {
-    padding: 4px 10px;
-    color: #1c1c1c;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.fp-pastille {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #777;
+    border-radius: 3px;
+}
+.fp-total {
+    margin: 0 0 10px;
+    font-size: 14px;
 }
 .fp-date-champ {
     display: flex;
@@ -245,12 +258,13 @@
 }
 .fp-cote {
     position: sticky;
-    top: 8px;
+    /* Sous le bandeau et les onglets, fixes en haut de l'écran */
+    top: 140px;
     flex: 0 0 180px;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 90vh;
+    max-height: calc(100vh - 160px);
     overflow-y: auto;
     padding: 8px;
     border: 2px dashed #1565c0;
