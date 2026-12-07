@@ -87,6 +87,20 @@ describe('plannings de formation', () => {
         expect(max(eq.sequences)).toBe(2);
     });
 
+    it('2 experts pour une salle : un seul à la fois avec le relais, en alternance', () => {
+        const p = genererPlanning({ ...base, experts: ['Alice'], experts2: ['Bruno'] }, 'court');
+        const semaine1 = util(p.sequences).filter(s => s.date <= '2030-01-11');
+        expect(semaine1.slice(0, 4).map(s => s.formateurs)).toEqual([
+            ['Alice', 'Relais 1'],
+            ['Bruno', 'Relais 1'],
+            ['Alice', 'Relais 1'],
+            ['Bruno', 'Relais 1']
+        ]);
+        expect(p.sequences[0]!.formateurs).toEqual(['Alice', 'Relais 1']);
+        const double = calculer({ ...base, experts: ['Alice'], experts2: ['Alice'] });
+        expect(double.alertes.join(' ')).toMatch(/Alice/);
+    });
+
     it('relais : valeur par défaut et alerte si insuffisants', () => {
         expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
         expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);

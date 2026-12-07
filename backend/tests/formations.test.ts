@@ -40,6 +40,7 @@ describe('formations présentielles', () => {
         const meta = (await admin.get('/api/affectation/formations/meta')).data;
         expect(meta.samus).toContain('SAMU 25');
         expect(meta.misesEnService['SAMU 25']).toBe('2030-04-18');
+        expect(Array.isArray(meta.experts)).toBe(true);
         expect(meta.couleurs.relais).toMatch(/^#[0-9a-f]{6}$/);
         const r = await admin.post('/api/affectation/formations/calculer', parametres);
         expect(r.data.plannings).toHaveLength(3);

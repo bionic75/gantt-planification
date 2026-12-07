@@ -15,7 +15,9 @@ export type Parametres = {
     relaisAmu: number | null;
     relaisAutres: number | null;
     salles: Salle[];
+    /** Expert métier ANS de chaque salle, et second expert facultatif (ils alternent) */
     experts: string[];
+    experts2?: string[];
 };
 export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
 export type Sequence = {
@@ -95,15 +97,21 @@ export function validerParametres(brut: unknown): string | null {
     if (p.salles.some(s => !s || typeof s.nom !== 'string' || s.nom.length > 100 || !entier(s.positions, 0, 500)))
         return 'Salle invalide (nom et nombre de positions de 0 à 500)';
     if (!p.salles.some(s => s.positions > 0)) return 'Au moins une salle doit avoir une position de travail';
-    if (!Array.isArray(p.experts) || p.experts.length > 20 || p.experts.some(e => typeof e !== 'string'))
-        return 'Liste des experts invalide';
+    for (const liste of [p.experts, p.experts2 ?? []])
+        if (!Array.isArray(liste) || liste.length > 20 || liste.some(e => typeof e !== 'string'))
+            return 'Liste des experts invalide';
     return null;
 }
 
-const formateurs = (p: Parametres, salle: number, semaine1: boolean) =>
-    semaine1
-        ? [p.experts[salle]?.trim() || `ANS ${salle + 1}`, `Relais ${salle + 1}`]
-        : [`Relais ${2 * salle + 1}`, `Relais ${2 * salle + 2}`];
+const expertsDe = (p: Parametres, salle: number) =>
+    [p.experts[salle], p.experts2?.[salle]].map(e => e?.trim() ?? '').filter(Boolean);
+
+/** @param rang rang de la séquence dans la salle en semaine 1 : les deux experts alternent */
+function formateurs(p: Parametres, salle: number, semaine1: boolean, rang = 0) {
+    if (!semaine1) return [`Relais ${2 * salle + 1}`, `Relais ${2 * salle + 2}`];
+    const experts = expertsDe(p, salle);
+    return [experts[rang % experts.length] ?? `ANS ${salle + 1}`, `Relais ${salle + 1}`];
+}
 
 /** @param parJour nombre maximal de séquences par salle et par jour */
 function placer(p: Parametres, variante: Variante, parJour: number): Planning {
@@ -132,6 +140,8 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
     }
 
     const nb = { AMU: 0, AUTRES: 0 };
+    /** Séquences déjà placées en semaine 1, par salle */
+    const rangs = p.salles.map(() => 0);
     let semaines = 1;
     for (let j = 2; j < SEMAINES_MAX * 7 && (reste.AMU > 0 || reste.AUTRES > 0); j++) {
         const date = ajouter(p.lundi, j);
@@ -163,7 +173,7 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
                     salle: rang,
                     population,
                     type: `${semaine1 ? 'ans' : 'seuls'}_${suffixe}`,
-                    formateurs: formateurs(p, rang, semaine1),
+                    formateurs: formateurs(p, rang, semaine1, semaine1 ? rangs[rang]!++ : 0),
                     capacite
                 });
                 reste[population] -= capacite;
@@ -215,9 +225,13 @@ export function calculer(p: Parametres) {
         alertes.push(
             `Formateurs relais insuffisants : ${relais.amu + relais.autres} prévus, ${relais.necessaires} nécessaires.`
         );
-    const experts = p.experts.filter(e => e.trim()).length;
-    if (experts && experts < salles)
-        alertes.push(`Experts métier insuffisants : ${experts} identifiés, ${salles} nécessaires en semaine 1.`);
+    const utiles = p.salles.flatMap((s, i) => (s.positions > 0 ? [expertsDe(p, i)] : []));
+    const pourvues = utiles.filter(e => e.length).length;
+    if (pourvues && pourvues < salles)
+        alertes.push(`Experts métier insuffisants : ${pourvues} identifiés, ${salles} nécessaires en semaine 1.`);
+    const choisis = utiles.flat();
+    for (const nom of new Set(choisis.filter((e, i) => choisis.indexOf(e) !== i)))
+        alertes.push(`${nom} est sélectionné plusieurs fois.`);
     if ([0, 1].some(j => ferie(ajouter(p.lundi, j))))
         alertes.push('La formation des relais tombe un jour férié : choisissez une autre semaine.');
     return { plannings, identiques, alertes, relais, experts: salles };

@@ -29,7 +29,8 @@ export const formulaireVide = (): ParametresFormation => ({
     relaisAmu: null,
     relaisAutres: null,
     salles: [{ nom: 'Salle 1', positions: 12 }],
-    experts: ['']
+    experts: [''],
+    experts2: ['']
 });
 
 /** Assez renseigné pour lancer le calcul */

@@ -43,7 +43,11 @@ export async function meta() {
     const projets = await prisma.affectationProject.findMany({
         select: { samu_name: true, date_mise_en_service: true }
     });
+    const experts = await prisma.resource.findMany({ where: { actif: 1 }, select: { nom: true, prenom: true } });
     return {
+        experts: experts
+            .map(e => `${e.prenom} ${e.nom}`.trim())
+            .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })),
         samus: await samusDeployes(),
         misesEnService: Object.fromEntries(projets.map(p => [p.samu_name, p.date_mise_en_service || null])),
         couleurs: await couleurs()
@@ -70,7 +74,8 @@ function parametresValides(brut: unknown): Parametres {
         relaisAmu: p.relaisAmu ?? null,
         relaisAutres: p.relaisAutres ?? null,
         salles: p.salles.map(s => ({ nom: s.nom.trim(), positions: s.positions })),
-        experts: p.experts.map(e => e.trim().slice(0, 100))
+        experts: p.experts.map(e => e.trim().slice(0, 100)),
+        experts2: (p.experts2 ?? []).map(e => e.trim().slice(0, 100))
     };
 }
 

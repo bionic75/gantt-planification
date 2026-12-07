@@ -17,6 +17,7 @@ export interface ParametresFormation {
     relaisAutres: number | null;
     salles: Array<{ nom: string; positions: number }>;
     experts: string[];
+    experts2?: string[];
 }
 
 export interface SequenceFormation {
@@ -58,9 +59,12 @@ export type CouleursFormation = Record<TypeSequence, string>;
 
 export const apiFormations = {
     meta: () =>
-        api.get<{ samus: string[]; misesEnService: Record<string, string | null>; couleurs: CouleursFormation }>(
-            '/affectation/formations/meta'
-        ),
+        api.get<{
+            samus: string[];
+            experts: string[];
+            misesEnService: Record<string, string | null>;
+            couleurs: CouleursFormation;
+        }>('/affectation/formations/meta'),
     calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
     lire: (samu: string) =>
         api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),

@@ -50,7 +50,7 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 | Formateurs relais AMU                                                 | (ARM + MRU) / 50, arrondi au supérieur           |
 | Formateurs relais Autres                                              | (MRL + OSNP + Divers) / 50, arrondi au supérieur |
 | Salles (1 ou plus), avec le nombre de positions apprenants de chacune | 1 salle                                          |
-| Experts métier ANS : nombre et noms                                   | nombre = nombre de salles                        |
+| Experts métier ANS : 1 ou 2 par salle, choisis dans une liste         | à identifier                                     |
 
 ### Résultats
 
@@ -70,7 +70,8 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 - Utilisateurs : à partir du mercredi de la semaine 1, 9 h à 18 h, 30 min entre deux séquences, pause méridienne
   d'au moins 1 h. Avec les durées par défaut : 9 h-12 h AMU, 13 h-16 h AMU, 16 h 30-18 h Autres.
 - Quand il ne reste que des séquences « Autres », elles occupent aussi les créneaux libérés.
-- Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls.
+- Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls. Si deux experts sont choisis
+  pour la salle, ils alternent d'une séquence à l'autre ; la formation des relais revient au premier **(choix proposé)**.
 - Semaine 2 et suivantes : **2 relais** par salle.
 - Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
 - ARM et MRU sont mélangés dans les séquences AMU (principe du modèle fourni).

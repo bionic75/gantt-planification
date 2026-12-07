@@ -22,6 +22,7 @@ import './formations.css';
 
 const confirmer = useConfirmation();
 const samus = ref<string[]>([]);
+const experts = ref<string[]>([]);
 const misesEnService = ref<Record<string, string | null>>({});
 const couleurs = ref<CouleursFormation | null>(null);
 const samu = ref('');
@@ -40,6 +41,7 @@ async function charger() {
     try {
         const meta = await apiFormations.meta();
         samus.value = meta.samus;
+        experts.value = meta.experts;
         misesEnService.value = meta.misesEnService;
         couleurs.value = meta.couleurs;
     } catch (e) {
@@ -155,6 +157,7 @@ surReouverture(() => void charger());
             <EtapeDimensionnement
                 v-model="f"
                 :samus="samus"
+                :experts="experts"
                 :samu="samu"
                 :mise-en-service="misesEnService[samu] ?? null"
                 :calcul="calcul"

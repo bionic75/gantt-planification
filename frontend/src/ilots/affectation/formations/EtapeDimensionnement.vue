@@ -7,6 +7,7 @@ import { lundiDe } from './formations';
 const f = defineModel<ParametresFormation>({ required: true });
 const props = defineProps<{
     samus: string[];
+    experts: string[];
     samu: string;
     miseEnService: string | null;
     calcul: CalculFormation | null;
@@ -35,6 +36,12 @@ function ouvrirCalendrier() {
 }
 const dateFr = (d: string) => d.slice(0, 10).split('-').reverse().join('/');
 
+function retirerSalle(i: number) {
+    f.value.salles.splice(i, 1);
+    f.value.experts.splice(i, 1);
+    f.value.experts2?.splice(i, 1);
+}
+
 function ajouterSalle() {
     f.value.salles.push({ nom: `Salle ${f.value.salles.length + 1}`, positions: 12 });
 }
@@ -42,10 +49,22 @@ function ajouterSalle() {
 watch(
     () => f.value.salles.length,
     n => {
-        while (f.value.experts.length < n) f.value.experts.push('');
-        f.value.experts.length = n;
-    }
+        for (const cle of ['experts', 'experts2'] as const) {
+            const liste = (f.value[cle] ??= []);
+            while (liste.length < n) liste.push('');
+            liste.length = n;
+        }
+    },
+    { immediate: true }
 );
+
+/** Experts proposés ; un nom déjà enregistré mais absent de la liste reste sélectionnable */
+const choix = (actuel: string | undefined) =>
+    actuel && !props.experts.includes(actuel) ? [actuel, ...props.experts] : props.experts;
+
+function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
+    (f.value[cle] ??= [])[i] = nom;
+}
 </script>
 
 <template>
@@ -164,11 +183,18 @@ watch(
                     @input="salle.positions = entier(($event.target as HTMLInputElement).value)"
                 />
             </label>
-            <label>
-                Expert métier ANS à mobiliser
-                <input v-model="f.experts[i]" type="text" maxlength="100" placeholder="À identifier" />
+            <label v-for="(cle, rang) in ['experts', 'experts2'] as const" :key="cle">
+                {{ rang ? 'Second expert ANS (facultatif, en alternance)' : 'Expert métier ANS' }}
+                <select
+                    :id="`fpExpert${i}-${rang + 1}`"
+                    :value="f[cle]?.[i] ?? ''"
+                    @change="choisirExpert(cle, i, ($event.target as HTMLSelectElement).value)"
+                >
+                    <option value="">{{ rang ? '— Aucun —' : 'À identifier' }}</option>
+                    <option v-for="e in choix(f[cle]?.[i])" :key="e" :value="e">{{ e }}</option>
+                </select>
             </label>
-            <button v-if="f.salles.length > 1" type="button" class="fp-bouton" @click="f.salles.splice(i, 1)">
+            <button v-if="f.salles.length > 1" type="button" class="fp-bouton" @click="retirerSalle(i)">
                 Retirer la salle {{ i + 1 }}
             </button>
         </div>
