@@ -39,18 +39,18 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 
 ### Saisie
 
-| Donnée | Défaut |
-|---|---|
-| SAMU (liste des déploiements) | — |
-| Lundi de la première semaine **(choix proposé)** | — |
-| Nombre d'ARM, MRU, MRL, OSNP, Divers | 0 |
-| Durée d'une séquence AMU (ARM, MRU) | 3 h |
-| Durée d'une séquence Autres (MRL, OSNP, Divers) | 1 h 30 |
-| Apprenants maximum par formateur | 6 |
-| Formateurs relais AMU | (ARM + MRU) / 50, arrondi au supérieur |
-| Formateurs relais Autres | (MRL + OSNP + Divers) / 50, arrondi au supérieur |
-| Salles (1 ou plus), avec le nombre de positions apprenants de chacune | 1 salle |
-| Experts métier ANS : nombre et noms | nombre = nombre de salles |
+| Donnée                                                                | Défaut                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------ |
+| SAMU (liste des déploiements)                                         | —                                                |
+| Lundi de la première semaine **(choix proposé)**                      | —                                                |
+| Nombre d'ARM, MRU, MRL, OSNP, Divers                                  | 0                                                |
+| Durée d'une séquence AMU (ARM, MRU)                                   | 3 h                                              |
+| Durée d'une séquence Autres (MRL, OSNP, Divers)                       | 1 h 30                                           |
+| Apprenants maximum par formateur                                      | 6                                                |
+| Formateurs relais AMU                                                 | (ARM + MRU) / 50, arrondi au supérieur           |
+| Formateurs relais Autres                                              | (MRL + OSNP + Divers) / 50, arrondi au supérieur |
+| Salles (1 ou plus), avec le nombre de positions apprenants de chacune | 1 salle                                          |
+| Experts métier ANS : nombre et noms                                   | nombre = nombre de salles                        |
 
 ### Résultats
 

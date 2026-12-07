@@ -1,0 +1,68 @@
+// Aide à l'affectation › formations présentielles (backend/src/modules/affectation/formations.*)
+import { api } from '@/api/client';
+
+export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
+export type VarianteFormation = 'court' | 'equilibree' | 'ans';
+
+export interface ParametresFormation {
+    lundi: string;
+    effectifs: { arm: number; mru: number; mrl: number; osnp: number; divers: number };
+    /** Durées en minutes */
+    dureeAmu: number;
+    dureeAutres: number;
+    /** Apprenants maximum par formateur */
+    ratio: number;
+    /** null : valeur calculée (1 pour 50) */
+    relaisAmu: number | null;
+    relaisAutres: number | null;
+    salles: Array<{ nom: string; positions: number }>;
+    experts: string[];
+}
+
+export interface SequenceFormation {
+    date: string;
+    debut: string;
+    fin: string;
+    salle: number;
+    population: 'RELAIS' | 'AMU' | 'AUTRES';
+    type: TypeSequence;
+    formateurs: string[];
+    capacite: number;
+    couleur?: string | null;
+}
+
+export interface PlanningFormation {
+    variante: VarianteFormation;
+    sequences: SequenceFormation[];
+    semaines: number;
+    nbAmu: number;
+    nbAutres: number;
+}
+
+export interface CalculFormation {
+    plannings: PlanningFormation[];
+    identiques: VarianteFormation[];
+    alertes: string[];
+    relais: { amu: number; autres: number; necessaires: number };
+    experts: number;
+}
+
+export interface PlanFormation {
+    id: number;
+    variante: VarianteFormation;
+    parametres: ParametresFormation;
+    sequences: SequenceFormation[];
+}
+
+export type CouleursFormation = Record<TypeSequence, string>;
+
+export const apiFormations = {
+    meta: () => api.get<{ samus: string[]; couleurs: CouleursFormation }>('/affectation/formations/meta'),
+    calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
+    lire: (samu: string) =>
+        api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
+    enregistrer: (samu_name: string, parametres: ParametresFormation, variante: VarianteFormation) =>
+        api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
+    couleurs: (couleurs: Partial<CouleursFormation>) =>
+        api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })
+};

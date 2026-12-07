@@ -1,6 +1,7 @@
 <!-- Application « Aide à l'affectation opérationnelle » (menu Applications), à l'adresse /affectation
      (#affectationContainer) : en-tête commun, pastilles (connectés, minuteur), onglets (Planning des déploiements,
-     Événements, Planification des ateliers métier ; Administration pour l'administrateur), déconnexion. À chaque
+     Événements, Planification des ateliers métier,
+     formations présentielles ; Administration pour l'administrateur), déconnexion. À chaque
      réouverture de l'application : session relue, onglet « Planning des déploiements ». -->
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -15,11 +16,13 @@ import { deconnecterDepuisApplication } from '@/ilots/navigation/navigation';
 import { useSessionStore } from '@/stores/session';
 import OngletAdministrationAffectation from './administration/OngletAdministrationAffectation.vue';
 import OngletAteliers from './ateliers/OngletAteliers.vue';
+import IconeFormation from './formations/IconeFormation.vue';
+import OngletFormations from './formations/OngletFormations.vue';
 import OngletEvenementsAffectation from './OngletEvenementsAffectation.vue';
 import OngletPlanningAffectation from './planning/OngletPlanningAffectation.vue';
 import './affectation.css';
 
-type Onglet = 'planning' | 'events' | 'ateliers' | 'admin';
+type Onglet = 'planning' | 'events' | 'ateliers' | 'formations' | 'admin';
 
 const sessionStore = useSessionStore();
 const session = ref<Session | null>(null);
@@ -27,8 +30,14 @@ const admin = computed(() => session.value?.activeProfile === 'admin');
 const { demande, repondre, confirmer } = fournirConfirmation();
 
 const onglet = ref<Onglet>('planning');
-const ouverts = reactive<Record<Onglet, boolean>>({ planning: true, events: false, ateliers: false, admin: false });
-const ouvertures = reactive<Record<Onglet, number>>({ planning: 0, events: 0, ateliers: 0, admin: 0 });
+const ouverts = reactive<Record<Onglet, boolean>>({
+    planning: true,
+    events: false,
+    ateliers: false,
+    formations: false,
+    admin: false
+});
+const ouvertures = reactive<Record<Onglet, number>>({ planning: 0, events: 0, ateliers: 0, formations: 0, admin: 0 });
 
 /** Onglet affiché ; ses données sont relues à chaque ouverture, comme l'ancien écran */
 function ouvrirOnglet(o: Onglet) {
@@ -110,6 +119,15 @@ surReouverture(() => {
                 >Planification des ateliers métier
             </button>
             <button
+                id="affectationTabFormations"
+                type="button"
+                class="tab-btn"
+                :class="{ active: onglet === 'formations' }"
+                @click="ouvrirOnglet('formations')"
+            >
+                <IconeFormation />Planification des formations présentielles
+            </button>
+            <button
                 v-if="admin"
                 id="affectationTabAdmin"
                 type="button"
@@ -153,6 +171,15 @@ surReouverture(() => {
         :ouvertures="ouvertures.ateliers"
     >
         <OngletAteliers />
+    </ZoneOnglet>
+    <ZoneOnglet
+        id="affectationFormationsTab"
+        class="aff-panel"
+        :actif="onglet === 'formations'"
+        :ouvert="ouverts.formations"
+        :ouvertures="ouvertures.formations"
+    >
+        <OngletFormations />
     </ZoneOnglet>
     <ZoneOnglet
         v-if="admin"

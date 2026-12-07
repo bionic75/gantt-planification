@@ -1,0 +1,191 @@
+/* Planification des formations présentielles */
+.fp {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.fp-titre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0;
+    font-size: 1.3rem;
+}
+.fp-titre .tab-ico {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #1565c0;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.fp-champs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.fp-champs label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+    font-size: 13px;
+}
+.fp-champs input[type='number'] {
+    width: 140px;
+}
+.fp-champs input[type='color'] {
+    width: 80px;
+    height: 32px;
+    padding: 2px;
+}
+.fp-bloc-saisie {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid #c9d4ea;
+    border-radius: 8px;
+}
+.fp-bloc-saisie legend {
+    font-weight: 700;
+    padding: 0 6px;
+}
+.fp-bouton {
+    width: auto;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid #1565c0;
+    border-radius: 6px;
+    background: #fff;
+    color: #1565c0;
+    cursor: pointer;
+}
+.fp-bouton[aria-pressed='true'],
+.fp-bouton--principal {
+    background: #1565c0;
+    color: #fff;
+}
+.fp-bouton:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.fp-vues {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.fp-resultats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fp-alerte {
+    color: #b03a2e;
+}
+.fp-succes {
+    color: #1e7e34;
+}
+.fp-aide {
+    color: #566573;
+}
+.fp-semaine h4 {
+    margin: 12px 0 6px;
+    padding: 6px;
+    background: #d99795;
+    color: #1c1c1c;
+    text-align: center;
+}
+.fp-grille {
+    display: flex;
+    overflow-x: auto;
+    background: #fff;
+}
+.fp-heures {
+    flex: 0 0 40px;
+}
+.fp-entete {
+    height: 70px;
+}
+.fp-jour {
+    flex: 1 0 130px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #555;
+}
+.fp-date {
+    height: 24px;
+    text-align: center;
+    font-weight: 700;
+    border-bottom: 1px solid #aaa;
+}
+.fp-colonnes {
+    display: flex;
+}
+.fp-colonne {
+    flex: 1;
+    min-width: 110px;
+}
+.fp-colonne + .fp-colonne {
+    border-left: 1px solid #aaa;
+}
+.fp-salle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 44px;
+    text-align: center;
+    font-size: 12px;
+    color: #3d6b1f;
+    border-bottom: 1px solid #aaa;
+}
+.fp-corps {
+    position: relative;
+    height: 528px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fp-heures .fp-corps {
+    display: flex;
+    flex-direction: column;
+}
+.fp-heures .fp-corps span {
+    flex: 1;
+    font-size: 11px;
+    color: #566573;
+}
+.fp-bloc {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    text-align: center;
+    font-size: 12px;
+    color: #1c1c1c;
+}
+.fp-legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+.fp-legende li {
+    padding: 4px 10px;
+    color: #1c1c1c;
+}

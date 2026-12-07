@@ -1,0 +1,169 @@
+<!-- Formations présentielles › étape 1 : effectifs, durées, salles et experts ; résultats du calcul -->
+<script setup lang="ts">
+import { computed, watch } from 'vue';
+import type { CalculFormation, ParametresFormation } from '@/api/formations';
+import { lundiDe } from './formations';
+
+const f = defineModel<ParametresFormation>({ required: true });
+const props = defineProps<{ samus: string[]; samu: string; calcul: CalculFormation | null; erreur: string }>();
+const emit = defineEmits<{ samu: [string] }>();
+
+const EFFECTIFS = [
+    ['arm', 'ARM'],
+    ['mru', 'MRU'],
+    ['mrl', 'MRL'],
+    ['osnp', 'OSNP'],
+    ['divers', 'Divers']
+] as const;
+
+const entier = (v: string) => Math.max(0, Math.round(Number(v) || 0));
+const amu = computed(() => f.value.effectifs.arm + f.value.effectifs.mru);
+const autres = computed(() => f.value.effectifs.mrl + f.value.effectifs.osnp + f.value.effectifs.divers);
+const court = computed(() => props.calcul?.plannings[0] ?? null);
+
+function ajouterSalle() {
+    f.value.salles.push({ nom: `Salle ${f.value.salles.length + 1}`, positions: 12 });
+}
+// Un expert métier par salle en semaine 1
+watch(
+    () => f.value.salles.length,
+    n => {
+        while (f.value.experts.length < n) f.value.experts.push('');
+        f.value.experts.length = n;
+    }
+);
+</script>
+
+<template>
+    <div class="fp-champs">
+        <label>
+            SAMU
+            <select id="fpSamu" :value="samu" @change="emit('samu', ($event.target as HTMLSelectElement).value)">
+                <option value="">— Choisir —</option>
+                <option v-for="s in samus" :key="s" :value="s">{{ s }}</option>
+            </select>
+        </label>
+        <label>
+            Première semaine (lundi)
+            <input
+                id="fpLundi"
+                type="date"
+                :value="f.lundi"
+                @change="f.lundi = lundiDe(($event.target as HTMLInputElement).value)"
+            />
+        </label>
+    </div>
+
+    <fieldset class="fp-bloc-saisie">
+        <legend>Dimensionnement RH</legend>
+        <div class="fp-champs">
+            <label v-for="[cle, libelle] in EFFECTIFS" :key="cle">
+                Nombre de {{ libelle }}
+                <input
+                    :id="`fp-${cle}`"
+                    type="number"
+                    min="0"
+                    :value="f.effectifs[cle]"
+                    @input="f.effectifs[cle] = entier(($event.target as HTMLInputElement).value)"
+                />
+            </label>
+        </div>
+        <div class="fp-champs">
+            <label>
+                Durée séquence AMU (minutes)
+                <input v-model.number="f.dureeAmu" type="number" min="30" max="300" step="15" />
+            </label>
+            <label>
+                Durée séquence Autres (minutes)
+                <input v-model.number="f.dureeAutres" type="number" min="30" max="300" step="15" />
+            </label>
+            <label>
+                Apprenants par formateur (maximum)
+                <input v-model.number="f.ratio" type="number" min="1" max="50" />
+            </label>
+            <label>
+                Formateurs relais AMU
+                <input
+                    type="number"
+                    min="0"
+                    :value="f.relaisAmu ?? ''"
+                    :placeholder="`${Math.ceil(amu / 50)} (calculé)`"
+                    @input="
+                        f.relaisAmu =
+                            ($event.target as HTMLInputElement).value === ''
+                                ? null
+                                : entier(($event.target as HTMLInputElement).value)
+                    "
+                />
+            </label>
+            <label>
+                Formateurs relais Autres
+                <input
+                    type="number"
+                    min="0"
+                    :value="f.relaisAutres ?? ''"
+                    :placeholder="`${Math.ceil(autres / 50)} (calculé)`"
+                    @input="
+                        f.relaisAutres =
+                            ($event.target as HTMLInputElement).value === ''
+                                ? null
+                                : entier(($event.target as HTMLInputElement).value)
+                    "
+                />
+            </label>
+        </div>
+    </fieldset>
+
+    <fieldset class="fp-bloc-saisie">
+        <legend>Dimensionnement logistique et experts métier</legend>
+        <div v-for="(salle, i) in f.salles" :key="i" class="fp-champs">
+            <label>Salle {{ i + 1 }} <input v-model="salle.nom" type="text" maxlength="100" /></label>
+            <label>
+                Positions apprenants
+                <input
+                    :id="`fpPositions${i}`"
+                    type="number"
+                    min="0"
+                    :value="salle.positions"
+                    @input="salle.positions = entier(($event.target as HTMLInputElement).value)"
+                />
+            </label>
+            <label>
+                Expert métier ANS à mobiliser
+                <input v-model="f.experts[i]" type="text" maxlength="100" placeholder="À identifier" />
+            </label>
+            <button v-if="f.salles.length > 1" type="button" class="fp-bouton" @click="f.salles.splice(i, 1)">
+                Retirer la salle {{ i + 1 }}
+            </button>
+        </div>
+        <button v-if="f.salles.length < 10" type="button" class="fp-bouton" @click="ajouterSalle">
+            Ajouter une salle
+        </button>
+    </fieldset>
+
+    <fieldset class="fp-bloc-saisie">
+        <legend>Résultats</legend>
+        <p v-if="erreur" class="fp-alerte" role="alert">{{ erreur }}</p>
+        <p v-else-if="!calcul || !court">Choisissez la première semaine pour lancer le calcul.</p>
+        <template v-else>
+            <ul class="fp-resultats" role="status">
+                <li>
+                    <strong>{{ court.nbAmu }}</strong> séquences AMU ({{ amu }} apprenants)
+                </li>
+                <li>
+                    <strong>{{ court.nbAutres }}</strong> séquences Autres ({{ autres }} apprenants)
+                </li>
+                <li>
+                    <strong>{{ court.semaines }}</strong> semaine(s)
+                </li>
+                <li>
+                    <strong>{{ calcul.experts }}</strong> expert(s) ANS en semaine 1
+                </li>
+                <li>
+                    <strong>{{ calcul.relais.necessaires }}</strong> formateurs relais nécessaires au minimum
+                </li>
+            </ul>
+            <p v-for="a in calcul.alertes" :key="a" class="fp-alerte">⚠ {{ a }}</p>
+        </template>
+    </fieldset>
+</template>

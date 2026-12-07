@@ -1,0 +1,221 @@
+<!-- Aide à l'affectation › « Planification des formations présentielles » : dimensionnement d'un SAMU, trois
+     propositions de planning, planning retenu ; couleurs paramétrables. Inscriptions : livraison à venir. -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+    apiFormations,
+    type CalculFormation,
+    type CouleursFormation,
+    type PlanFormation,
+    type TypeSequence,
+    type VarianteFormation
+} from '@/api/formations';
+import AppSectionAdmin from '@/composants/AppSectionAdmin.vue';
+import { useConfirmation } from '@/composants/confirmation';
+import { surReouverture } from '@/ilots/activation';
+import EtapeDimensionnement from './EtapeDimensionnement.vue';
+import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret } from './formations';
+import GrilleSemaine from './GrilleSemaine.vue';
+import IconeFormation from './IconeFormation.vue';
+import ParametrageFormations from './ParametrageFormations.vue';
+import './formations.css';
+
+const confirmer = useConfirmation();
+const samus = ref<string[]>([]);
+const couleurs = ref<CouleursFormation | null>(null);
+const samu = ref('');
+const f = ref(formulaireVide());
+const calcul = ref<CalculFormation | null>(null);
+const plan = ref<PlanFormation | null>(null);
+/** Planning affiché : celui enregistré ou une des propositions */
+const vue = ref<'enregistre' | VarianteFormation>('court');
+const erreur = ref('');
+const message = ref('');
+const ouvertes = ref({ etape1: true, etape2: true, etape3: false, param: false });
+
+const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
+
+async function charger() {
+    try {
+        const meta = await apiFormations.meta();
+        samus.value = meta.samus;
+        couleurs.value = meta.couleurs;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+
+async function choisirSamu(nom: string) {
+    samu.value = nom;
+    message.value = '';
+    plan.value = null;
+    try {
+        const lu = nom ? (await apiFormations.lire(nom)).plan : null;
+        if (samu.value !== nom) return; // un autre SAMU a été choisi entre-temps
+        plan.value = lu;
+        // Plan enregistré : son dimensionnement est repris ; sinon formulaire neuf
+        f.value = lu ? structuredClone(lu.parametres) : formulaireVide();
+        vue.value = lu ? 'enregistre' : 'court';
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+
+let minuteur: ReturnType<typeof setTimeout> | undefined;
+let demande = 0;
+watch(
+    f,
+    () => {
+        clearTimeout(minuteur);
+        const n = ++demande;
+        if (!pret(f.value)) {
+            calcul.value = null;
+            return;
+        }
+        minuteur = setTimeout(async () => {
+            try {
+                const r = await apiFormations.calculer(f.value);
+                if (n !== demande) return;
+                calcul.value = r;
+                erreur.value = '';
+            } catch (e) {
+                if (n !== demande) return;
+                calcul.value = null;
+                erreur.value = texte(e);
+            }
+        }, 400);
+    },
+    { deep: true }
+);
+onBeforeUnmount(() => clearTimeout(minuteur));
+
+const propositions = computed(
+    () => calcul.value?.plannings.filter(p => !calcul.value!.identiques.includes(p.variante)) ?? []
+);
+const masquees = computed(() => (calcul.value?.identiques ?? []).map(x => LIBELLES_VARIANTES[x]).join(', '));
+const affiche = computed(() => {
+    if (vue.value === 'enregistre' && plan.value)
+        return { sequences: plan.value.sequences, salles: plan.value.parametres.salles };
+    const p = propositions.value.find(x => x.variante === vue.value) ?? propositions.value[0];
+    return p ? { sequences: p.sequences, salles: f.value.salles } : null;
+});
+const varianteAffichee = computed(
+    () => propositions.value.find(x => x.variante === vue.value)?.variante ?? propositions.value[0]?.variante
+);
+const typesPresents = computed(() => [...new Set(affiche.value?.sequences.map(s => s.type) ?? [])] as TypeSequence[]);
+
+async function retenir() {
+    const variante = varianteAffichee.value;
+    if (!variante || !samu.value) return;
+    if (plan.value && !(await confirmer(`Remplacer le planning déjà enregistré pour ${samu.value} ?`, 'Remplacer')))
+        return;
+    try {
+        await apiFormations.enregistrer(samu.value, f.value, variante);
+        plan.value = (await apiFormations.lire(samu.value)).plan;
+        vue.value = 'enregistre';
+        message.value = `Planning enregistré pour ${samu.value}.`;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+
+async function changerCouleur(type: TypeSequence, valeur: string) {
+    try {
+        couleurs.value = (await apiFormations.couleurs({ [type]: valeur })).couleurs;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+}
+
+onMounted(() => void charger());
+surReouverture(() => void charger());
+</script>
+
+<template>
+    <div class="fp">
+        <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
+
+        <AppSectionAdmin
+            v-model:ouverte="ouvertes.etape1"
+            titre="Étape 1 : dimensionnement"
+            id-corps="fpEtape1"
+            teinte="vert"
+        >
+            <EtapeDimensionnement
+                v-model="f"
+                :samus="samus"
+                :samu="samu"
+                :calcul="calcul"
+                :erreur="erreur"
+                @samu="choisirSamu"
+            />
+        </AppSectionAdmin>
+
+        <AppSectionAdmin
+            v-model:ouverte="ouvertes.etape2"
+            titre="Étape 2 : planning"
+            id-corps="fpEtape2"
+            teinte="jaune"
+        >
+            <div class="fp-vues" role="group" aria-label="Planning affiché">
+                <button
+                    v-if="plan"
+                    type="button"
+                    class="fp-bouton"
+                    :aria-pressed="vue === 'enregistre'"
+                    @click="vue = 'enregistre'"
+                >
+                    Planning enregistré
+                </button>
+                <button
+                    v-for="p in propositions"
+                    :key="p.variante"
+                    type="button"
+                    class="fp-bouton"
+                    :aria-pressed="vue !== 'enregistre' && varianteAffichee === p.variante"
+                    @click="vue = p.variante"
+                >
+                    {{ LIBELLES_VARIANTES[p.variante] }} · {{ p.semaines }} sem.
+                </button>
+            </div>
+            <p v-if="calcul?.identiques.length" class="fp-aide">
+                Non affichées car identiques à une autre :
+                {{ masquees }}.
+            </p>
+            <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
+            <template v-if="affiche && couleurs">
+                <div v-if="vue !== 'enregistre'" class="fp-vues">
+                    <button type="button" class="fp-bouton fp-bouton--principal" :disabled="!samu" @click="retenir">
+                        Retenir ce planning
+                    </button>
+                    <span v-if="!samu" class="fp-aide">Choisissez un SAMU pour l'enregistrer.</span>
+                </div>
+                <GrilleSemaine :sequences="affiche.sequences" :salles="affiche.salles" :couleurs="couleurs" />
+                <ul class="fp-legende" aria-label="Légende">
+                    <li v-for="t in typesPresents" :key="t" :style="{ background: couleurs[t] }">
+                        {{ LIBELLES_TYPES[t] }}
+                    </li>
+                </ul>
+            </template>
+            <p v-else>Renseignez le dimensionnement (étape 1) pour obtenir les propositions.</p>
+        </AppSectionAdmin>
+
+        <AppSectionAdmin
+            v-model:ouverte="ouvertes.etape3"
+            titre="Étape 3 : inscriptions"
+            id-corps="fpEtape3"
+            teinte="lavande"
+        >
+            <p>Lien SAMU, inscriptions des apprenants et feuilles d'émargement : livraison à venir.</p>
+        </AppSectionAdmin>
+
+        <AppSectionAdmin
+            v-model:ouverte="ouvertes.param"
+            titre="Paramétrage : couleurs"
+            id-corps="fpParam"
+            teinte="indigo"
+        >
+            <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
+        </AppSectionAdmin>
+    </div>
+</template>

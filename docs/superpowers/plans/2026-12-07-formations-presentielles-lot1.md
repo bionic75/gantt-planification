@@ -34,6 +34,7 @@ Chacun a son test en Task 1 (1 à 4) ou Task 2 (5).
 ### Task 1: Calcul du dimensionnement et des plannings
 
 **Files:**
+
 - Create: `backend/src/modules/affectation/formations.calc.ts`
 - Test: `backend/tests/formations-calc.test.ts`
 
@@ -43,14 +44,25 @@ Chacun a son test en Task 1 (1 à 4) ou Task 2 (5).
 export type Effectifs = { arm: number; mru: number; mrl: number; osnp: number; divers: number };
 export type Salle = { nom: string; positions: number };
 export type Parametres = {
-    lundi: string; effectifs: Effectifs; dureeAmu: number; dureeAutres: number; ratio: number;
-    relaisAmu: number | null; relaisAutres: number | null; salles: Salle[]; experts: string[];
+    lundi: string;
+    effectifs: Effectifs;
+    dureeAmu: number;
+    dureeAutres: number;
+    ratio: number;
+    relaisAmu: number | null;
+    relaisAutres: number | null;
+    salles: Salle[];
+    experts: string[];
 };
 export type Sequence = {
-    date: string; debut: string; fin: string; salle: number; // index dans salles
+    date: string;
+    debut: string;
+    fin: string;
+    salle: number; // index dans salles
     population: 'RELAIS' | 'AMU' | 'AUTRES';
     type: 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
-    formateurs: string[]; capacite: number;
+    formateurs: string[];
+    capacite: number;
 };
 export type Variante = 'court' | 'equilibree' | 'ans';
 export type Planning = { variante: Variante; sequences: Sequence[]; semaines: number; nbAmu: number; nbAutres: number };
@@ -58,11 +70,17 @@ export function validerParametres(p: unknown): string | null;
 export function relaisParDefaut(effectif: number): number; // Math.ceil(effectif / 50)
 export function joursFeries(annee: number): Set<string>; // France métropolitaine, 11 jours
 export function genererPlanning(p: Parametres, variante: Variante): Planning;
-export function calculer(p: Parametres): { plannings: Planning[]; identiques: Variante[]; alertes: string[];
-    relais: { amu: number; autres: number; necessaires: number }; experts: number };
+export function calculer(p: Parametres): {
+    plannings: Planning[];
+    identiques: Variante[];
+    alertes: string[];
+    relais: { amu: number; autres: number; necessaires: number };
+    experts: number;
+};
 ```
 
 **Règles de placement :**
+
 - Formation des relais, salle index 0 : lundi 14:00-18:00, mardi 09:00-12:00 et 13:00-18:00.
 - Utilisateurs à partir du mercredi de semaine 1, lundi à vendredi, hors fériés.
 - Par salle et par jour : matinée de 09:00 à 12:30 au plus tard ; après-midi à partir de max(13:00, fin de matinée + 60) jusqu'à 18:00 ; 30 min entre séquences. AMU placées avant Autres ; si l'AMU ne tient plus dans le créneau, tenter Autres.
@@ -74,9 +92,15 @@ export function calculer(p: Parametres): { plannings: Planning[]; identiques: Va
 
 ```ts
 const base: Parametres = {
-    lundi: '2030-01-07', effectifs: { arm: 100, mru: 32, mrl: 0, osnp: 74, divers: 0 },
-    dureeAmu: 180, dureeAutres: 90, ratio: 6, relaisAmu: null, relaisAutres: null,
-    salles: [{ nom: 'Salle 1', positions: 19 }], experts: []
+    lundi: '2030-01-07',
+    effectifs: { arm: 100, mru: 32, mrl: 0, osnp: 74, divers: 0 },
+    dureeAmu: 180,
+    dureeAutres: 90,
+    ratio: 6,
+    relaisAmu: null,
+    relaisAutres: null,
+    salles: [{ nom: 'Salle 1', positions: 19 }],
+    experts: []
 };
 const util = (s: Sequence[]) => s.filter(x => x.population !== 'RELAIS');
 
@@ -96,8 +120,10 @@ it('jamais deux relais seuls en semaine 1 ; deux relais ensuite ; 2 salles', () 
     const p = genererPlanning({ ...base, salles: [base.salles[0]!, { nom: 'Salle 2', positions: 19 }] }, 'court');
     for (const s of util(p.sequences))
         expect(s.formateurs).toEqual(
-            s.date <= '2030-01-11' ? [`ANS ${s.salle + 1}`, `Relais ${s.salle + 1}`]
-                : [`Relais ${2 * s.salle + 1}`, `Relais ${2 * s.salle + 2}`]);
+            s.date <= '2030-01-11'
+                ? [`ANS ${s.salle + 1}`, `Relais ${s.salle + 1}`]
+                : [`Relais ${2 * s.salle + 1}`, `Relais ${2 * s.salle + 2}`]
+        );
 });
 it('effectif nul : aucune séquence de cette population', () => {
     const p = genererPlanning({ ...base, effectifs: { arm: 0, mru: 0, mrl: 0, osnp: 12, divers: 0 } }, 'court');
@@ -129,10 +155,12 @@ it('variante ANS : pas d’Autres en semaine 1 tant qu’il reste de l’AMU', (
 ### Task 2: Base, service et routes
 
 **Files:**
+
 - Modify: `backend/prisma/schema.base.prisma`, `backend/src/modules/affectation/affectation.routes.ts`
 - Create: `formations.service.ts`, `formations.controller.ts` (même dossier), `backend/tests/formations.test.ts`
 
 **Interfaces (Produces):**
+
 - Modèles `FormationPlan { id, samu_name @unique, parametres String, variante String, created_at, updated_at }` (`@@map("formation_plans")`) et `FormationSequence { id, plan_id, date, debut, fin, salle Int, population, type, formateurs String, capacite Int, couleur String? }` (`@@map("formation_sequences")`, index sur `plan_id`).
 - `GET /affectation/formations/meta` → `{ samus: string[], couleurs: Record<type, string>, defauts }`
 - `POST /affectation/formations/calculer` (corps `Parametres`) → résultat de `calculer`
@@ -151,8 +179,12 @@ it('enregistrement puis ré-enregistrement : séquences remplacées', async () =
     await admin.put('/api/affectation/formations', corps);
     expect((await admin.get('/api/affectation/formations/SAMU%2025')).data.plan.sequences).toHaveLength(n);
 });
-it('SAMU inconnu, paramètres invalides, couleur invalide : 400', async () => { /* trois PUT, status 400 */ });
-it('compte sans accès à l’application : 403 sur meta', async () => { /* createUser + loginAs */ });
+it('SAMU inconnu, paramètres invalides, couleur invalide : 400', async () => {
+    /* trois PUT, status 400 */
+});
+it('compte sans accès à l’application : 403 sur meta', async () => {
+    /* createUser + loginAs */
+});
 ```
 
 - [ ] **Step 2:** `npx vitest run tests/formations.test.ts` — Expected: FAIL (404).
@@ -163,10 +195,12 @@ it('compte sans accès à l’application : 403 sur meta', async () => { /* crea
 ### Task 3: Onglet et étape 1
 
 **Files:**
+
 - Create: `frontend/src/api/formations.ts`, `frontend/src/ilots/affectation/formations/{OngletFormations.vue, EtapeDimensionnement.vue, formations.ts, formations.test.ts, formations.css}`
 - Modify: `frontend/src/ilots/affectation/ApplicationAffectation.vue`
 
 **Interfaces:**
+
 - Consumes: routes de la Task 2.
 - Produces: `formulaireVide(): Parametres` ; `apiFormations.{meta, calculer, enregistrer, lire, couleurs}` ; onglet `'formations'`, bouton `#affectationTabFormations` placé après les ateliers, icône SVG « formateur devant un tableau » (barre d'onglets et titre).
 
@@ -179,10 +213,12 @@ it('compte sans accès à l’application : 403 sur meta', async () => { /* crea
 ### Task 4: Étape 2, grille et couleurs
 
 **Files:**
+
 - Create: `formations/{GrilleSemaine.vue, EtapePlanning.vue, ParametrageFormations.vue}`
 - Modify: `formations/formations.ts`, `formations.test.ts`, `frontend/pages/aide.html`
 
 **Interfaces:**
+
 - Produces: `grille(sequences, salles): Array<{ lundi: string; jours: Array<{ date: string; colonnes: Array<{ salle: number; blocs: Array<{ sequence: Sequence; haut: number; hauteur: number }> }> }> }>` ; `haut`/`hauteur` en pourcentage de la plage 08:00-19:00.
 
 - [ ] **Step 1:** Tests : une séquence 09:00-12:00 donne `haut ≈ 9.09`, `hauteur ≈ 27.27` ; un jour à 2 salles occupées a 2 colonnes, à 1 salle une seule ; les semaines sont triées et ont 5 jours.
