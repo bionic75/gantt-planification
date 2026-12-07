@@ -74,7 +74,7 @@ describe('formations présentielles', () => {
     });
 
     it('modification d’une séquence : déplacement, mise de côté, chevauchement refusé', async () => {
-        const [a, b] = (await lire()).sequences;
+        const [a, b] = (await lire()).sequences.filter((s: any) => s.population !== 'RELAIS');
         const url = `/api/affectation/formations/sequences/${a.id}`;
         expect((await admin.put(url, { ...a, date: b.date, debut: b.debut, fin: b.fin })).status).toBe(400);
         expect((await admin.put(url, { ...a, fin: a.debut })).status).toBe(400);
@@ -85,6 +85,18 @@ describe('formations présentielles', () => {
         expect((await admin.put(url, { ...deplacee, couleur: '#010203' })).status).toBe(200);
         const lue = (await lire()).sequences.find((s: any) => s.id === a.id);
         expect(lue).toMatchObject({ date: '2030-01-14', type: 'seuls_amu', couleur: '#010203' });
+    });
+
+    it('formation des relais : fixe, seuls ses formateurs et sa couleur changent', async () => {
+        const relais = (await lire()).sequences.find((s: any) => s.population === 'RELAIS');
+        const url = `/api/affectation/formations/sequences/${relais.id}`;
+        for (const bouge of [{ date: '' }, { date: '2030-01-17' }, { debut: '15:00' }, { population: 'AMU' }])
+            expect((await admin.put(url, { ...relais, ...bouge })).status).toBe(400);
+        expect((await admin.delete(url)).status).toBe(400);
+        const contenu = { ...relais, formateurs: ['A', 'B'], couleur: '#010101' };
+        expect((await admin.put(url, contenu)).status).toBe(200);
+        const nouvelle = { ...relais, id: undefined, samu_name: 'SAMU 25', date: '' };
+        expect((await admin.post('/api/affectation/formations/sequences', nouvelle)).status).toBe(400);
     });
 
     it('ajout et suppression d’une séquence', async () => {

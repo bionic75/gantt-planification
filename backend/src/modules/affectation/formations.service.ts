@@ -193,11 +193,14 @@ async function sequenceExistante(id: unknown) {
     return { sequence, plan };
 }
 
+const RELAIS_FIXE = 'La formation des relais est fixe : seuls ses formateurs et sa couleur se modifient';
+
 const dater = (id: number) => prisma.formationPlan.update({ where: { id }, data: { updated_at: sqlTimestamp() } });
 
 export async function ajouterSequence(corps: any) {
     const plan = await prisma.formationPlan.findUnique({ where: { samu_name: String(corps?.samu_name ?? '') } });
     if (!plan) throw notFound('Plan de formation introuvable');
+    if (corps?.population === 'RELAIS') throw badRequest(RELAIS_FIXE);
     const data = await sequenceValide(corps, plan);
     const sequence = await prisma.formationSequence.create({ data: { ...data, plan_id: plan.id } });
     await dater(plan.id);
@@ -207,6 +210,8 @@ export async function ajouterSequence(corps: any) {
 export async function modifierSequence(id: unknown, corps: any) {
     const { sequence, plan } = await sequenceExistante(id);
     const data = await sequenceValide(corps, plan, sequence.id);
+    const deplacee = (['date', 'debut', 'fin', 'salle', 'population'] as const).some(c => data[c] !== sequence[c]);
+    if (deplacee && [sequence.population, data.population].includes('RELAIS')) throw badRequest(RELAIS_FIXE);
     await prisma.formationSequence.update({ where: { id: sequence.id }, data });
     await dater(plan.id);
     return { id: sequence.id, samu_name: plan.samu_name };
@@ -214,6 +219,7 @@ export async function modifierSequence(id: unknown, corps: any) {
 
 export async function supprimerSequence(id: unknown) {
     const { sequence, plan } = await sequenceExistante(id);
+    if (sequence.population === 'RELAIS') throw badRequest(RELAIS_FIXE);
     await prisma.formationSequence.delete({ where: { id: sequence.id } });
     await dater(plan.id);
     return { id: sequence.id, samu_name: plan.samu_name };

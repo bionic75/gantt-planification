@@ -333,3 +333,8 @@
     border-color: #b03a2e;
     color: #b03a2e;
 }
+.fp-place {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+}

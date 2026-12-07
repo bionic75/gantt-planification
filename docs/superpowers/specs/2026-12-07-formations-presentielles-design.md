@@ -70,7 +70,7 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 - Utilisateurs : à partir du mercredi de la semaine 1, 9 h à 18 h, 30 min entre deux séquences, pause méridienne
   d'au moins 1 h. Avec les durées par défaut : 9 h-12 h AMU, 13 h-16 h AMU, 16 h 30-18 h Autres.
 - Quand il ne reste que des séquences « Autres », elles occupent aussi les créneaux libérés.
-- Formation des relais : **2 experts métier ANS**.
+- Formation des relais : **2 experts métier ANS**, place fixe (ni déplacée, ni mise de côté, ni supprimée).
 - Les noms des formateurs relais sont personnalisables (à défaut « Relais n »).
 - Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls. Si deux experts sont choisis
   pour la salle, ils alternent d'une séquence à l'autre.

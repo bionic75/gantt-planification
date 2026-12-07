@@ -27,6 +27,9 @@ const relais = Array.from(
 /** Valeur en place absente des listes (« ANS 1 », ancien expert) : elle reste proposée */
 const autre = (n = '') => !!n && !props.experts.includes(n) && !relais.includes(n);
 
+/** Formation des relais : place fixe */
+const fixe = props.sequence.population === 'RELAIS';
+
 const valider = (date = s.value.date) =>
     emit('enregistrer', {
         ...s.value,
@@ -39,7 +42,8 @@ const valider = (date = s.value.date) =>
 <template>
     <AppModal opened :title="sequence.id ? 'Modifier la séquence' : 'Ajouter une séquence'" @close="emit('close')">
         <form class="fp" @submit.prevent="valider()">
-            <div class="fp-champs">
+            <p v-if="fixe" class="fp-aide">Séquence fixe : seuls les formateurs et la couleur se modifient.</p>
+            <fieldset class="fp-champs fp-place" :disabled="fixe">
                 <label>Date (vide : mise de côté) <input v-model="s.date" type="date" /></label>
                 <label>Début <input v-model="s.debut" type="time" step="900" required /></label>
                 <label>Fin <input v-model="s.fin" type="time" step="900" required /></label>
@@ -52,12 +56,17 @@ const valider = (date = s.value.date) =>
                 <label>
                     Population formée
                     <select v-model="s.population">
-                        <option v-for="(libelle, cle) in LIBELLES_POPULATIONS" :key="cle" :value="cle">
+                        <option
+                            v-for="(libelle, cle) in LIBELLES_POPULATIONS"
+                            :key="cle"
+                            :value="cle"
+                            :disabled="!fixe && cle === 'RELAIS'"
+                        >
                             {{ libelle }}
                         </option>
                     </select>
                 </label>
-            </div>
+            </fieldset>
             <div class="fp-champs">
                 <label v-for="(_, i) in s.formateurs" :key="i">
                     Formateur {{ i + 1 }}
@@ -80,10 +89,15 @@ const valider = (date = s.value.date) =>
             <p v-if="erreur" class="fp-alerte" role="alert">{{ erreur }}</p>
             <div class="fp-vues">
                 <button type="submit" class="fp-bouton fp-bouton--principal">Enregistrer</button>
-                <button v-if="sequence.date" type="button" class="fp-bouton" @click="valider('')">
+                <button v-if="sequence.date && !fixe" type="button" class="fp-bouton" @click="valider('')">
                     Mettre de côté
                 </button>
-                <button v-if="sequence.id" type="button" class="fp-bouton" @click="emit('supprimer', sequence.id)">
+                <button
+                    v-if="sequence.id && !fixe"
+                    type="button"
+                    class="fp-bouton"
+                    @click="emit('supprimer', sequence.id)"
+                >
                     Supprimer
                 </button>
                 <button type="button" class="fp-bouton" @click="emit('close')">Annuler</button>

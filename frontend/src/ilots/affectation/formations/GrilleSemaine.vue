@@ -82,8 +82,8 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                                 v-for="b in col.blocs"
                                 :key="b.sequence.id ?? b.sequence.debut"
                                 class="fp-bloc"
-                                :class="{ 'fp-bloc--mobile': edition }"
-                                :draggable="!!edition"
+                                :class="{ 'fp-bloc--mobile': edition && b.sequence.population !== 'RELAIS' }"
+                                :draggable="!!edition && b.sequence.population !== 'RELAIS'"
                                 :tabindex="edition ? 0 : undefined"
                                 :role="edition ? 'button' : undefined"
                                 :style="{
