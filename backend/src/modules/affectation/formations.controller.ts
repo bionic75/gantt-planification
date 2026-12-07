@@ -19,6 +19,12 @@ export async function plan(req: Request, res: Response) {
     res.json(await svc.lire(req.query.samu));
 }
 
+export async function supprimerPlan(req: Request, res: Response) {
+    const r = await svc.supprimerPlan(req.query.samu);
+    logUserAction(req, 'Formations : plan supprimé', { samu: r.samu_name });
+    res.json({ success: true });
+}
+
 export async function enregistrer(req: Request, res: Response) {
     const r = await svc.enregistrer(req.body);
     const action = req.body?.variante ? 'planning enregistré' : 'dimensionnement enregistré';

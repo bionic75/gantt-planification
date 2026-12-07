@@ -3,8 +3,8 @@
 import type { ResumePlanFormation } from '@/api/formations';
 import { etatPlan, LIBELLES_VARIANTES } from './formations';
 
-defineProps<{ plans: ResumePlanFormation[]; samu: string }>();
-defineEmits<{ ouvrir: [samu: string] }>();
+defineProps<{ plans: ResumePlanFormation[]; samu: string; admin: boolean }>();
+defineEmits<{ ouvrir: [samu: string]; supprimer: [samu: string] }>();
 
 const aujourdhui = new Date().toLocaleDateString('sv-SE');
 const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
@@ -43,6 +43,15 @@ const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—'
                             @click="$emit('ouvrir', p.samu_name)"
                         >
                             Ouvrir
+                        </button>
+                        <button
+                            v-if="admin"
+                            type="button"
+                            class="fp-bouton fp-bouton--danger"
+                            :aria-label="`Supprimer le plan de ${p.samu_name}`"
+                            @click="$emit('supprimer', p.samu_name)"
+                        >
+                            Supprimer
                         </button>
                     </td>
                 </tr>

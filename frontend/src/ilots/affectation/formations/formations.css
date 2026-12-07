@@ -328,3 +328,8 @@
     font-size: 18px;
     line-height: 1;
 }
+.fp-bouton--danger {
+    margin-left: 8px;
+    border-color: #b03a2e;
+    color: #b03a2e;
+}

@@ -295,6 +295,11 @@
         "guard": "affectation"
     },
     {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/plan",
+        "guard": "admin"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/formations/sequences",
         "guard": "affectation"

@@ -14,6 +14,7 @@ import {
 import AppSectionAdmin from '@/composants/AppSectionAdmin.vue';
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
+import { useSessionStore } from '@/stores/session';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import IconeFormation from './IconeFormation.vue';
@@ -23,6 +24,8 @@ import PlanningEditable from './PlanningEditable.vue';
 import './formations.css';
 
 const confirmer = useConfirmation();
+const sessionStore = useSessionStore();
+const admin = computed(() => sessionStore.estAdmin);
 const samus = ref<string[]>([]);
 const experts = ref<string[]>([]);
 const plans = ref<ResumePlanFormation[]>([]);
@@ -58,6 +61,22 @@ async function ouvrirPlan(nom: string) {
     ouvertes.value.etape1 = true;
     ouvertes.value.etape2 = true;
     await choisirSamu(nom);
+}
+
+async function supprimerPlan(nom: string) {
+    const question = `Attention : le plan de formation de ${nom} et toutes ses séquences seront définitivement supprimés. Cette action est irréversible.`;
+    if (!(await confirmer(question, 'Supprimer définitivement'))) return;
+    try {
+        await apiFormations.supprimer(nom);
+        if (samu.value === nom) {
+            plan.value = null;
+            vue.value = 'court';
+            message.value = '';
+        }
+        plans.value = (await apiFormations.liste()).plans;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
 }
 
 async function choisirSamu(nom: string) {
@@ -194,7 +213,7 @@ surReouverture(() => void charger());
             id-corps="fpListe"
             teinte="indigo"
         >
-            <ListePlans :plans="plans" :samu="samu" @ouvrir="ouvrirPlan" />
+            <ListePlans :plans="plans" :samu="samu" :admin="admin" @ouvrir="ouvrirPlan" @supprimer="supprimerPlan" />
         </AppSectionAdmin>
 
         <AppSectionAdmin

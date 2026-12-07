@@ -80,6 +80,8 @@ export const apiFormations = {
         }>('/affectation/formations/meta'),
     calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
     liste: () => api.get<{ plans: ResumePlanFormation[] }>('/affectation/formations'),
+    supprimer: (samu: string) =>
+        api.delete<{ success: boolean }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
     lire: (samu: string) =>
         api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
     ajouterSequence: (samu_name: string, s: SequenceFormation) =>

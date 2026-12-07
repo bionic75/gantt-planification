@@ -139,6 +139,17 @@ describe('formations présentielles', () => {
         expect(meta.couleurs.ans_amu).toBe('#b1a0c7');
     });
 
+    it('suppression d’un plan : réservée à l’administrateur', async () => {
+        const url = '/api/affectation/formations/plan?samu=SAMU%2039';
+        const u = await createUser(admin, { is_user: 1, is_expert: 1 });
+        const expert = await loginAs(server, u, 'user');
+        expect((await expert.delete(url)).status).toBe(403);
+        expect((await admin.delete(url)).status).toBe(200);
+        expect((await admin.delete(url)).status).toBe(404);
+        const plans = (await admin.get('/api/affectation/formations')).data.plans;
+        expect(plans.map((p: any) => p.samu_name)).toEqual(['SAMU 25']);
+    });
+
     it('compte sans accès à l’application : 403', async () => {
         const u = await createUser(admin, { is_user: 1 });
         const simple = await loginAs(server, u, 'user');

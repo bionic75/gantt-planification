@@ -259,3 +259,13 @@ export async function liste() {
             .sort((a, b) => (a.debut ?? '').localeCompare(b.debut ?? ''))
     };
 }
+
+export async function supprimerPlan(samu: unknown) {
+    const plan = await prisma.formationPlan.findUnique({ where: { samu_name: String(samu ?? '') } });
+    if (!plan) throw notFound('Plan de formation introuvable');
+    await prisma.$transaction([
+        prisma.formationSequence.deleteMany({ where: { plan_id: plan.id } }),
+        prisma.formationPlan.delete({ where: { id: plan.id } })
+    ]);
+    return { samu_name: plan.samu_name };
+}
