@@ -1,7 +1,7 @@
 // Formations présentielles : formulaire et mise en grille
 import { describe, expect, it } from 'vitest';
 import type { SequenceFormation } from '@/api/formations';
-import { formulaireVide, grille, lundiDe, pret } from './formations';
+import { formulaireVide, grille, lundiDe, pret, semaineProposee } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
     date,
@@ -26,6 +26,15 @@ describe('formulaire', () => {
         expect(lundiDe('2030-01-10')).toBe('2030-01-07');
         expect(lundiDe('2030-01-13')).toBe('2030-01-07');
         expect(lundiDe('')).toBe('');
+    });
+});
+
+describe('première semaine proposée', () => {
+    it('un mois avant la mise en service, ramenée au lundi ; sinon semaine du jour', () => {
+        expect(semaineProposee('2030-04-18', '2029-01-01')).toBe('2030-03-18');
+        expect(semaineProposee('2030-03-31', '2029-01-01')).toBe('2030-02-25');
+        expect(semaineProposee('2030-01-15', '2029-01-01')).toBe('2029-12-10');
+        expect(semaineProposee(null, '2030-01-10')).toBe('2030-01-07');
     });
 });
 

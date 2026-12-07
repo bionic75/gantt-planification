@@ -40,7 +40,14 @@ const samusDeployes = async () =>
         .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
 
 export async function meta() {
-    return { samus: await samusDeployes(), couleurs: await couleurs() };
+    const projets = await prisma.affectationProject.findMany({
+        select: { samu_name: true, date_mise_en_service: true }
+    });
+    return {
+        samus: await samusDeployes(),
+        misesEnService: Object.fromEntries(projets.map(p => [p.samu_name, p.date_mise_en_service || null])),
+        couleurs: await couleurs()
+    };
 }
 
 function parametresValides(brut: unknown): Parametres {

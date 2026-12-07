@@ -1,11 +1,17 @@
 <!-- Formations présentielles › étape 1 : effectifs, durées, salles et experts ; résultats du calcul -->
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { CalculFormation, ParametresFormation } from '@/api/formations';
 import { lundiDe } from './formations';
 
 const f = defineModel<ParametresFormation>({ required: true });
-const props = defineProps<{ samus: string[]; samu: string; calcul: CalculFormation | null; erreur: string }>();
+const props = defineProps<{
+    samus: string[];
+    samu: string;
+    miseEnService: string | null;
+    calcul: CalculFormation | null;
+    erreur: string;
+}>();
 const emit = defineEmits<{ samu: [string] }>();
 
 const EFFECTIFS = [
@@ -20,6 +26,14 @@ const entier = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 const amu = computed(() => f.value.effectifs.arm + f.value.effectifs.mru);
 const autres = computed(() => f.value.effectifs.mrl + f.value.effectifs.osnp + f.value.effectifs.divers);
 const court = computed(() => props.calcul?.plannings[0] ?? null);
+
+const champLundi = ref<HTMLInputElement | null>(null);
+/** Ouvre le calendrier du navigateur, positionné sur la semaine proposée */
+function ouvrirCalendrier() {
+    champLundi.value?.focus();
+    champLundi.value?.showPicker?.();
+}
+const dateFr = (d: string) => d.slice(0, 10).split('-').reverse().join('/');
 
 function ajouterSalle() {
     f.value.salles.push({ nom: `Salle ${f.value.salles.length + 1}`, positions: 12 });
@@ -45,13 +59,35 @@ watch(
         </label>
         <label>
             Première semaine (lundi)
-            <input
-                id="fpLundi"
-                type="date"
-                :value="f.lundi"
-                @change="f.lundi = lundiDe(($event.target as HTMLInputElement).value)"
-            />
+            <span class="fp-date-champ">
+                <input
+                    id="fpLundi"
+                    ref="champLundi"
+                    type="date"
+                    :value="f.lundi"
+                    @change="f.lundi = lundiDe(($event.target as HTMLInputElement).value)"
+                />
+                <button
+                    type="button"
+                    class="fp-calendrier"
+                    title="Afficher le calendrier"
+                    aria-label="Afficher le calendrier"
+                    @click.prevent="ouvrirCalendrier"
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2" />
+                    </svg>
+                </button>
+            </span>
         </label>
+        <span v-if="samu" class="fp-aide">
+            {{
+                miseEnService
+                    ? `Mise en service : ${dateFr(miseEnService)} (semaine proposée un mois avant)`
+                    : 'Mise en service non renseignée : semaine du jour proposée'
+            }}
+        </span>
     </div>
 
     <fieldset class="fp-bloc-saisie">

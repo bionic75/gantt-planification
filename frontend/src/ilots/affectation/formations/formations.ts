@@ -46,6 +46,15 @@ export function lundiDe(date: string) {
     return ajouterJours(date, 1 - jour);
 }
 
+/** Première semaine proposée : un mois avant la mise en service du SAMU, sinon la semaine du jour */
+export function semaineProposee(miseEnService: string | null | undefined, aujourdhui: string) {
+    if (!miseEnService || !/^\d{4}-\d{2}-\d{2}/.test(miseEnService)) return lundiDe(aujourdhui);
+    const [a, m, j] = miseEnService.slice(0, 10).split('-').map(Number) as [number, number, number];
+    // Le 31 mars moins un mois donne le dernier jour de février
+    const dernier = new Date(Date.UTC(a, m - 1, 0)).getUTCDate();
+    return lundiDe(iso(Date.UTC(a, m - 2, Math.min(j, dernier))));
+}
+
 export const PREMIERE_HEURE = 8;
 export const DERNIERE_HEURE = 19;
 const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));

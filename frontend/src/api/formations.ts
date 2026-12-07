@@ -57,7 +57,10 @@ export interface PlanFormation {
 export type CouleursFormation = Record<TypeSequence, string>;
 
 export const apiFormations = {
-    meta: () => api.get<{ samus: string[]; couleurs: CouleursFormation }>('/affectation/formations/meta'),
+    meta: () =>
+        api.get<{ samus: string[]; misesEnService: Record<string, string | null>; couleurs: CouleursFormation }>(
+            '/affectation/formations/meta'
+        ),
     calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
     lire: (samu: string) =>
         api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),

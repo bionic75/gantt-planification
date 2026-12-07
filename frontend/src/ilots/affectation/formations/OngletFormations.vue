@@ -14,7 +14,7 @@ import AppSectionAdmin from '@/composants/AppSectionAdmin.vue';
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
-import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret } from './formations';
+import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 import IconeFormation from './IconeFormation.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
@@ -22,6 +22,7 @@ import './formations.css';
 
 const confirmer = useConfirmation();
 const samus = ref<string[]>([]);
+const misesEnService = ref<Record<string, string | null>>({});
 const couleurs = ref<CouleursFormation | null>(null);
 const samu = ref('');
 const f = ref(formulaireVide());
@@ -39,6 +40,7 @@ async function charger() {
     try {
         const meta = await apiFormations.meta();
         samus.value = meta.samus;
+        misesEnService.value = meta.misesEnService;
         couleurs.value = meta.couleurs;
     } catch (e) {
         erreur.value = texte(e);
@@ -57,7 +59,13 @@ async function choisirSamu(nom: string) {
         plan.value = lu;
         // Plan enregistré : son dimensionnement est repris ; en quittant un autre SAMU, formulaire neuf
         if (lu) f.value = structuredClone(lu.parametres);
-        else if (avaitUnSamu) f.value = formulaireVide();
+        else {
+            if (avaitUnSamu) f.value = formulaireVide();
+            if (nom && !f.value.lundi) {
+                const aujourdhui = new Date().toLocaleDateString('sv-SE');
+                f.value.lundi = semaineProposee(misesEnService.value[nom], aujourdhui);
+            }
+        }
         vue.value = lu ? 'enregistre' : 'court';
     } catch (e) {
         erreur.value = texte(e);
@@ -148,6 +156,7 @@ surReouverture(() => void charger());
                 v-model="f"
                 :samus="samus"
                 :samu="samu"
+                :mise-en-service="misesEnService[samu] ?? null"
                 :calcul="calcul"
                 :erreur="erreur"
                 @samu="choisirSamu"

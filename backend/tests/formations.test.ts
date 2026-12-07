@@ -25,7 +25,11 @@ const lire = async () => (await admin.get('/api/affectation/formations/plan?samu
 beforeAll(async () => {
     server = await startServer();
     admin = await loginAs(server, ADMIN, 'admin');
-    await admin.post('/api/affectation/projects', { samu_name: 'SAMU 25', date_debut: '2030-01-07' });
+    await admin.post('/api/affectation/projects', {
+        samu_name: 'SAMU 25',
+        date_debut: '2030-01-07',
+        date_mise_en_service: '2030-04-18'
+    });
 });
 afterAll(async () => {
     await server?.stop();
@@ -35,6 +39,7 @@ describe('formations présentielles', () => {
     it('meta, calcul et plan absent', async () => {
         const meta = (await admin.get('/api/affectation/formations/meta')).data;
         expect(meta.samus).toContain('SAMU 25');
+        expect(meta.misesEnService['SAMU 25']).toBe('2030-04-18');
         expect(meta.couleurs.relais).toMatch(/^#[0-9a-f]{6}$/);
         const r = await admin.post('/api/affectation/formations/calculer', parametres);
         expect(r.data.plannings).toHaveLength(3);
