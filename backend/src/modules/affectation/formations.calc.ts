@@ -119,6 +119,36 @@ function formateurs(p: Parametres, salle: number, semaine1: boolean, rang = 0) {
     return [experts[rang % experts.length] ?? `ANS ${salle + 1}`, `Relais ${salle + 1}`];
 }
 
+/**
+ * Experts modifiés après le choix du planning : les séquences « à identifier » et celles des experts remplacés suivent
+ * le dimensionnement ; les formateurs saisis à la main sont conservés.
+ */
+export function reporterExperts<
+    T extends { date: string; debut: string; salle: number; population: string; formateurs: string[] }
+>(sequences: T[], ancien: Parametres, nouveau: Parametres): T[] {
+    const rangs: number[] = [];
+    const reports = new Map<T, string[]>();
+    for (const s of [...sequences].sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut))) {
+        const relais = s.population === 'RELAIS';
+        const liste = relais ? expertsRelais : expertsDe;
+        const avant = liste(ancien, s.salle);
+        const apres = liste(nouveau, s.salle);
+        const change = avant.join('|') !== apres.join('|');
+        // Chaque séquence compte pour l'alternance, comme à la génération
+        const rang = relais ? 0 : (rangs[s.salle] = (rangs[s.salle] ?? -1) + 1);
+        reports.set(
+            s,
+            s.formateurs.map((f, i) => {
+                const vide = /^ANS \d+$/.test(f);
+                if (!vide && !(change && avant.includes(f))) return f;
+                if (relais) return apres[i] ?? `ANS ${i + 1}`;
+                return apres[rang % apres.length] ?? `ANS ${s.salle + 1}`;
+            })
+        );
+    }
+    return sequences.map(s => ({ ...s, formateurs: reports.get(s)! }));
+}
+
 /** @param parJour nombre maximal de séquences par salle et par jour */
 function placer(p: Parametres, variante: Variante, parJour: number): Planning {
     const reste = {

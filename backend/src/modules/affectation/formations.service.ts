@@ -3,7 +3,7 @@ import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
 import { getSetting, setSetting } from '../../services/settings.ts';
-import { calculer, genererPlanning, validerParametres, VARIANTES } from './formations.calc.ts';
+import { calculer, genererPlanning, reporterExperts, validerParametres, VARIANTES } from './formations.calc.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
 
 const CLE_COULEURS = 'formation_couleurs';
@@ -108,6 +108,16 @@ export async function enregistrer(corps: any) {
             create: { samu_name: samu, ...data },
             update: data
         });
+        if (!planning && existant) {
+            const ancien = JSON.parse(existant.parametres) as Parametres;
+            const lues = await tx.formationSequence.findMany({ where: { plan_id: plan.id } });
+            const sequences = lues.map(s => ({ ...s, formateurs: JSON.parse(s.formateurs) as string[] }));
+            for (const s of reporterExperts(sequences, ancien, parametres))
+                await tx.formationSequence.update({
+                    where: { id: s.id },
+                    data: { formateurs: JSON.stringify(s.formateurs) }
+                });
+        }
         if (planning) {
             await tx.formationSequence.deleteMany({ where: { plan_id: plan.id } });
             await tx.formationSequence.createMany({

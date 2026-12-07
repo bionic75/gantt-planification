@@ -4,6 +4,7 @@ import {
     calculer,
     genererPlanning,
     joursFeries,
+    reporterExperts,
     validerParametres
 } from '../src/modules/affectation/formations.calc.ts';
 import type { Parametres, Sequence } from '../src/modules/affectation/formations.calc.ts';
@@ -108,6 +109,22 @@ describe('plannings de formation', () => {
         const deuxSalles = { ...base, salles: [...base.salles, ...base.salles], experts: ['Alice', 'Bruno'] };
         expect(genererPlanning(deuxSalles, 'court').sequences[0]!.formateurs).toEqual(['Alice', 'Bruno']);
         expect(calculer(deuxSalles).alertes.join(' ')).not.toMatch(/2 experts métier ANS/);
+    });
+
+    it('experts nommés après coup : reportés sur le planning, saisies manuelles conservées', () => {
+        const avant = { ...base };
+        const sequences = genererPlanning(avant, 'court').sequences;
+        sequences[4]!.formateurs = ['Zoé', 'Relais 1'];
+        const apres = { ...base, experts: ['Alice'], experts2: ['Bruno'] };
+        const r = reporterExperts(sequences, avant, apres);
+        expect(r[0]!.formateurs).toEqual(['Alice', 'Bruno']);
+        expect(r[3]!.formateurs).toEqual(['Alice', 'Relais 1']);
+        expect(r[4]!.formateurs).toEqual(['Zoé', 'Relais 1']);
+        expect(r[5]!.formateurs).toEqual(['Alice', 'Relais 1']);
+        const change = reporterExperts(r, apres, { ...base, experts: ['Chloé'] });
+        expect(change[0]!.formateurs).toEqual(['Chloé', 'ANS 2']);
+        expect(change[5]!.formateurs).toEqual(['Chloé', 'Relais 1']);
+        expect(change[4]!.formateurs).toEqual(['Zoé', 'Relais 1']);
     });
 
     it('relais : valeur par défaut et alerte si insuffisants', () => {

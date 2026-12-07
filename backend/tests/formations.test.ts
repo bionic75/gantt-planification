@@ -115,6 +115,10 @@ describe('formations présentielles', () => {
         await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres });
         expect((await lire()).sequences).toHaveLength(avant);
         expect((await lire()).variante).toBe('court');
+        const nomme = { ...parametres, experts: ['Jade BENJAMIN'], experts2: ['Bruno NOM'] };
+        await admin.put('/api/affectation/formations', { samu_name: 'SAMU 25', parametres: nomme });
+        const relais = (await lire()).sequences.find((s: any) => s.formateurs.includes('Bruno NOM'));
+        expect(relais).toBeDefined();
     });
 
     it('SAMU inconnu, paramètres, variante ou couleur invalides : 400', async () => {

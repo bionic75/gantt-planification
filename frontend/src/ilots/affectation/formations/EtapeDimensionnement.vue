@@ -122,10 +122,13 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
                     @input="f.effectifs[cle] = entier(($event.target as HTMLInputElement).value)"
                 />
             </label>
+            <span class="fp-egal" aria-hidden="true">=</span>
+            <output class="fp-total">
+                Total des agents à former
+                <strong>{{ amu + autres }}</strong>
+                <small>AMU {{ amu }} · Autres {{ autres }}</small>
+            </output>
         </div>
-        <p class="fp-total">
-            Total des agents à former : <strong>{{ amu + autres }}</strong> (AMU {{ amu }} · Autres {{ autres }})
-        </p>
         <div class="fp-champs">
             <label>
                 Durée séquence AMU (minutes)

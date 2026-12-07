@@ -20,6 +20,9 @@ const perso = ref(!!props.sequence.couleur);
 const couleur = ref(props.sequence.couleur || props.couleurs[props.sequence.type]);
 const relais = Array.from({ length: Math.max(2, 2 * props.salles.length) }, (_, i) => `Relais ${i + 1}`);
 
+/** Valeur en place absente des listes (« ANS 1 », ancien expert) : elle reste proposée */
+const autre = (n = '') => !!n && !props.experts.includes(n) && !relais.includes(n);
+
 const valider = (date = s.value.date) =>
     emit('enregistrer', {
         ...s.value,
@@ -54,11 +57,17 @@ const valider = (date = s.value.date) =>
             <div class="fp-champs">
                 <label v-for="(_, i) in s.formateurs" :key="i">
                     Formateur {{ i + 1 }}
-                    <input v-model="s.formateurs[i]" type="text" maxlength="100" list="fpFormateurs" />
+                    <select :id="`fpFormateur${i + 1}`" v-model="s.formateurs[i]">
+                        <option value="">— Aucun —</option>
+                        <option v-if="autre(s.formateurs[i])" :value="s.formateurs[i]">{{ s.formateurs[i] }}</option>
+                        <optgroup label="Experts métier ANS">
+                            <option v-for="n in experts" :key="n" :value="n">{{ n }}</option>
+                        </optgroup>
+                        <optgroup label="Formateurs relais">
+                            <option v-for="n in relais" :key="n" :value="n">{{ n }}</option>
+                        </optgroup>
+                    </select>
                 </label>
-                <datalist id="fpFormateurs">
-                    <option v-for="n in [...experts, ...relais]" :key="n" :value="n" />
-                </datalist>
             </div>
             <div class="fp-champs">
                 <label class="fp-case"><input v-model="perso" type="checkbox" /> Couleur particulière</label>
