@@ -85,3 +85,8 @@ export function grille(sequences: SequenceFormation[]) {
         })
     }));
 }
+
+export function etatPlan(p: { debut: string | null; fin: string | null }, aujourdhui: string) {
+    if (!p.debut || aujourdhui < p.debut) return 'À venir';
+    return aujourdhui > (p.fin ?? p.debut) ? 'Terminé' : 'En cours';
+}

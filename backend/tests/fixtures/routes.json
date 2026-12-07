@@ -265,6 +265,11 @@
         "guard": "affectation"
     },
     {
+        "method": "GET",
+        "path": "/api/affectation/formations",
+        "guard": "affectation"
+    },
+    {
         "method": "PUT",
         "path": "/api/affectation/formations",
         "guard": "affectation"

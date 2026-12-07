@@ -211,3 +211,26 @@
     stroke-linecap: round;
     vertical-align: middle;
 }
+.fp-liste {
+    overflow-x: auto;
+}
+.fp-liste table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.fp-liste th,
+.fp-liste td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #c9d4ea;
+    text-align: left;
+}
+.fp-courant {
+    background: #e3f0fc;
+}
+.fp-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

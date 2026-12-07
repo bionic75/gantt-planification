@@ -58,6 +58,21 @@ describe('formations présentielles', () => {
         expect(second.sequences).toHaveLength(premier.sequences.length);
     });
 
+    it('liste des plans enregistrés : période et volume', async () => {
+        const plans = (await admin.get('/api/affectation/formations')).data.plans;
+        const sequences = (await lire()).sequences;
+        expect(plans).toEqual([
+            expect.objectContaining({
+                samu_name: 'SAMU 25',
+                variante: 'court',
+                debut: sequences[0].date,
+                fin: sequences.at(-1).date,
+                sequences: sequences.length,
+                apprenants: 36
+            })
+        ]);
+    });
+
     it('SAMU inconnu, paramètres, variante ou couleur invalides : 400', async () => {
         for (const mauvais of [
             { ...corps, samu_name: 'SAMU 99' },

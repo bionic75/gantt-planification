@@ -1,7 +1,7 @@
 // Formations présentielles : formulaire et mise en grille
 import { describe, expect, it } from 'vitest';
 import type { SequenceFormation } from '@/api/formations';
-import { formulaireVide, grille, lundiDe, pret, semaineProposee } from './formations';
+import { formulaireVide, grille, lundiDe, pret, semaineProposee, etatPlan } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
     date,
@@ -57,5 +57,15 @@ describe('grille', () => {
         expect(g[0]!.jours[2]!.colonnes.map(c => c.salle)).toEqual([0, 1]);
         expect(g[0]!.jours[3]!.colonnes.map(c => c.salle)).toEqual([1]);
         expect(g[0]!.jours[0]!.colonnes).toEqual([]);
+    });
+});
+
+describe('etatPlan', () => {
+    it('à venir, en cours, terminé selon la période', () => {
+        const p = { debut: '2030-01-07', fin: '2030-01-18' };
+        expect(etatPlan(p, '2030-01-06')).toBe('À venir');
+        expect(etatPlan(p, '2030-01-07')).toBe('En cours');
+        expect(etatPlan(p, '2030-01-18')).toBe('En cours');
+        expect(etatPlan(p, '2030-01-19')).toBe('Terminé');
     });
 });

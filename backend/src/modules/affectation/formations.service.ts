@@ -120,3 +120,29 @@ export async function lire(samu: unknown) {
         }
     };
 }
+
+/** Plans enregistrés, par ordre de démarrage */
+export async function liste() {
+    const plans = await prisma.formationPlan.findMany();
+    const sequences = await prisma.formationSequence.findMany({ select: { plan_id: true, date: true } });
+    return {
+        plans: plans
+            .map(p => {
+                const dates = sequences
+                    .filter(s => s.plan_id === p.id)
+                    .map(s => s.date)
+                    .sort();
+                const { effectifs } = JSON.parse(p.parametres) as Parametres;
+                return {
+                    samu_name: p.samu_name,
+                    variante: p.variante,
+                    debut: dates[0] ?? null,
+                    fin: dates.at(-1) ?? null,
+                    sequences: dates.length,
+                    apprenants: Object.values(effectifs).reduce((a, b) => a + b, 0),
+                    updated_at: p.updated_at
+                };
+            })
+            .sort((a, b) => (a.debut ?? '').localeCompare(b.debut ?? ''))
+    };
+}

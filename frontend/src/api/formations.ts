@@ -55,6 +55,16 @@ export interface PlanFormation {
     sequences: SequenceFormation[];
 }
 
+export interface ResumePlanFormation {
+    samu_name: string;
+    variante: VarianteFormation;
+    debut: string | null;
+    fin: string | null;
+    sequences: number;
+    apprenants: number;
+    updated_at: string | null;
+}
+
 export type CouleursFormation = Record<TypeSequence, string>;
 
 export const apiFormations = {
@@ -66,6 +76,7 @@ export const apiFormations = {
             couleurs: CouleursFormation;
         }>('/affectation/formations/meta'),
     calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
+    liste: () => api.get<{ plans: ResumePlanFormation[] }>('/affectation/formations'),
     lire: (samu: string) =>
         api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
     enregistrer: (samu_name: string, parametres: ParametresFormation, variante: VarianteFormation) =>

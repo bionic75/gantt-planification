@@ -11,6 +11,10 @@ export async function calculer(req: Request, res: Response) {
     res.json(svc.calcul(req.body));
 }
 
+export async function liste(_req: Request, res: Response) {
+    res.json(await svc.liste());
+}
+
 export async function plan(req: Request, res: Response) {
     res.json(await svc.lire(req.query.samu));
 }

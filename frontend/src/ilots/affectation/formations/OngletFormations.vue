@@ -7,6 +7,7 @@ import {
     type CalculFormation,
     type CouleursFormation,
     type PlanFormation,
+    type ResumePlanFormation,
     type TypeSequence,
     type VarianteFormation
 } from '@/api/formations';
@@ -17,12 +18,14 @@ import EtapeDimensionnement from './EtapeDimensionnement.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 import IconeFormation from './IconeFormation.vue';
+import ListePlans from './ListePlans.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
 import './formations.css';
 
 const confirmer = useConfirmation();
 const samus = ref<string[]>([]);
 const experts = ref<string[]>([]);
+const plans = ref<ResumePlanFormation[]>([]);
 const misesEnService = ref<Record<string, string | null>>({});
 const couleurs = ref<CouleursFormation | null>(null);
 const samu = ref('');
@@ -33,7 +36,7 @@ const plan = ref<PlanFormation | null>(null);
 const vue = ref<'enregistre' | VarianteFormation>('court');
 const erreur = ref('');
 const message = ref('');
-const ouvertes = ref({ etape1: true, etape2: true, etape3: false, param: false });
+const ouvertes = ref({ liste: true, etape1: true, etape2: true, etape3: false, param: false });
 
 const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
 
@@ -44,9 +47,16 @@ async function charger() {
         experts.value = meta.experts;
         misesEnService.value = meta.misesEnService;
         couleurs.value = meta.couleurs;
+        plans.value = (await apiFormations.liste()).plans;
     } catch (e) {
         erreur.value = texte(e);
     }
+}
+
+async function ouvrirPlan(nom: string) {
+    ouvertes.value.etape1 = true;
+    ouvertes.value.etape2 = true;
+    await choisirSamu(nom);
 }
 
 async function choisirSamu(nom: string) {
@@ -126,6 +136,7 @@ async function retenir() {
         await apiFormations.enregistrer(samu.value, f.value, variante);
         plan.value = (await apiFormations.lire(samu.value)).plan;
         vue.value = 'enregistre';
+        plans.value = (await apiFormations.liste()).plans;
         message.value = `Planning enregistré pour ${samu.value}.`;
     } catch (e) {
         erreur.value = texte(e);
@@ -147,6 +158,15 @@ surReouverture(() => void charger());
 <template>
     <div class="fp">
         <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
+
+        <AppSectionAdmin
+            v-model:ouverte="ouvertes.liste"
+            titre="Plans de formation enregistrés"
+            id-corps="fpListe"
+            teinte="indigo"
+        >
+            <ListePlans :plans="plans" :samu="samu" @ouvrir="ouvrirPlan" />
+        </AppSectionAdmin>
 
         <AppSectionAdmin
             v-model:ouverte="ouvertes.etape1"
