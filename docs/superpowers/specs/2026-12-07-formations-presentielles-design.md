@@ -26,7 +26,12 @@ séquence de semaine 1 sans formateur ANS ; un lien public qui donne accès à a
 
 ## 3. Écran
 
-Titre de l'onglet précédé d'une icône (personne devant un tableau de formation). Trois rubriques dépliables.
+Titre de l'onglet précédé d'une icône (personne devant un tableau de formation). Trois rubriques dépliables, plus une
+rubrique « Paramétrage ».
+
+**Paramétrage :** les couleurs des cases, une par type de séquence (formation des relais, ANS + relais en AMU,
+ANS + relais en Autres, relais seuls en AMU, relais seuls en Autres). Réglage commun à tous les SAMU, modifiable par
+tout compte ayant accès à l'application **(choix proposé)**.
 Un plan de formation par SAMU **(choix proposé)**. Tout compte ayant accès à l'application peut créer et modifier un
 plan **(choix proposé : les experts métier ne sont pas forcément administrateurs)**.
 
@@ -85,9 +90,10 @@ Grille par semaine, au format du modèle : une colonne par jour, divisée en aut
 utilisées ce jour-là, heures en lignes, légende des couleurs, bloc « Principes » (texte modifiable) et éléments de
 dimensionnement.
 
-Un clic sur une case ouvre : date, heure de début, heure de fin, population (AMU / Autres), profils formés (ARM, MRU,
-MRL, OSNP, Divers), formateurs, salle, couleur. La couleur est préremplie selon le type :
-orange = formation des relais, violet = ANS + relais, bleu = relais seuls.
+Un clic sur une case ouvre : date, heure de début, heure de fin, population formée (**AMU** = ARM + MRU, ou
+**Autres** = MRL + OSNP + Divers), formateurs, salle, couleur. La couleur est préremplie depuis le Paramétrage selon le
+type de séquence, et reste modifiable case par case. Valeurs de départ : orange (formation des relais), violet (ANS +
+relais), bleu (relais seuls).
 On peut aussi ajouter et supprimer une séquence.
 
 Une modification qui enfreint une règle (chevauchement dans une salle, formateur à deux endroits, semaine 1 sans
@@ -115,7 +121,9 @@ Excel et PowerPoint, une feuille ou diapositive par semaine, mêmes colonnes, co
   inscrits avec colonne signature, lignes vides pour les ajouts le jour même, signatures des formateurs.
 
 Les noms d'apprenants sont des données personnelles : visibles par toute personne détenant le lien, d'où la
-révocation et l'expiration. L'expert peut supprimer toutes les inscriptions d'un plan **(choix proposé)**.
+révocation et l'expiration. **Seul un administrateur de la plateforme** peut effacer les apprenants d'un plan (une
+personne ou toutes). Cet effacement retire aussi leurs noms de l'historique **(choix proposé)**. Le SAMU peut toujours
+corriger ou retirer une inscription depuis son lien ; ce retrait reste dans l'historique.
 
 ## 7. Livraisons
 
@@ -129,11 +137,3 @@ Chacune est testable seule et fait l'objet de sa propre Pull Request.
 
 Noms des tables et des routes, découpage des fichiers, dessin exact de l'icône, mise en page fine des exports,
 tests (calculs de dimensionnement et de génération en priorité).
-
-## 9. À confirmer
-
-1. **Couleurs** : par encadrement (orange, violet, bleu, comme proposé) ou par population (AMU / Autres) ? Le modèle
-   distingue aussi « relais assistés par l'ANS » : ta règle ne prévoit pas ce cas, je ne l'ai pas repris.
-2. **« Population » et « Population formée »** apparaissent toutes deux dans la demande : j'ai compris AMU / Autres
-   pour la première et les profils (ARM, MRU…) pour la seconde.
-3. **Conservation des noms** : faut-il les effacer automatiquement après un délai ?
