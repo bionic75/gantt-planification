@@ -1,0 +1,94 @@
+// Formations présentielles : dimensionnement et génération des plannings (calcul pur)
+import { describe, expect, it } from 'vitest';
+import {
+    calculer,
+    genererPlanning,
+    joursFeries,
+    validerParametres
+} from '../src/modules/affectation/formations.calc.ts';
+import type { Parametres, Sequence } from '../src/modules/affectation/formations.calc.ts';
+
+const base: Parametres = {
+    lundi: '2030-01-07',
+    effectifs: { arm: 100, mru: 32, mrl: 0, osnp: 74, divers: 0 },
+    dureeAmu: 180,
+    dureeAutres: 90,
+    ratio: 6,
+    relaisAmu: null,
+    relaisAutres: null,
+    salles: [{ nom: 'Salle 1', positions: 19 }],
+    experts: []
+};
+const util = (s: Sequence[]) => s.filter(x => x.population !== 'RELAIS');
+
+describe('plannings de formation', () => {
+    it('132 AMU et 74 Autres : 11 et 7 séquences, 6 AMU en semaine 1', () => {
+        const p = genererPlanning(base, 'court');
+        expect([p.nbAmu, p.nbAutres, p.semaines]).toEqual([11, 7, 2]);
+        expect(util(p.sequences).filter(s => s.population === 'AMU' && s.date <= '2030-01-11')).toHaveLength(6);
+    });
+
+    it('journée type et formation des relais', () => {
+        const p = genererPlanning(base, 'court');
+        const jour = (d: string) =>
+            p.sequences.filter(s => s.date === d).map(s => `${s.debut}-${s.fin} ${s.population}`);
+        expect(jour('2030-01-07')).toEqual(['14:00-18:00 RELAIS']);
+        expect(jour('2030-01-08')).toEqual(['09:00-12:00 RELAIS', '13:00-18:00 RELAIS']);
+        expect(jour('2030-01-09')).toEqual(['09:00-12:00 AMU', '13:00-16:00 AMU', '16:30-18:00 AUTRES']);
+    });
+
+    it('jamais deux relais seuls en semaine 1 ; deux relais ensuite ; 2 salles', () => {
+        const p = genererPlanning({ ...base, salles: [base.salles[0]!, { nom: 'Salle 2', positions: 19 }] }, 'court');
+        for (const s of util(p.sequences))
+            expect(s.formateurs).toEqual(
+                s.date <= '2030-01-11'
+                    ? [`ANS ${s.salle + 1}`, `Relais ${s.salle + 1}`]
+                    : [`Relais ${2 * s.salle + 1}`, `Relais ${2 * s.salle + 2}`]
+            );
+    });
+
+    it('effectif nul : aucune séquence de cette population', () => {
+        const p = genererPlanning({ ...base, effectifs: { arm: 0, mru: 0, mrl: 0, osnp: 12, divers: 0 } }, 'court');
+        expect([p.nbAmu, p.nbAutres]).toEqual([0, 1]);
+    });
+
+    it('paramètres impossibles refusés', () => {
+        expect(validerParametres(base)).toBeNull();
+        expect(validerParametres({ ...base, dureeAmu: 600 })).toMatch(/Durée/);
+        expect(validerParametres({ ...base, lundi: '2030-01-08' })).toMatch(/lundi/);
+        expect(validerParametres({ ...base, salles: [{ nom: 'Vide', positions: 0 }] })).toMatch(/salle/i);
+    });
+
+    it('jours fériés sautés', () => {
+        expect(joursFeries(2030).has('2030-04-22')).toBe(true); // lundi de Pâques
+        const p = genererPlanning({ ...base, lundi: '2030-05-06' }, 'court');
+        expect(util(p.sequences).some(s => s.date === '2030-05-08')).toBe(false);
+    });
+
+    it('salle sans position ignorée avec alerte', () => {
+        const r = calculer({ ...base, salles: [base.salles[0]!, { nom: 'Vide', positions: 0 }] });
+        expect(r.plannings[0]!.sequences.every(s => s.salle === 0)).toBe(true);
+        expect(r.alertes.join(' ')).toMatch(/Vide/);
+    });
+
+    it('variante ANS : pas d’Autres en semaine 1 tant qu’il reste de l’AMU', () => {
+        const p = genererPlanning(base, 'ans');
+        expect(p.sequences.filter(s => s.population === 'AUTRES' && s.date <= '2030-01-11')).toHaveLength(0);
+    });
+
+    it('variante équilibrée : pas plus de semaines que la plus courte, journées moins chargées', () => {
+        const petit = { ...base, effectifs: { arm: 48, mru: 0, mrl: 0, osnp: 0, divers: 0 } };
+        const court = genererPlanning(petit, 'court');
+        const eq = genererPlanning(petit, 'equilibree');
+        expect(eq.semaines).toBe(court.semaines);
+        const max = (s: Sequence[]) =>
+            Math.max(...util(s).map(x => util(s).filter(y => y.date === x.date && y.salle === x.salle).length));
+        expect(max(court.sequences)).toBe(2);
+        expect(max(eq.sequences)).toBe(2);
+    });
+
+    it('relais : valeur par défaut et alerte si insuffisants', () => {
+        expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
+        expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);
+    });
+});

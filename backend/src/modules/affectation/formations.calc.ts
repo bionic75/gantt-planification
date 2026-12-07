@@ -1,0 +1,224 @@
+// Planification des formations présentielles : dimensionnement et génération des plannings (calcul pur).
+//
+// Règles : formation des relais du lundi 14 h au mardi 18 h ; utilisateurs à partir du mercredi, 9 h-18 h, 30 min entre
+// deux séquences, pause d'au moins 1 h ; 2 formateurs par séquence (semaine 1 : ANS + relais, ensuite 2 relais) ;
+// AMU = ARM + MRU, Autres = MRL + OSNP + Divers.
+
+export type Effectifs = { arm: number; mru: number; mrl: number; osnp: number; divers: number };
+export type Salle = { nom: string; positions: number };
+export type Parametres = {
+    lundi: string;
+    effectifs: Effectifs;
+    dureeAmu: number;
+    dureeAutres: number;
+    ratio: number;
+    relaisAmu: number | null;
+    relaisAutres: number | null;
+    salles: Salle[];
+    experts: string[];
+};
+export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
+export type Sequence = {
+    date: string;
+    debut: string;
+    fin: string;
+    /** Rang de la salle dans les paramètres (à partir de 0) */
+    salle: number;
+    population: 'RELAIS' | 'AMU' | 'AUTRES';
+    type: TypeSequence;
+    formateurs: string[];
+    capacite: number;
+};
+export type Variante = 'court' | 'equilibree' | 'ans';
+export const VARIANTES: Variante[] = ['court', 'equilibree', 'ans'];
+export type Planning = {
+    variante: Variante;
+    sequences: Sequence[];
+    semaines: number;
+    nbAmu: number;
+    nbAutres: number;
+};
+
+const DEBUT = 9 * 60;
+const FIN_MATIN = 12 * 60 + 30;
+const REPRISE = 13 * 60;
+const FIN = 18 * 60;
+const INTERVALLE = 30;
+const PAUSE = 60;
+const SEMAINES_MAX = 104;
+
+const MS_JOUR = 86400000;
+const versUtc = (d: string) => Date.parse(`${d}T00:00:00Z`);
+const versDate = (t: number) => new Date(t).toISOString().slice(0, 10);
+const ajouter = (d: string, n: number) => versDate(versUtc(d) + n * MS_JOUR);
+const heure = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+export const relaisParDefaut = (effectif: number) => Math.ceil(effectif / 50);
+
+/** Jours fériés de France métropolitaine (dimanche de Pâques : algorithme de Meeus) */
+export function joursFeries(annee: number) {
+    const a = annee % 19;
+    const b = Math.floor(annee / 100);
+    const c = annee % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mois = Math.floor((h + l - 7 * m + 114) / 31);
+    const jour = ((h + l - 7 * m + 114) % 31) + 1;
+    const paques = versDate(Date.UTC(annee, mois - 1, jour));
+    return new Set([
+        ...['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].map(j => `${annee}-${j}`),
+        ajouter(paques, 1),
+        ajouter(paques, 39),
+        ajouter(paques, 50)
+    ]);
+}
+const ferie = (d: string) => joursFeries(Number(d.slice(0, 4))).has(d);
+
+const entier = (v: unknown, min: number, max: number) => Number.isInteger(v) && Number(v) >= min && Number(v) <= max;
+
+/** Contrôle des paramètres : message d'erreur ou null */
+export function validerParametres(brut: unknown): string | null {
+    const p = brut as Parametres;
+    if (!p || typeof p !== 'object') return 'Paramètres manquants';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.lundi)) || Number.isNaN(versUtc(p.lundi))) return 'Date invalide';
+    if (new Date(versUtc(p.lundi)).getUTCDay() !== 1) return 'La première semaine doit commencer un lundi';
+    for (const cle of ['arm', 'mru', 'mrl', 'osnp', 'divers'] as const)
+        if (!entier(p.effectifs?.[cle], 0, 2000)) return `Effectif invalide (${cle.toUpperCase()}, 0 à 2000)`;
+    // La plus longue séquence doit tenir dans une demi-journée
+    for (const d of [p.dureeAmu, p.dureeAutres])
+        if (!entier(d, 30, FIN - REPRISE)) return 'Durée de séquence invalide (30 minutes à 5 heures)';
+    if (!entier(p.ratio, 1, 50)) return 'Nombre d’apprenants par formateur invalide (1 à 50)';
+    for (const v of [p.relaisAmu, p.relaisAutres])
+        if (v !== null && v !== undefined && !entier(v, 0, 500)) return 'Nombre de formateurs relais invalide';
+    if (!Array.isArray(p.salles) || p.salles.length < 1 || p.salles.length > 10) return 'Indiquez de 1 à 10 salles';
+    if (p.salles.some(s => !s || typeof s.nom !== 'string' || s.nom.length > 100 || !entier(s.positions, 0, 500)))
+        return 'Salle invalide (nom et nombre de positions de 0 à 500)';
+    if (!p.salles.some(s => s.positions > 0)) return 'Au moins une salle doit avoir une position de travail';
+    if (!Array.isArray(p.experts) || p.experts.length > 20 || p.experts.some(e => typeof e !== 'string'))
+        return 'Liste des experts invalide';
+    return null;
+}
+
+const formateurs = (p: Parametres, salle: number, semaine1: boolean) =>
+    semaine1
+        ? [p.experts[salle]?.trim() || `ANS ${salle + 1}`, `Relais ${salle + 1}`]
+        : [`Relais ${2 * salle + 1}`, `Relais ${2 * salle + 2}`];
+
+/** @param parJour nombre maximal de séquences par salle et par jour */
+function placer(p: Parametres, variante: Variante, parJour: number): Planning {
+    const reste = {
+        AMU: p.effectifs.arm + p.effectifs.mru,
+        AUTRES: p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers
+    };
+    const duree = { AMU: p.dureeAmu, AUTRES: p.dureeAutres };
+    const sequences: Sequence[] = [];
+    const salleRelais = p.salles.findIndex(s => s.positions > 0);
+    for (const [jour, debut, fin] of [
+        [0, 14 * 60, FIN],
+        [1, DEBUT, 12 * 60],
+        [1, REPRISE, FIN]
+    ] as const) {
+        sequences.push({
+            date: ajouter(p.lundi, jour),
+            debut: heure(debut),
+            fin: heure(fin),
+            salle: salleRelais,
+            population: 'RELAIS',
+            type: 'relais',
+            formateurs: formateurs(p, salleRelais, true),
+            capacite: p.salles[salleRelais]!.positions
+        });
+    }
+
+    const nb = { AMU: 0, AUTRES: 0 };
+    let semaines = 1;
+    for (let j = 2; j < SEMAINES_MAX * 7 && (reste.AMU > 0 || reste.AUTRES > 0); j++) {
+        const date = ajouter(p.lundi, j);
+        if (j % 7 > 4 || ferie(date)) continue;
+        const semaine1 = j < 7;
+        for (const [rang, salle] of p.salles.entries()) {
+            if (salle.positions <= 0) continue;
+            let debut = DEBUT;
+            let finMatin = 0;
+            for (let n = 0; n < parJour;) {
+                const matin = finMatin === 0 || debut < REPRISE;
+                const limite = matin ? FIN_MATIN : FIN;
+                const attendAmu = variante === 'ans' && semaine1 && reste.AMU > 0;
+                const population = (['AMU', 'AUTRES'] as const).find(
+                    x => reste[x] > 0 && debut + duree[x] <= limite && !(x === 'AUTRES' && attendAmu)
+                );
+                if (!population) {
+                    if (!matin) break;
+                    debut = Math.max(REPRISE, finMatin ? finMatin + PAUSE : REPRISE);
+                    finMatin = finMatin || DEBUT;
+                    continue;
+                }
+                const capacite = Math.min(2 * p.ratio, salle.positions);
+                const suffixe = population === 'AMU' ? 'amu' : 'autres';
+                sequences.push({
+                    date,
+                    debut: heure(debut),
+                    fin: heure(debut + duree[population]),
+                    salle: rang,
+                    population,
+                    type: `${semaine1 ? 'ans' : 'seuls'}_${suffixe}`,
+                    formateurs: formateurs(p, rang, semaine1),
+                    capacite
+                });
+                reste[population] -= capacite;
+                nb[population]++;
+                n++;
+                semaines = Math.floor(j / 7) + 1;
+                if (matin) finMatin = debut + duree[population];
+                debut += duree[population] + INTERVALLE;
+                if (matin && debut >= FIN_MATIN) debut = Math.max(REPRISE, finMatin + PAUSE);
+            }
+        }
+    }
+    sequences.sort((a, b) => (a.date + a.salle + a.debut).localeCompare(b.date + b.salle + b.debut));
+    return { variante, sequences, semaines, nbAmu: nb.AMU, nbAutres: nb.AUTRES };
+}
+
+export function genererPlanning(p: Parametres, variante: Variante): Planning {
+    if (variante !== 'equilibree') return placer(p, variante, 10);
+    const court = placer(p, 'court', 10);
+    for (let parJour = 1; parJour < 3; parJour++) {
+        const essai = placer(p, 'equilibree', parJour);
+        const complet = essai.nbAmu >= court.nbAmu && essai.nbAutres >= court.nbAutres;
+        if (complet && essai.semaines <= court.semaines) return essai;
+    }
+    return { ...court, variante };
+}
+
+export function calculer(p: Parametres) {
+    const plannings = VARIANTES.map(v => genererPlanning(p, v));
+    const empreinte = (x: Planning) => JSON.stringify(x.sequences);
+    const identiques = plannings
+        .filter((x, i) => plannings.slice(0, i).some(y => empreinte(y) === empreinte(x)))
+        .map(x => x.variante);
+
+    const amu = p.effectifs.arm + p.effectifs.mru;
+    const autres = p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers;
+    const salles = p.salles.filter(s => s.positions > 0).length;
+    const semaines = plannings[0]!.semaines;
+    const relais = {
+        amu: p.relaisAmu ?? relaisParDefaut(amu),
+        autres: p.relaisAutres ?? relaisParDefaut(autres),
+        necessaires: semaines > 1 ? 2 * salles : salles
+    };
+
+    const alertes = p.salles
+        .filter(s => s.positions <= 0)
+        .map(s => `La salle « ${s.nom} » n'a aucune position de travail : elle n'est pas utilisée.`);
+    if (relais.amu + relais.autres < relais.necessaires)
+        alertes.push(
+            `Formateurs relais insuffisants : ${relais.amu + relais.autres} prévus, ${relais.necessaires} nécessaires.`
+        );
+    const experts = p.experts.filter(e => e.trim()).length;
+    if (experts && experts < salles)
+        alertes.push(`Experts métier insuffisants : ${experts} identifiés, ${salles} nécessaires en semaine 1.`);
+    if ([0, 1].some(j => ferie(ajouter(p.lundi, j))))
+        alertes.push('La formation des relais tombe un jour férié : choisissez une autre semaine.');
+    return { plannings, identiques, alertes, relais, experts: salles };
+}
