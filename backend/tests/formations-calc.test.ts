@@ -127,6 +127,13 @@ describe('plannings de formation', () => {
         expect(change[4]!.formateurs).toEqual(['Zoé', 'Relais 1']);
     });
 
+    it('experts ANS en semaine 1 : au moins 2, sinon tous ceux choisis', () => {
+        expect(calculer(base).experts).toBe(2);
+        expect(calculer({ ...base, experts: ['Alice'], experts2: ['Bruno'] }).experts).toBe(2);
+        const salles = [...base.salles, ...base.salles];
+        expect(calculer({ ...base, salles, experts: ['A', 'B'], experts2: ['C', 'D'] }).experts).toBe(4);
+    });
+
     it('relais : valeur par défaut et alerte si insuffisants', () => {
         expect(calculer(base).relais).toEqual({ amu: 3, autres: 2, necessaires: 2 });
         expect(calculer({ ...base, relaisAmu: 1, relaisAutres: 0 }).alertes.join(' ')).toMatch(/relais/);

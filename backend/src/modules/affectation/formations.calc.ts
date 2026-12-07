@@ -271,5 +271,7 @@ export function calculer(p: Parametres) {
         alertes.push(`${nom} est sélectionné plusieurs fois.`);
     if ([0, 1].some(j => ferie(ajouter(p.lundi, j))))
         alertes.push('La formation des relais tombe un jour férié : choisissez une autre semaine.');
-    return { plannings, identiques, alertes, relais, experts: salles };
+    // La formation des relais en mobilise toujours deux
+    const experts = Math.max(2, salles, new Set(choisis).size);
+    return { plannings, identiques, alertes, relais, experts };
 }
