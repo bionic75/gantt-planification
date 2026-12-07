@@ -1,0 +1,96 @@
+// Aide à l'affectation › formations présentielles (backend/src/modules/affectation/formations.*)
+import { api } from '@/api/client';
+
+export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
+export type VarianteFormation = 'court' | 'equilibree' | 'ans';
+
+export interface ParametresFormation {
+    lundi: string;
+    effectifs: { arm: number; mru: number; mrl: number; osnp: number; divers: number };
+    /** Durées en minutes */
+    dureeAmu: number;
+    dureeAutres: number;
+    /** Apprenants maximum par formateur */
+    ratio: number;
+    /** null : valeur calculée (1 pour 50) */
+    relaisAmu: number | null;
+    relaisAutres: number | null;
+    salles: Array<{ nom: string; positions: number }>;
+    experts: string[];
+    experts2?: string[];
+    nomsRelais?: string[];
+}
+
+export interface SequenceFormation {
+    /** Présent pour une séquence enregistrée */
+    id?: number;
+    /** Vide : séquence mise de côté */
+    date: string;
+    debut: string;
+    fin: string;
+    salle: number;
+    population: 'RELAIS' | 'AMU' | 'AUTRES';
+    type: TypeSequence;
+    formateurs: string[];
+    capacite: number;
+    couleur?: string | null;
+}
+
+export interface PlanningFormation {
+    variante: VarianteFormation;
+    sequences: SequenceFormation[];
+    semaines: number;
+    nbAmu: number;
+    nbAutres: number;
+}
+
+export interface CalculFormation {
+    plannings: PlanningFormation[];
+    identiques: VarianteFormation[];
+    alertes: string[];
+    relais: { amu: number; autres: number; necessaires: number };
+    experts: number;
+}
+
+export interface PlanFormation {
+    id: number;
+    variante: VarianteFormation;
+    parametres: ParametresFormation;
+    sequences: SequenceFormation[];
+}
+
+export interface ResumePlanFormation {
+    samu_name: string;
+    variante: VarianteFormation;
+    debut: string | null;
+    fin: string | null;
+    sequences: number;
+    apprenants: number;
+    updated_at: string | null;
+}
+
+export type CouleursFormation = Record<TypeSequence, string>;
+
+export const apiFormations = {
+    meta: () =>
+        api.get<{
+            samus: string[];
+            experts: string[];
+            misesEnService: Record<string, string | null>;
+            couleurs: CouleursFormation;
+        }>('/affectation/formations/meta'),
+    calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
+    liste: () => api.get<{ plans: ResumePlanFormation[] }>('/affectation/formations'),
+    supprimer: (samu: string) =>
+        api.delete<{ success: boolean }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
+    lire: (samu: string) =>
+        api.get<{ plan: PlanFormation | null }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
+    ajouterSequence: (samu_name: string, s: SequenceFormation) =>
+        api.post<{ id: number }>('/affectation/formations/sequences', { samu_name, ...s }),
+    modifierSequence: (s: SequenceFormation) => api.put<{ id: number }>(`/affectation/formations/sequences/${s.id}`, s),
+    supprimerSequence: (id: number) => api.delete<{ id: number }>(`/affectation/formations/sequences/${id}`),
+    enregistrer: (samu_name: string, parametres: ParametresFormation, variante?: VarianteFormation) =>
+        api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
+    couleurs: (couleurs: Partial<CouleursFormation>) =>
+        api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })
+};

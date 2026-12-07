@@ -11,6 +11,7 @@ import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './affectation.controller.ts';
 import * as asana from './asana.controller.ts';
 import * as ateliers from './ateliers.controller.ts';
+import * as formations from './formations.controller.ts';
 import * as sondages from './sondages.controller.ts';
 import * as statuts from './statuts.controller.ts';
 import * as exp from './export.controller.ts';
@@ -82,6 +83,18 @@ router.post('/affectation/ateliers/:id/sondages/:ligne/reopen', requireAdmin, h(
 router.delete('/affectation/ateliers/:id/sondages/:ligne', requireAdmin, h(sondages.remove));
 router.get('/sondages-publics/:token', sondagePublicLimiters.read, h(sondages.publicGet));
 router.post('/sondages-publics/:token/reponses', sondagePublicLimiters.answer, h(sondages.publicRespond));
+
+// Planification des formations présentielles (experts métier : tout compte ayant accès à l'application)
+router.get('/affectation/formations/meta', requireAffectationAccess, h(formations.meta));
+router.post('/affectation/formations/calculer', requireAffectationAccess, h(formations.calculer));
+router.get('/affectation/formations/plan', requireAffectationAccess, h(formations.plan));
+router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));
+router.delete('/affectation/formations/plan', requireAdmin, h(formations.supprimerPlan));
+router.put('/affectation/formations', requireAffectationAccess, h(formations.enregistrer));
+router.post('/affectation/formations/sequences', requireAffectationAccess, h(formations.ajouterSequence));
+router.put('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.modifierSequence));
+router.delete('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.supprimerSequence));
+router.put('/affectation/formations/couleurs', requireAffectationAccess, h(formations.couleurs));
 
 // Import depuis Asana
 router.post('/affectation/import/asana-csv', requireAdmin, h(asana.csvPreview));

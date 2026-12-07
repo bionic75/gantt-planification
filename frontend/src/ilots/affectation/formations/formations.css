@@ -1,0 +1,373 @@
+/* Planification des formations présentielles */
+.fp {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.fp-titre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0;
+    font-size: 1.3rem;
+}
+.fp-titre .tab-ico {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #1565c0;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.fp-champs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.fp-champs label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+    font-size: 13px;
+}
+.fp-champs input[type='number'] {
+    width: 140px;
+}
+.fp-champs input[type='color'] {
+    width: 80px;
+    height: 32px;
+    padding: 2px;
+}
+.fp-bloc-saisie {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid #c9d4ea;
+    border-radius: 8px;
+}
+.fp-bloc-saisie legend {
+    font-weight: 700;
+    padding: 0 6px;
+}
+.fp-bouton {
+    width: auto;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid #1565c0;
+    border-radius: 6px;
+    background: #fff;
+    color: #1565c0;
+    cursor: pointer;
+}
+.fp-bouton[aria-pressed='true'],
+.fp-bouton--principal {
+    background: #1565c0;
+    color: #fff;
+}
+.fp-bouton:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.fp-vues {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.fp-resultats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fp-alerte {
+    color: #b03a2e;
+}
+.fp-succes {
+    color: #1e7e34;
+}
+.fp-aide {
+    color: #566573;
+}
+.fp-semaine h4 {
+    margin: 12px 0 6px;
+    padding: 6px;
+    background: #d99795;
+    color: #1c1c1c;
+    text-align: center;
+}
+.fp-grille {
+    display: flex;
+    overflow-x: auto;
+    background: #fff;
+}
+.fp-heures {
+    flex: 0 0 40px;
+}
+.fp-entete {
+    height: 70px;
+}
+.fp-jour {
+    flex: 1 0 130px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #555;
+}
+.fp-date {
+    height: 24px;
+    text-align: center;
+    font-weight: 700;
+    border-bottom: 1px solid #aaa;
+}
+.fp-colonnes {
+    display: flex;
+}
+.fp-colonne {
+    flex: 1;
+    min-width: 110px;
+}
+.fp-colonne + .fp-colonne {
+    border-left: 1px solid #aaa;
+}
+.fp-salle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 44px;
+    text-align: center;
+    font-size: 12px;
+    color: #3d6b1f;
+    border-bottom: 1px solid #aaa;
+}
+.fp-corps {
+    position: relative;
+    height: 528px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fp-heures .fp-corps {
+    display: flex;
+    flex-direction: column;
+}
+.fp-heures .fp-corps span {
+    flex: 1;
+    font-size: 11px;
+    color: #566573;
+}
+.fp-bloc {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    text-align: center;
+    font-size: 12px;
+    color: #1c1c1c;
+}
+.fp-legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 32px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid #c9d4ea;
+    list-style: none;
+    font-size: 12px;
+}
+.fp-legende li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.fp-pastille {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #777;
+    border-radius: 3px;
+}
+.fp-egal {
+    align-self: center;
+    font-size: 24px;
+    font-weight: 700;
+}
+.fp-total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 18px;
+    border: 2px solid #1565c0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.fp-total strong {
+    font-size: 22px;
+    color: #1565c0;
+}
+.fp-date-champ {
+    display: flex;
+    gap: 6px;
+}
+.fp-calendrier {
+    width: auto;
+    margin: 0;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: #1565c0;
+    cursor: pointer;
+}
+.fp-calendrier svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    vertical-align: middle;
+}
+.fp-liste {
+    overflow-x: auto;
+}
+.fp-liste table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.fp-liste th,
+.fp-liste td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #c9d4ea;
+    text-align: left;
+}
+.fp-courant {
+    background: #e3f0fc;
+}
+.fp-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.fp-editable {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.fp-editable-grille {
+    flex: 1;
+    min-width: 0;
+}
+.fp-cote {
+    position: sticky;
+    /* Sous le bandeau et les onglets, fixes en haut de l'écran */
+    top: 140px;
+    flex: 0 0 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+    padding: 8px;
+    border: 2px dashed #1565c0;
+    border-radius: 8px;
+    background: #fff;
+    color: #1c1c1c;
+}
+.fp-cote h4 {
+    margin: 0;
+}
+.fp-carte {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid #555;
+    border-radius: 6px;
+    color: #1c1c1c;
+    font-size: 12px;
+    cursor: grab;
+}
+.fp-bloc--mobile {
+    cursor: grab;
+}
+.fp-case {
+    flex-direction: row !important;
+    align-items: center;
+}
+.fp-plus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px auto 0;
+}
+.fp-plus span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1565c0;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+}
+.fp-bouton--danger {
+    margin-left: 8px;
+    border-color: #b03a2e;
+    color: #b03a2e;
+}
+.fp-place {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+}
+.fp-points {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: auto;
+    margin: 0;
+    padding: 0 7px 4px;
+    border: 1px solid #555;
+    border-radius: 5px;
+    background: #fff;
+    color: #1c1c1c;
+    font-weight: 700;
+    line-height: 12px;
+    cursor: pointer;
+}
+.fp-pied {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    border-top: 2px solid #555;
+    background: #eef3fb;
+    color: #1c1c1c;
+    font-size: 12px;
+}
+.fp-global {
+    font-size: 15px;
+}
+/* Panneau « Mises de côté » aligné sur le haut de la première semaine */
+.fp-editable-grille .fp-semaine:first-child h4 {
+    margin-top: 0;
+}

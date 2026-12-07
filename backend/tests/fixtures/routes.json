@@ -265,6 +265,56 @@
         "guard": "affectation"
     },
     {
+        "method": "GET",
+        "path": "/api/affectation/formations",
+        "guard": "affectation"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/calculer",
+        "guard": "affectation"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/couleurs",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/meta",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/plan",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/plan",
+        "guard": "admin"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/sequences",
+        "guard": "affectation"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/sequences/:id",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/sequences/:id",
+        "guard": "affectation"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/import/asana-csv",
         "guard": "admin"
