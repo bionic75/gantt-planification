@@ -113,8 +113,19 @@ describe('quota de MAD volante par période', () => {
 });
 
 describe('affectation', () => {
-    it('contrôles : utilisateur en lecture seule, indisponible, congés', () => {
-        expect(controlerAffectation(utilisateur, {}, undefined, c, false)).toEqual({ erreur: MESSAGES.lectureSeule });
+    it('utilisateur : affecte un expert disponible, confirmation si une affectation existe déjà', () => {
+        const dispo = { [k('available')]: '2' };
+        expect(controlerAffectation(utilisateur, {}, undefined, c, false)).toEqual({ erreur: MESSAGES.indisponible });
+        expect(controlerAffectation(utilisateur, dispo, undefined, c, false)).toEqual({ direct: true });
+        const posee = { ...dispo, [k('activity')]: '5', [k('author')]: 'Léa.Martin' };
+        expect(controlerAffectation(utilisateur, posee, undefined, c, false)).toMatchObject({
+            confirmation: { auteur: 'Léa.Martin', propre: false }
+        });
+        expect(controlerAffectation(utilisateur, posee, undefined, c, true)).toEqual({ direct: true });
+        expect(ouvrirLocalisation(utilisateur, posee, undefined, c)).toHaveProperty('options');
+    });
+
+    it('contrôles : indisponible, congés', () => {
         expect(controlerAffectation(admin, {}, undefined, c, false)).toEqual({ erreur: MESSAGES.indisponible });
         expect(controlerAffectation(admin, { [k('available')]: '3' }, undefined, c, false)).toEqual({
             erreur: MESSAGES.enConges
@@ -155,7 +166,7 @@ describe('affectation', () => {
 
 describe('localisation', () => {
     it('contrôles et options selon l’affectation', () => {
-        expect(ouvrirLocalisation(utilisateur, {}, undefined, c)).toEqual({ erreur: MESSAGES.lectureSeule });
+        expect(ouvrirLocalisation(utilisateur, {}, undefined, c)).toEqual({ erreur: MESSAGES.localisationDispo });
         expect(ouvrirLocalisation(admin, {}, undefined, c)).toEqual({ erreur: MESSAGES.localisationDispo });
         const dispo = { [k('available')]: '2', [k('activity')]: '2' };
         const r2 = ouvrirLocalisation(admin, dispo, undefined, c);

@@ -37,7 +37,6 @@ export type Resultat =
 export const MESSAGES = {
     dispoInterdite:
         "Vous n'avez pas les droits pour modifier la disponibilité. Seuls Admin et Expert peuvent le faire.",
-    lectureSeule: 'Profil utilisateur : planning en lecture seule',
     horsMad: 'Cette date est hors de la période de MAD de cette ressource',
     congesExpert: "Cette période est en Congés (posée par l'expert). Seul l'expert peut modifier ce statut.",
     indisponible: "La ressource est indisponible ce jour. Vous devez d'abord mettre la disponibilité à 2.",
@@ -131,7 +130,6 @@ export function controlerAffectation(
     c: Cellule,
     dejaModifiee: boolean
 ): { ignore: true } | { erreur: string } | { confirmation: Confirmation } | { direct: true } {
-    if (ctx.profil === 'user') return { erreur: MESSAGES.lectureSeule };
     if (autreLigne(ctx, c)) return { ignore: true };
     const id = c.ressource.id;
     const dispo = planning[cleCellule(id, 'available', c.date, c.periode)] || '1';
@@ -139,7 +137,7 @@ export function controlerAffectation(
     if (dispo === '3') return { erreur: MESSAGES.enConges };
     if (!dateAccessible(c.ressource, c.date, historique)) return { erreur: MESSAGES.horsMad };
     const actuelle = parseInt(planning[cleCellule(id, 'activity', c.date, c.periode)] || '2');
-    if (ctx.profil === 'admin' && actuelle >= 3 && actuelle <= 8 && !dejaModifiee) {
+    if ((ctx.profil === 'admin' || ctx.profil === 'user') && actuelle >= 3 && actuelle <= 8 && !dejaModifiee) {
         const auteur = planning[cleCellule(id, 'author', c.date, c.periode)] || '';
         return {
             confirmation: {
@@ -195,7 +193,6 @@ export function ouvrirLocalisation(
     c: Cellule
 ): { ignore: true } | { erreur: string } | { titre: string; options: OptionLocalisation[] } {
     if (autreLigne(ctx, c)) return { ignore: true };
-    if (ctx.profil === 'user') return { erreur: MESSAGES.lectureSeule };
     if (!dateAccessible(c.ressource, c.date, historique)) return { erreur: MESSAGES.horsMad };
     const id = c.ressource.id;
     const dispo = planning[cleCellule(id, 'available', c.date, c.periode)] || '1';

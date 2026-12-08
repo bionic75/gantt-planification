@@ -12,10 +12,10 @@ import type { Request, Response } from 'express';
 const isOtherResource = (req: Request, resourceId: unknown) =>
     req.session.activeProfile === 'expert' && service.strictResourceId(resourceId) !== req.session.resourceId;
 
-/** Profil « utilisateur » : consultation du planning seulement */
+/** Profil « utilisateur » : pas de remise à zéro d'un mois */
 export function rejectReadOnlyProfile(req: Request, res: Response, next: import('express').NextFunction) {
     if (req.session.activeProfile === 'user') {
-        return res.status(403).json({ error: 'Profil utilisateur : planning en lecture seule' });
+        return res.status(403).json({ error: 'Profil utilisateur : remise à zéro non autorisée' });
     }
     next();
 }
@@ -62,7 +62,11 @@ export async function save(req: Request, res: Response) {
     if (entries.length === 0) return res.json({ success: true, saved: 0 });
 
     const profile = req.session.activeProfile;
-    const allowed = entries.filter(([key]) => !isOtherResource(req, service.parseKey(key).resourceId));
+    let allowed = entries.filter(([key]) => !isOtherResource(req, service.parseKey(key).resourceId));
+    if (profile === 'user') {
+        const retenues = await service.cellulesUtilisateur(allowed.map(([key, value]) => ({ key, value })));
+        allowed = retenues.map(({ key, value }) => [key, value]);
+    }
     // Une modification faite par l'expert sur sa ligne ne lui est pas notifiée
     await Promise.all(
         allowed.map(([key, value]) => service.upsertCellWithNotification(key, value, profile !== 'expert'))
@@ -90,6 +94,7 @@ export async function saveBatch(req: Request, res: Response) {
     if (!updates || updates.length === 0) return res.json({ success: true, saved: 0 });
 
     updates = updates.filter(({ key }) => !isOtherResource(req, service.parseKey(key).resourceId));
+    if (req.session.activeProfile === 'user') updates = await service.cellulesUtilisateur(updates);
     const deletions = updates.filter(({ value }) => value === null).map(({ key }) => key);
     // Seules les cellules modifiées sont écrites et journalisées (l'ancien écran envoyait le planning complet)
     const changed = await service.changedCells(updates.filter(({ value }) => value !== null));

@@ -15,7 +15,7 @@ déplacements.
 - **Localisations**, carnet de lieux SAMU-SAS (« TripAdvisor »), **reporting**, journaux de connexion.
 - **Aide à l'affectation** des déploiements (import Asana, export PDF / PowerPoint).
 - **Automatisations** : rappels, sauvegardes du planning par email, notifications Teams, relances des CRA.
-- Profils **Administrateur**, **Expert métier**, **Utilisateur** (planning en lecture seule), **RH** ; double
+- Profils **Administrateur**, **Expert métier**, **Utilisateur** (affectation des experts disponibles), **RH** ; double
   authentification ; version mobile ; API publique des événements (clé d'API).
 
 ## Démarrage rapide

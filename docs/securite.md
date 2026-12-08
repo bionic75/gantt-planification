@@ -96,7 +96,8 @@ Les codes de double authentification ont aussi leurs propres limites (voir « Do
   supprimée.
 - Compte administrateur initial : `admin` / `admin` hors production. En production (`NODE_ENV=production`), tant que
   ce compte n'existe pas, `INITIAL_ADMIN_PASSWORD` est obligatoire : sans lui, le serveur refuse de démarrer.
-- Profil « utilisateur » : planning en lecture seule (modifications refusées, `403`).
+- Profil « utilisateur » : sur le planning, affectation et localisation des demi-journées disponibles seulement ; la
+  disponibilité et la remise à zéro d'un mois lui sont refusées.
 - Profil « expert » : seule la ligne de sa ressource est modifiable dans le planning. L'identifiant de ressource d'une
   cellule n'est accepté qu'écrit en chiffres (« 12 ») : une clé mal formée (« 1e1 ») est ignorée.
 - Saisie des astreintes / HNO (création, modification) : profils administrateur et expert, comme le bouton « Gérer

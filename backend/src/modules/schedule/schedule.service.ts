@@ -141,6 +141,32 @@ export async function deleteCells(keys: string[]): Promise<number> {
 }
 
 /**
+ * Profil « utilisateur » : ne gère que les affectations des experts disponibles. Sont retenues l'affectation (2 à 8), sa
+ * localisation et son auteur d'une demi-journée à la disponibilité « 2 » ; seule la localisation peut être effacée.
+ */
+export async function cellulesUtilisateur<T extends { key: string; value: unknown }>(updates: T[]): Promise<T[]> {
+    const candidates = updates.filter(({ key, value }) => {
+        const { type } = parseKey(key);
+        if (value === null) return type === 'localisation';
+        if (type === 'activity') return /^[2-8]$/.test(String(value));
+        return type === 'localisation' || type === 'author';
+    });
+    const ids = candidates.map(({ key }) => strictResourceId(parseKey(key).resourceId)).filter(id => id !== null);
+    const disponibles = new Set<string>();
+    for (const lot of chunks([...new Set(ids)])) {
+        const rows = await prisma.scheduleData.findMany({
+            where: { resource_id: { in: lot }, type: 'available', value: '2' },
+            select: { resource_id: true, date_key: true }
+        });
+        for (const r of rows) disponibles.add(`${r.resource_id}_${r.date_key}`);
+    }
+    return candidates.filter(({ key }) => {
+        const { resourceId, dateKey } = parseKey(key);
+        return disponibles.has(`${strictResourceId(resourceId)}_${dateKey}`);
+    });
+}
+
+/**
  * Journalise les affectations à une activité suivie (journal « planning_modification »).
  * Exécuté après la réponse : n'impacte pas le temps d'enregistrement.
  */

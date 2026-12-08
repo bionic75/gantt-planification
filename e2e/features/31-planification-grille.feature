@@ -77,7 +77,7 @@ Fonctionnalité: Grille de la planification : affichage et saisie des demi-journ
     Quand je ferme le message
     Alors la demi-journée de la ressource de test le deuxième lundi du mois au matin affiche "congés"
 
-  Scénario: Profil Utilisateur : planning en lecture seule
+  Scénario: Profil Utilisateur : affectation d'un expert disponible, disponibilité réservée
     Étant donné qu'une ressource de test est disponible le premier lundi du mois M+3 au matin
     Et que je suis connecté en tant que "Utilisateur"
     Quand j'affiche le mois M+3 dans la planification
@@ -85,13 +85,8 @@ Fonctionnalité: Grille de la planification : affichage et saisie des demi-journ
     Alors une alerte affiche "Vous n'avez pas les droits pour modifier la disponibilité. Seuls Admin et Expert peuvent le faire."
     Quand je ferme le message
     Et je clique sur l'affectation de la ressource de test le premier lundi du mois au matin
-    Alors une alerte affiche "Profil utilisateur : planning en lecture seule"
-    Quand je ferme le message
-    Alors la demi-journée de la ressource de test le premier lundi du mois au matin affiche "2", "2", "-"
-    Quand je clique sur la localisation de la ressource de test le premier lundi du mois au matin
-    Alors une alerte affiche "Profil utilisateur : planning en lecture seule"
-    Quand je ferme le message
-    Alors la planification de la ressource de test le premier lundi du mois au matin est "2", "2", sans localisation
+    Alors la demi-journée de la ressource de test le premier lundi du mois au matin affiche "2", "3", "-"
+    Et la planification de la ressource de test le premier lundi du mois au matin est "2", "3", sans localisation
 
   Scénario: Expert : sa ligne seulement, congés posés par l'expert
     Étant donné qu'une ressource de test existe

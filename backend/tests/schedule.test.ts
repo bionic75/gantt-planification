@@ -52,27 +52,58 @@ describe('POST /api/schedule', () => {
     });
 });
 
-describe('profil utilisateur : planning en lecture seule', () => {
-    it('consultation autorisée, toute modification refusée', async () => {
-        const res = await createResource(admin);
-        await admin.post('/api/schedule', { [key(res.id, 'activity', '2025-06-06')]: '5' });
-        const user = await createUser(admin, { is_user: 1 });
-        const client = await loginAs(server, user, 'user');
+describe('profil utilisateur : affectations des experts disponibles', () => {
+    const compte = async () => loginAs(server, await createUser(admin, { is_user: 1 }), 'user');
 
-        expect((await client.get('/api/schedule')).data[key(res.id, 'activity', '2025-06-06')]).toBe('5');
-        const cells = { [key(res.id, 'available', '2025-06-05')]: '2', [key(res.id, 'activity', '2025-06-05')]: '5' };
-        for (const [url, body] of [
-            ['/api/schedule', cells] as const,
-            ['/api/schedule/save', cells] as const,
-            ['/api/schedule/reset-month', { resourceId: res.id, year: 2025, month: 5 }] as const
-        ]) {
-            const r = await client.post(url, body);
-            expect(r.status, url).toBe(403);
-            expect(r.data.error).toMatch(/lecture seule/);
+    it.each(['/api/schedule', '/api/schedule/save'])(
+        '%s : affectation et localisation sur une demi-journée disponible seulement',
+        async url => {
+            const res = await createResource(admin);
+            const dispo = (d: string) => key(res.id, 'available', d);
+            await admin.post('/api/schedule', {
+                [dispo('2025-06-05')]: '2',
+                [key(res.id, 'activity', '2025-06-05')]: '2',
+                [dispo('2025-06-06')]: '1',
+                [dispo('2025-06-09')]: '3'
+            });
+            const client = await compte();
+            const r = await client.post(url, {
+                [key(res.id, 'activity', '2025-06-05')]: '5',
+                [key(res.id, 'localisation', '2025-06-05')]: 'PSC',
+                [key(res.id, 'author', '2025-06-05')]: 'Jean.Dupont',
+                [key(res.id, 'activity', '2025-06-06')]: '5',
+                [key(res.id, 'activity', '2025-06-09')]: '5',
+                [key(res.id, 'activity', '2025-06-10')]: '5',
+                [dispo('2025-06-05')]: '1'
+            });
+            expect(r.status, JSON.stringify(r.data)).toBe(200);
+            const data = await schedule();
+            expect(data[key(res.id, 'activity', '2025-06-05')]).toBe('5');
+            expect(data[key(res.id, 'localisation', '2025-06-05')]).toBe('PSC');
+            // Disponibilité intouchable ; indisponible, congés et non renseigné : aucune affectation
+            expect(data[dispo('2025-06-05')]).toBe('2');
+            for (const d of ['2025-06-06', '2025-06-09', '2025-06-10'])
+                expect(data, d).not.toHaveProperty(key(res.id, 'activity', d));
         }
+    );
+
+    it('suppression : la localisation seulement ; remise à zéro du mois refusée', async () => {
+        const res = await createResource(admin);
+        const cle = (type: string) => key(res.id, type, '2025-06-11');
+        await admin.post('/api/schedule', {
+            [cle('available')]: '2',
+            [cle('activity')]: '5',
+            [cle('localisation')]: 'PSC'
+        });
+        const client = await compte();
+        await client.post('/api/schedule/save', {
+            updates: ['available', 'activity', 'localisation'].map(t => ({ key: cle(t), value: null }))
+        });
         const data = await schedule();
-        expect(data).not.toHaveProperty(key(res.id, 'activity', '2025-06-05'));
-        expect(data[key(res.id, 'activity', '2025-06-06')]).toBe('5');
+        expect(data).toMatchObject({ [cle('available')]: '2', [cle('activity')]: '5' });
+        expect(data).not.toHaveProperty(cle('localisation'));
+        const raz = await client.post('/api/schedule/reset-month', { resourceId: res.id, year: 2025, month: 5 });
+        expect(raz.status).toBe(403);
     });
 });
 
