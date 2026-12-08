@@ -83,3 +83,16 @@ export async function loginAs(server: TestServer, user: Identifiants, profile: s
     expect(r.data.success).toBe(true);
     return client;
 }
+
+/** Ressource « 2 - Disponible / 2 - En attente d'affectation » sur la période : condition pour l'affecter */
+export async function rendreDisponible(admin: Client, resourceId: number, start: string, end: string) {
+    const cellules: Record<string, string> = {};
+    for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += 86400000) {
+        const jour = new Date(t).toISOString().slice(0, 10);
+        for (const h of ['AM', 'PM']) {
+            cellules[`${resourceId}_available_${jour}_${h}`] = '2';
+            cellules[`${resourceId}_activity_${jour}_${h}`] = '2';
+        }
+    }
+    expect((await admin.post('/api/schedule', cellules)).status).toBe(200);
+}
