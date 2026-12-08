@@ -430,3 +430,13 @@
 .fp-liste .fp-actions {
     white-space: nowrap;
 }
+/* Message d'enregistrement et bouton d'annulation détachés des éléments voisins */
+.fp p.fp-succes {
+    margin: 18px 0;
+}
+#fpEtape2 .fp-barre {
+    margin-bottom: 20px;
+}
+#fpEtape2 .fp-barre ~ .fp-vues {
+    margin: 18px 0;
+}
