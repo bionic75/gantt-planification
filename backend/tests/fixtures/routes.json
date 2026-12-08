@@ -320,6 +320,11 @@
         "guard": "affectation"
     },
     {
+        "method": "PUT",
+        "path": "/api/affectation/formations/validation",
+        "guard": "affectation"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/import/asana-csv",
         "guard": "admin"

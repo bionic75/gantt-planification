@@ -395,3 +395,44 @@
 .fp-ref {
     opacity: 0.6;
 }
+
+/* Choix du planning à gauche, « Retenir ce planning » en haut à droite */
+.fp-barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.fp-barre .fp-vues {
+    margin-bottom: 0;
+}
+.fp-bouton.fp-bouton--retenir {
+    margin-left: auto;
+    background: #2e7d32;
+    border-color: #2e7d32;
+    color: #fff;
+    font-weight: 600;
+}
+/* Consigne, alertes et compteur aérés avant la première semaine */
+.fp .fp-aide {
+    margin: 14px 0;
+    line-height: 1.6;
+}
+.fp .fp-global {
+    margin: 18px 0 22px;
+}
+.fp-validation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.fp-liste .fp-validation {
+    white-space: nowrap;
+}
+.fp-liste .fp-validation input {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+}

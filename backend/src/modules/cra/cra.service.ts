@@ -3,6 +3,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { idParam, sqlTimestamp } from '../../db/values.ts';
 import { badRequest, forbidden, HttpError, notFound } from '../../lib/http-error.ts';
+import { assertDates } from '../astreintes/astreintes.dates.ts';
 
 export type Cra = NonNullable<Awaited<ReturnType<typeof prisma.cra.findUnique>>>;
 type Signer = { userId: number; name: string; email: string; ip?: string; userAgent?: string };
@@ -181,6 +182,19 @@ export async function listDeleted() {
     ]).map(({ _nom, ...row }) => row);
 }
 
+/**
+ * Lignes qui chevauchent le mois, plus celles qui y commencent même avec une date de fin faussée : le PDF les reprend,
+ * l'écran doit les montrer pour qu'elles soient corrigées
+ */
+function linesOfMonth(cra: { user_id: number; annee: number; mois: number }) {
+    const { start, end } = monthBounds(cra);
+    return {
+        user_id: cra.user_id,
+        date_debut: { lte: end },
+        OR: [{ date_fin: { gte: start } }, { date_debut: { gte: start } }]
+    };
+}
+
 /** CRA détaillé : expert, visas, lignes d'astreinte/HNO du mois (bornées au mois) et signatures */
 export async function getDetail(id: unknown) {
     const cra = await getCra(id);
@@ -199,9 +213,9 @@ export async function getDetail(id: unknown) {
             : null;
 
     const { start, end } = monthBounds(cra);
-    // Lignes qui chevauchent le mois, ramenées à la portion comprise dans le mois
+    // Lignes du mois, ramenées à la portion comprise dans le mois
     const lines = await prisma.astreinteHno.findMany({
-        where: { user_id: cra.user_id, date_debut: { lte: end }, date_fin: { gte: start } },
+        where: linesOfMonth(cra),
         orderBy: [{ date_debut: 'asc' }, { id: 'asc' }]
     });
     return {
@@ -404,11 +418,9 @@ export async function replaceLines(cra: Cra, lignes: unknown) {
     const list = Array.isArray(lignes) ? lignes : [];
     if (list.some(l => !LINE_TYPES.includes(l?.type)))
         throw badRequest(`Type de ligne invalide (${LINE_TYPES.join(', ')})`);
-    const { start, end } = monthBounds(cra);
+    list.forEach(l => assertDates(l?.date_debut, l?.date_fin));
     await prisma.$transaction([
-        prisma.astreinteHno.deleteMany({
-            where: { user_id: cra.user_id, date_debut: { lte: end }, date_fin: { gte: start } }
-        }),
+        prisma.astreinteHno.deleteMany({ where: linesOfMonth(cra) }),
         prisma.astreinteHno.createMany({
             data: list.map(l => ({
                 user_id: cra.user_id,

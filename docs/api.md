@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-414 routes, par module (`backend/src/modules/<module>`) :
+415 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -110,6 +110,7 @@ Protections :
 | POST | `/api/affectation/formations/sequences` | affectation |
 | PUT | `/api/affectation/formations/sequences/:id` | affectation |
 | DELETE | `/api/affectation/formations/sequences/:id` | affectation |
+| PUT | `/api/affectation/formations/validation` | affectation |
 | POST | `/api/affectation/import/asana-csv` | admin |
 | POST | `/api/affectation/import/asana-csv/apply` | admin |
 | GET | `/api/affectation/projects` | deploiements |

@@ -254,3 +254,43 @@ describe('calendrier et références', () => {
         expect((await trouver(double.id)).reference).not.toBe(reference);
     });
 });
+
+describe('vendredi après-midi, validation et liste', () => {
+    const resume = async () =>
+        (await admin.get('/api/affectation/formations')).data.plans.find((p: any) => p.samu_name === 'SAMU 25');
+
+    it('semaine 1, vendredi après-midi : deux relais, aucun expert ANS', async () => {
+        const gros = { ...parametres, effectifs: { ...parametres.effectifs, arm: 200 } };
+        const r = (await admin.post('/api/affectation/formations/calculer', gros)).data;
+        const vendredi = new Date(Date.parse(gros.lundi) + 4 * 86400000).toISOString().slice(0, 10);
+        for (const p of r.plannings) {
+            const apresMidi = p.sequences.filter((s: any) => s.date === vendredi && s.debut >= '12:00');
+            expect(apresMidi.length).toBeGreaterThan(0);
+            for (const s of apresMidi) {
+                expect(s.type).toMatch(/^seuls_/);
+                expect(s.formateurs.every((f: string) => /^Relais /.test(f))).toBe(true);
+            }
+            const matin = p.sequences.filter((s: any) => s.date === vendredi && s.debut < '12:00');
+            expect(matin.every((s: any) => s.type.startsWith('ans_'))).toBe(true);
+        }
+        expect(r.relais.necessaires).toBe(2 * gros.salles.length);
+    });
+
+    it('validation du planning, annulée quand un nouveau planning est retenu', async () => {
+        await admin.put('/api/affectation/formations', corps);
+        expect((await resume()).valide).toBe(false);
+        const url = '/api/affectation/formations/validation';
+        expect((await admin.put(url, { samu_name: 'SAMU 25', valide: true })).status).toBe(200);
+        expect((await resume()).valide).toBe(true);
+        await admin.put('/api/affectation/formations', corps);
+        expect((await resume()).valide).toBe(false);
+        expect((await admin.put(url, { samu_name: 'inconnu', valide: true })).status).toBe(404);
+    });
+
+    it('liste : les séquences mises de côté ne comptent plus', async () => {
+        const avant = await resume();
+        const s = (await lire()).sequences.find((x: any) => x.population !== 'RELAIS');
+        await admin.put(`/api/affectation/formations/sequences/${s.id}`, { ...s, date: '' });
+        expect((await resume()).sequences).toBe(avant.sequences - 1);
+    });
+});
