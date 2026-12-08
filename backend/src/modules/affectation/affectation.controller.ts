@@ -131,11 +131,21 @@ export async function deleteProject(req: Request, res: Response) {
 // ---------- Ressources affectées ----------
 
 /** Ressources d'une étape (dans la limite du nombre prévu), avec historique */
+const auteur = (req: Request) => ({
+    userId: req.session.userId as number,
+    admin: req.session.activeProfile === 'admin'
+});
+
 export async function setAssignments(req: Request, res: Response) {
     const projectId = Number(req.params.id);
     const stage = svc.AFF_STAGES.find(s => s.key === req.params.stage && s.resources);
     if (!stage) throw badRequest('Étape sans ressources à affecter');
-    const { samuName, before, ids } = await svc.setAssignments(projectId, stage, req.body && req.body.resource_ids);
+    const { samuName, before, ids } = await svc.setAssignments(
+        projectId,
+        stage,
+        req.body && req.body.resource_ids,
+        auteur(req)
+    );
     logUserAction(req, 'Affectation de ressources (déploiement SAMU)', { projectId, stage: stage.key, resources: ids });
     const names = await svc.resourceNames([...new Set([...before, ...ids])]);
     const list = (a: number[]) => a.map(i => names[i] || `#${i}`).join(', ') || '—';
@@ -159,7 +169,12 @@ export async function setAssignmentDays(req: Request, res: Response) {
     const projectId = Number(req.params.id);
     const stage = svc.AFF_STAGES.find(s => s.key === req.params.stage && s.resources);
     if (!stage) throw badRequest('Étape sans ressources à affecter');
-    const { samuName, before, ids, days } = await svc.setAssignmentDays(projectId, stage, req.body && req.body.days);
+    const { samuName, before, ids, days } = await svc.setAssignmentDays(
+        projectId,
+        stage,
+        req.body && req.body.days,
+        auteur(req)
+    );
     logUserAction(req, 'Affectation de ressources par journée (déploiement SAMU)', {
         projectId,
         stage: stage.key,
@@ -556,4 +571,9 @@ export async function eventsHook(req: Request, res: Response, next: NextFunction
         });
     }
     next();
+}
+
+/** Doubles affectations déjà enregistrées (administration, lecture seule) */
+export async function doublons(_req: Request, res: Response) {
+    res.json({ doublons: await svc.affDoublons() });
 }

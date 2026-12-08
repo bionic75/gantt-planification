@@ -4,7 +4,6 @@
      planification et l'événement (« Synchroniser »). -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { ErreurApi } from '@/api/client';
 import {
     apiAffectation,
     type Deploiement,
@@ -36,7 +35,6 @@ const dates = ref<string[]>([]);
 const dispo = ref<Record<number, DisponibiliteRessource> | null>(null);
 /** Journées : date → ressources cochées */
 const jours = ref<Record<string, Set<number>>>({});
-let initiales: Record<string, Set<number>> = {};
 const externesAffichees = ref(new Set<number>());
 const filtre = ref('');
 const externe = ref('');
@@ -68,7 +66,8 @@ const intervenants = computed(() => {
 function bloque(rid: number, d: string) {
     if (rid < 0 || !dispo.value) return false;
     const st = dispo.value[rid]?.byDay?.[d];
-    return st === 'other' || st === 'off' || st === 'leave' || !st;
+    // Activité ANS : seul un administrateur peut la dépasser
+    return st === 'other' || st === 'off' || st === 'leave' || (st === 'ans' && !props.admin) || !st;
 }
 
 const libelleExterne = (r: RessourceAffectable) =>
@@ -181,7 +180,6 @@ async function ouvrir() {
     // Journées d'intervention actuelles
     const actuelles = p.assignment_days?.[props.etape] ?? {};
     jours.value = Object.fromEntries(dates.value.map(d => [d, new Set(actuelles[d] ?? [])]));
-    initiales = Object.fromEntries(dates.value.map(d => [d, new Set(actuelles[d] ?? [])]));
     info.value = `${p.samu_name} — ${definitionEtape(magasin.contexte, props.etape).label} (${jourFr(x.start)} → ${jourFr(x.end)})`;
     ouverte.value = true;
 }
@@ -206,10 +204,9 @@ async function enregistrer() {
     else delete assignment_days[props.etape];
     magasin.mettreAJour({ ...p, assignments, assignment_days });
     ouverte.value = false;
-    // Remise en situation de la planification et report : réservés à l'administrateur, comme le serveur
+    // La planification est déjà à jour ; l'événement lié (retrait, report) reste réservé à l'administrateur
     if (props.admin) {
         await desaffecter(p, precedents, r.resource_ids);
-        await remettreJournees(p, r.resource_ids);
         // Les ressources externes n'ont pas de planification à synchroniser
         if (r.resource_ids.some(x => x > 0)) emit('report', p.id, props.etape, true);
     }
@@ -227,16 +224,13 @@ async function desaffecter(p: Deploiement, precedents: number[], restants: numbe
         })
         .join(', ');
     const ok = await confirmer(
-        `Désaffectation : ${noms}.\n\nLes remettre dans leur planification en « 2 - Disponible » / « 2 - En attente d'affectation » (localisation effacée) sur la période de l'activité, et les retirer de l'événement lié ?\n\nIls redeviendront affectables sur un autre SAMU.`,
+        `Désaffectation : ${noms}.\n\nLeur planification est déjà remise en « 2 - Disponible » / « 2 - En attente d'affectation ». Les retirer aussi de l'événement lié ?`,
         'Confirmer'
     );
     if (!ok) return;
     try {
         const rl = await apiAffectation.liberer(p.id, props.etape, { resource_ids: retires });
-        emit(
-            'annonce',
-            `${rl.planningReset} demi-journée(s) remise(s) en « Disponible / En attente d'affectation » ; ${rl.removedFromEvents} participation(s) retirée(s) des événements.`
-        );
+        emit('annonce', `${rl.removedFromEvents} participation(s) retirée(s) des événements.`);
     } catch (e) {
         emit('message', message(e));
     }
@@ -246,34 +240,6 @@ async function desaffecter(p: Deploiement, precedents: number[], restants: numbe
  * Journées décochées (ou jamais cochées mais posées pour ce SAMU dans la planification) pour des experts qui restent
  * affectés : remise en situation de ces journées
  */
-async function remettreJournees(p: Deploiement, restants: number[]) {
-    const retirees: Record<number, string[]> = {};
-    let n = 0;
-    for (const d of dates.value) {
-        for (const rid of restants) {
-            if (jours.value[d]?.has(rid)) continue;
-            const avant = !!initiales[d]?.has(rid);
-            const ici = dispo.value?.[rid]?.byDay?.[d] === 'here';
-            if (avant || ici) {
-                (retirees[rid] ??= []).push(d);
-                n++;
-            }
-        }
-    }
-    if (!n) return;
-    const ok = await confirmer(
-        `${n} journée(s) sans affectation dans la grille mais posées pour ce SAMU dans la planification (retirées ou jamais cochées).\n\nLes remettre dans leur planification en « 2 - Disponible » / « 2 - En attente d'affectation » (localisation effacée) ? Seules les demi-journées posées par l'affectation pour ce SAMU sont modifiées.`,
-        'Confirmer'
-    );
-    if (!ok) return;
-    try {
-        const rl = await apiAffectation.liberer(p.id, props.etape, { days: retirees });
-        emit('annonce', `${rl.planningReset} demi-journée(s) remise(s) en « Disponible / En attente d'affectation ».`);
-    } catch (e) {
-        emit('message', e instanceof ErreurApi ? e.message : message(e));
-    }
-}
-
 onMounted(() => void ouvrir());
 </script>
 

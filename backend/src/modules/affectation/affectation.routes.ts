@@ -22,6 +22,7 @@ const router = Router();
 router.get('/affectation/config', requireDeploiementsLecture, h(ctrl.config));
 router.put('/affectation/colors', requireAdmin, h(ctrl.saveColors));
 router.get('/affectation/users', requireAdmin, h(ctrl.users));
+router.get('/affectation/doublons', requireAdmin, h(ctrl.doublons));
 router.get('/affectation/resources', requireAffectationAccess, h(ctrl.resources));
 
 // Statuts de déploiement (couleur, ordre) et carte des déploiements

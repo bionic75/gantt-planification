@@ -3,9 +3,12 @@ import { expect } from '@playwright/test';
 import {
     adminApi,
     aujourdhuiParis,
+    cle,
     creerEvenement,
     creerLocalisation,
     creerTypeEvenement,
+    jours,
+    lireDeploiement,
     lireEvenement,
     PARIS,
     ressourceExpert,
@@ -244,9 +247,17 @@ Then("l'événement créé est du type « Autre »", async ({ monde }) => {
 
 Given("l'expert de test est affecté à la visite métier du déploiement", async ({ monde }) => {
     const { resourceId } = await ressourceExpert(monde);
-    const r = await (
-        await adminApi(monde)
-    ).put(`/api/affectation/projects/${monde.d.deploiement.id}/assignments/visite_metier`, {
+    const api = await adminApi(monde);
+    // Seul un expert disponible est affectable : la période de la visite est (re)mise en 2-2
+    const { start, end } = (await lireDeploiement(monde, monde.d.deploiement.id)).periods.visite_metier[0];
+    const cellules: Record<string, string> = {};
+    for (const j of jours(start, end))
+        for (const p of ['AM', 'PM'] as const) {
+            cellules[cle(resourceId, 'available', j, p)] = '2';
+            cellules[cle(resourceId, 'activity', j, p)] = '2';
+        }
+    await api.ok('POST', '/api/schedule', cellules);
+    const r = await api.put(`/api/affectation/projects/${monde.d.deploiement.id}/assignments/visite_metier`, {
         resource_ids: [resourceId]
     });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
