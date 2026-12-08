@@ -314,6 +314,7 @@ export interface DemandeExport {
 }
 
 export interface DemandeMail extends DemandeExport {
+    inclure_closes?: boolean;
     modele_id?: number | null;
     objet?: string;
     intro?: string;
@@ -340,6 +341,7 @@ export interface MailRida {
     rida_ids: number[];
     rida_noms: string[];
     nb_lignes: number;
+    nb_closes_ecartees?: number;
     objet: string;
     intro: string;
     html: string;

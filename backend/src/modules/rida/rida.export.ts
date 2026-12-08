@@ -50,6 +50,7 @@ const LARGEURS: Record<ColonneExport, number> = {
 // ---------- Données ----------
 
 interface LigneExport {
+    rida_id: number;
     id: number;
     numero: number;
     diffusable: number;
@@ -647,6 +648,8 @@ export interface MailPrepare {
     rida_ids: number[];
     rida_noms: string[];
     nb_lignes: number;
+    /** Lignes cochées « Dif. » non reprises car closes ou annulées */
+    nb_closes_ecartees?: number;
     objet: string;
     intro: string;
     html: string;
@@ -654,6 +657,8 @@ export interface MailPrepare {
 }
 
 export interface DemandeMail extends Demande {
+    /** Reprendre aussi les lignes cochées « Dif. » closes ou annulées */
+    inclure_closes?: unknown;
     modele_id?: unknown;
     objet?: unknown;
     intro?: unknown;
@@ -788,7 +793,14 @@ export async function envoyerMails(
 export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]> {
     const ridaIds = listeIds(demande.rida_ids, 'rida_ids');
     const colonnes = colonnesDemandees(demande.colonnes, demande.inclure_notes === true);
-    const ridas = await charger(ridaIds, demande.lignes, l => l.diffusable === 1 && !STATUTS_FERMES.includes(l.statut));
+    const avecCloses = demande.inclure_closes === true;
+    const ecartees = new Map<number, number>();
+    const ridas = await charger(ridaIds, demande.lignes, l => {
+        if (l.diffusable !== 1) return false;
+        if (avecCloses || !STATUTS_FERMES.includes(l.statut)) return true;
+        ecartees.set(l.rida_id, (ecartees.get(l.rida_id) ?? 0) + 1);
+        return false;
+    });
     const [regles, jour, modele] = [await reglesActives(), aujourdhuiParis(), await modeleMail(demande.modele_id)];
     const objetModele = demande.objet === undefined ? modele.objet : String(demande.objet).slice(0, 200);
     const introModele = demande.intro === undefined ? modele.intro : String(demande.intro).slice(0, 5000);
@@ -803,20 +815,19 @@ export async function preparerMails(demande: DemandeMail): Promise<MailPrepare[]
     }
     const mails: MailPrepare[] = [];
     for (const groupe of groupes.values()) {
-        mails.push(
-            await fabriquerMail({
-                groupe,
-                colonnes,
-                themeChoisi,
-                regles,
-                jour,
-                objetModele,
-                introModele,
-                destinataire: forcee ?? groupe[0].chef_projet_email,
-                nom: groupe[0].chef_projet_nom,
-                variablesSup: {}
-            })
-        );
+        const mail = await fabriquerMail({
+            groupe,
+            colonnes,
+            themeChoisi,
+            regles,
+            jour,
+            objetModele,
+            introModele,
+            destinataire: forcee ?? groupe[0].chef_projet_email,
+            nom: groupe[0].chef_projet_nom,
+            variablesSup: {}
+        });
+        mails.push({ ...mail, nb_closes_ecartees: groupe.reduce((n, r) => n + (ecartees.get(r.id) ?? 0), 0) });
     }
     return mails;
 }

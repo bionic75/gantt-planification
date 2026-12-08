@@ -41,6 +41,7 @@ const emit = defineEmits<{ close: []; erreur: [string] }>();
 const onglet = ref<'excel' | 'mail'>(props.ongletInitial ?? 'excel');
 const colonnes = ref<CleExport[]>(colonnesInitiales(props.visibles));
 const inclureNotes = ref(false);
+const inclureCloses = ref(false);
 const portee = ref<'toutes' | 'filtrees'>(props.lignes ? 'filtrees' : 'toutes');
 const themeId = ref<string>(props.themeId ? String(props.themeId) : '');
 const themes = ref<ThemeRida[]>([]);
@@ -77,6 +78,7 @@ function demandeExcel(): DemandeExport {
 
 const base = (): DemandeMail => ({
     ...demandeExcel(),
+    ...(inclureCloses.value ? { inclure_closes: true } : {}),
     ...(modeleId.value ? { modele_id: Number(modeleId.value) } : {}),
     ...(objet.value.trim() ? { objet: objet.value } : {}),
     ...(intro.value.trim() ? { intro: intro.value } : {})
@@ -260,6 +262,10 @@ onMounted(async () => {
                     <textarea v-model="intro" rows="3"></textarea>
                 </label>
                 <small>Variables : {samu} {chef_projet} {date} {nb_actions}</small>
+                <label class="rida-export__notes">
+                    <input v-model="inclureCloses" type="checkbox" />
+                    Inclure les lignes closes ou annulées
+                </label>
                 <ChampDestinataires v-model="adresses" libelle="Destinataire(s)" />
                 <div class="rida-export__actions">
                     <button type="button" :disabled="occupe" @click="apercu">👁 Aperçu</button>
@@ -283,6 +289,10 @@ onMounted(async () => {
                             <input v-model="mailCourant.destinataire" type="email" aria-label="Destinataire du mail" />
                         </label>
                         <p><strong>Objet :</strong> {{ mailCourant.objet }}</p>
+                        <p v-if="mailCourant.nb_closes_ecartees" class="rida-rouge" role="status">
+                            {{ mailCourant.nb_closes_ecartees }} ligne(s) cochée(s) « Dif. » non reprise(s) car close(s)
+                            ou annulée(s) : cochez « Inclure les lignes closes ou annulées » pour les ajouter.
+                        </p>
                         <iframe
                             sandbox=""
                             title="Aperçu du mail"

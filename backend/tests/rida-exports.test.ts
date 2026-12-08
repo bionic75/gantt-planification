@@ -261,6 +261,16 @@ describe('export mail', () => {
         expect(sansChef).toMatchObject({ destinataire: '', rida_noms: ['SUPPORT_N2'] });
     });
 
+    it('lignes closes cochées : écartées et comptées, incluses sur demande', async () => {
+        const parDefaut = (await simple.post('/api/rida/export/mail', corps())).data.mails as any[];
+        expect(parDefaut.find(m => m.chef_projet).nb_closes_ecartees).toBe(1);
+        const r = await simple.post('/api/rida/export/mail', corps({ inclure_closes: true }));
+        const mail = (r.data.mails as any[]).find(m => m.chef_projet);
+        expect(mail).toMatchObject({ nb_lignes: 3, nb_closes_ecartees: 0 });
+        expect(mail.html).toContain('Diffusée mais close');
+        expect(mail.html).not.toContain('Non diffusée');
+    });
+
     it('mail : en-têtes et valeurs sur une ligne, colonnes de texte à largeur fixe, cellules vides gardant leurs bordures', async () => {
         const { mails } = (await simple.post('/api/rida/export/mail', corps())).data;
         const html = mails.find((m: any) => m.chef_projet).html as string;
