@@ -76,7 +76,7 @@ const lieu = (e: Evenement) => ev.localisations.find(l => l.id === e.location_id
                             }}</span
                         >
                     </td>
-                    <td>{{ e.label }}</td>
+                    <td class="ev-majuscules">{{ e.label }}</td>
                     <td class="ev-tab__nowrap">{{ periodeAffichee(e).texte }}</td>
                     <td class="ev-tab__num">{{ periodeAffichee(e).jours }}</td>
                     <td class="ev-tab__nowrap">{{ lieu(e) }}</td>
@@ -116,6 +116,10 @@ const lieu = (e: Evenement) => ev.localisations.find(l => l.id === e.location_id
 </template>
 
 <style scoped>
+/* Libellés d'événement toujours en majuscules à l'écran, quelle que soit la saisie */
+.ev-majuscules {
+    text-transform: uppercase;
+}
 .ev-tab {
     overflow-x: auto;
 }

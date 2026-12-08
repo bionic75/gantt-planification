@@ -198,6 +198,7 @@ const styleEtiquette = computed(() => ({
     margin-right: 5px;
 }
 .ev-fiche__libelle {
+    text-transform: uppercase;
     font-size: 12px;
     color: #444;
 }

@@ -173,7 +173,7 @@ async function fusionnerCertains() {
                                     :aria-label="`Conserver ${e.label}`"
                                 />
                             </td>
-                            <td>{{ e.label }}</td>
+                            <td class="ev-majuscules">{{ e.label }}</td>
                             <td class="ev-dbl__nowrap">{{ periode(e) }}</td>
                             <td>{{ e.type_label || '—' }}</td>
                             <td>{{ e.location_label || '—' }}</td>
@@ -205,6 +205,10 @@ async function fusionnerCertains() {
 </template>
 
 <style scoped>
+/* Libellés d'événement toujours en majuscules à l'écran, quelle que soit la saisie */
+.ev-majuscules {
+    text-transform: uppercase;
+}
 .ev-dbl__intro {
     font-size: 13px;
     color: var(--gp-texte-doux);
