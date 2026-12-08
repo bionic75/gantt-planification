@@ -1,16 +1,20 @@
 // Planification des formations présentielles : un plan par SAMU, séquences enregistrées une à une, couleurs communes
+import { randomUUID } from 'node:crypto';
 import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
-import { getSetting, setSetting } from '../../services/settings.ts';
+import { getJsonSetting, getSetting, setSetting } from '../../services/settings.ts';
 import {
     calculer,
     genererPlanning,
+    joursFeries,
     reporterExperts,
     sansDoublons,
     validerParametres,
     VARIANTES
 } from './formations.calc.ts';
+import { holidaysOfZone } from './ateliers.calc.ts';
+import { BUILTIN_HOLIDAYS, zoneOfDepartment } from './ateliers.data.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
 
 const CLE_COULEURS = 'formation_couleurs';
@@ -87,7 +91,30 @@ function parametresValides(brut: unknown): Parametres {
     };
 }
 
-export const calcul = (brut: unknown) => calculer(parametresValides(brut));
+const departementDe = (samu: unknown) => /\b(\d{1,3}|2[AB])\b/i.exec(String(samu ?? ''))?.[1]?.toUpperCase() ?? '';
+
+export const calcul = (brut: any) => calculer(parametresValides(brut), departementDe(brut?.samu_name));
+
+/** Jours fériés du département et vacances scolaires de sa zone (aucune zone outre-mer) */
+export async function calendrier(samu: unknown) {
+    const departement = departementDe(samu);
+    const zone = zoneOfDepartment(departement);
+    const annee = new Date().getFullYear();
+    const feries = Object.fromEntries(
+        Array.from({ length: 8 }, (_, i) => [...joursFeries(annee - 1 + i, departement)]).flat()
+    );
+    if (!zone) return { zone, feries, vacances: [] };
+    const saisies = ((await getJsonSetting('school_holidays')) || {})[`zone${zone}`];
+    const vacances = holidaysOfZone(zone, Array.isArray(saisies) ? saisies : []).map(v => ({
+        debut: v.start,
+        fin: v.end,
+        nom: BUILTIN_HOLIDAYS.find(h => h[2] === zone && h[0] === v.start)?.[3] ?? 'Vacances scolaires'
+    }));
+    return { zone, feries, vacances };
+}
+
+/** Identifiant stable d'une séquence, auquel se rattacheront les inscriptions */
+const nouvelleReference = () => `F-${randomUUID().slice(0, 8).toUpperCase()}`;
 
 /** Sans variante : seul le dimensionnement est enregistré, le planning existant est conservé */
 export async function enregistrer(corps: any) {
@@ -96,7 +123,7 @@ export async function enregistrer(corps: any) {
     const variante = corps?.variante as Variante | undefined;
     if (variante !== undefined && !VARIANTES.includes(variante)) throw badRequest('Proposition de planning inconnue');
     const parametres = parametresValides(corps?.parametres);
-    const planning = variante ? genererPlanning(parametres, variante) : null;
+    const planning = variante ? genererPlanning(parametres, variante, departementDe(samu)) : null;
 
     return prisma.$transaction(async tx => {
         const existant = await tx.formationPlan.findUnique({ where: { samu_name: samu } });
@@ -132,6 +159,7 @@ export async function enregistrer(corps: any) {
                 data: planning.sequences.map(s => ({
                     ...s,
                     plan_id: plan.id,
+                    reference: nouvelleReference(),
                     formateurs: JSON.stringify(s.formateurs)
                 }))
             });
@@ -240,7 +268,12 @@ export async function ajouterSequence(corps: any) {
     if (!plan) throw notFound('Plan de formation introuvable');
     if (corps?.population === 'RELAIS') throw badRequest(RELAIS_FIXE);
     const data = await sequenceValide(corps, plan);
-    const sequence = await prisma.formationSequence.create({ data: { ...data, plan_id: plan.id } });
+    // Une séquence supprimée puis restaurée reprend sa référence, si elle est libre
+    const voulue = String(corps?.reference ?? '');
+    const libre =
+        /^F-[0-9A-F]{8}$/.test(voulue) && !(await prisma.formationSequence.count({ where: { reference: voulue } }));
+    const reference = libre ? voulue : nouvelleReference();
+    const sequence = await prisma.formationSequence.create({ data: { ...data, plan_id: plan.id, reference } });
     await dater(plan.id);
     return { id: sequence.id, samu_name: plan.samu_name };
 }
@@ -270,6 +303,11 @@ export async function lire(samu: unknown) {
         where: { plan_id: plan.id },
         orderBy: [{ date: 'asc' }, { salle: 'asc' }, { debut: 'asc' }]
     });
+    // Séquences enregistrées avant l'ajout des références
+    for (const s of sequences.filter(x => !x.reference)) {
+        s.reference = nouvelleReference();
+        await prisma.formationSequence.update({ where: { id: s.id }, data: { reference: s.reference } });
+    }
     return {
         plan: {
             id: plan.id,

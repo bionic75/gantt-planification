@@ -78,6 +78,9 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
   pour la salle, ils alternent d'une séquence à l'autre.
 - Semaine 2 et suivantes : **2 relais** par salle.
 - Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
+- Le planning affiche les jours fériés du département du SAMU (jamais utilisés par la génération) et les vacances
+  scolaires de sa zone (affichées à titre indicatif).
+- Chaque séquence a une référence unique et stable (F-XXXXXXXX), à laquelle se rattacheront les inscriptions.
 - ARM et MRU sont mélangés dans les séquences AMU (principe du modèle fourni).
 
 ### Trois propositions

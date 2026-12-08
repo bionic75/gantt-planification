@@ -59,8 +59,18 @@ const heure = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${S
 
 export const relaisParDefaut = (effectif: number) => Math.ceil(effectif / 50);
 
-/** Jours fériés de France métropolitaine (dimanche de Pâques : algorithme de Meeus) */
-export function joursFeries(annee: number) {
+/** Jours fériés propres à un département (Alsace-Moselle, outre-mer) */
+const FERIES_LOCAUX: Record<string, Array<[string, string]>> = {
+    '971': [['05-27', 'Abolition de l’esclavage']],
+    '972': [['05-22', 'Abolition de l’esclavage']],
+    '973': [['06-10', 'Abolition de l’esclavage']],
+    '974': [['12-20', 'Abolition de l’esclavage']],
+    '976': [['04-27', 'Abolition de l’esclavage']]
+};
+const ALSACE_MOSELLE = ['57', '67', '68'];
+
+/** Jours fériés (date → nom) d'un département ; dimanche de Pâques : algorithme de Meeus */
+export function joursFeries(annee: number, departement = '') {
     const a = annee % 19;
     const b = Math.floor(annee / 100);
     const c = annee % 100;
@@ -70,14 +80,30 @@ export function joursFeries(annee: number) {
     const mois = Math.floor((h + l - 7 * m + 114) / 31);
     const jour = ((h + l - 7 * m + 114) % 31) + 1;
     const paques = versDate(Date.UTC(annee, mois - 1, jour));
-    return new Set([
-        ...['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].map(j => `${annee}-${j}`),
-        ajouter(paques, 1),
-        ajouter(paques, 39),
-        ajouter(paques, 50)
+    const fixes: Array<[string, string]> = [
+        ['01-01', 'Jour de l’an'],
+        ['05-01', 'Fête du travail'],
+        ['05-08', 'Victoire 1945'],
+        ['07-14', 'Fête nationale'],
+        ['08-15', 'Assomption'],
+        ['11-01', 'Toussaint'],
+        ['11-11', 'Armistice 1918'],
+        ['12-25', 'Noël'],
+        ...(FERIES_LOCAUX[departement] ?? [])
+    ];
+    const feries = new Map<string, string>([
+        ...fixes.map(([j, nom]): [string, string] => [`${annee}-${j}`, nom]),
+        [ajouter(paques, 1), 'Lundi de Pâques'],
+        [ajouter(paques, 39), 'Ascension'],
+        [ajouter(paques, 50), 'Lundi de Pentecôte']
     ]);
+    if (ALSACE_MOSELLE.includes(departement)) {
+        feries.set(ajouter(paques, -2), 'Vendredi saint');
+        feries.set(`${annee}-12-26`, 'Saint-Étienne');
+    }
+    return feries;
 }
-const ferie = (d: string) => joursFeries(Number(d.slice(0, 4))).has(d);
+const ferie = (d: string, departement: string) => joursFeries(Number(d.slice(0, 4)), departement).has(d);
 
 const entier = (v: unknown, min: number, max: number) => Number.isInteger(v) && Number(v) >= min && Number(v) <= max;
 
@@ -204,7 +230,7 @@ export function sansDoublons<
 }
 
 /** @param parJour nombre maximal de séquences par salle et par jour */
-function placer(p: Parametres, variante: Variante, parJour: number): Planning {
+function placer(p: Parametres, variante: Variante, parJour: number, departement: string): Planning {
     const reste = {
         AMU: p.effectifs.arm + p.effectifs.mru,
         AUTRES: p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers
@@ -235,7 +261,7 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
     let semaines = 1;
     for (let j = 2; j < SEMAINES_MAX * 7 && (reste.AMU > 0 || reste.AUTRES > 0); j++) {
         const date = ajouter(p.lundi, j);
-        if (j % 7 > 4 || ferie(date)) continue;
+        if (j % 7 > 4 || ferie(date, departement)) continue;
         const semaine1 = j < 7;
         for (const [rang, salle] of p.salles.entries()) {
             if (salle.positions <= 0) continue;
@@ -280,19 +306,19 @@ function placer(p: Parametres, variante: Variante, parJour: number): Planning {
     return { variante, sequences: sansDoublons(sequences, p), semaines, nbAmu: nb.AMU, nbAutres: nb.AUTRES };
 }
 
-export function genererPlanning(p: Parametres, variante: Variante): Planning {
-    if (variante !== 'equilibree') return placer(p, variante, 10);
-    const court = placer(p, 'court', 10);
+export function genererPlanning(p: Parametres, variante: Variante, departement = ''): Planning {
+    if (variante !== 'equilibree') return placer(p, variante, 10, departement);
+    const court = placer(p, 'court', 10, departement);
     for (let parJour = 1; parJour < 3; parJour++) {
-        const essai = placer(p, 'equilibree', parJour);
+        const essai = placer(p, 'equilibree', parJour, departement);
         const complet = essai.nbAmu >= court.nbAmu && essai.nbAutres >= court.nbAutres;
         if (complet && essai.semaines <= court.semaines) return essai;
     }
     return { ...court, variante };
 }
 
-export function calculer(p: Parametres) {
-    const plannings = VARIANTES.map(v => genererPlanning(p, v));
+export function calculer(p: Parametres, departement = '') {
+    const plannings = VARIANTES.map(v => genererPlanning(p, v, departement));
     const empreinte = (x: Planning) => JSON.stringify(x.sequences);
     const identiques = plannings
         .filter((x, i) => plannings.slice(0, i).some(y => empreinte(y) === empreinte(x)))
@@ -323,7 +349,7 @@ export function calculer(p: Parametres) {
     if (new Set(choisis).size < 2) alertes.push('La formation des relais exige 2 experts métier ANS.');
     for (const nom of new Set(choisis.filter((e, i) => choisis.indexOf(e) !== i)))
         alertes.push(`${nom} est sélectionné plusieurs fois.`);
-    if ([0, 1].some(j => ferie(ajouter(p.lundi, j))))
+    if ([0, 1].some(j => ferie(ajouter(p.lundi, j), departement)))
         alertes.push('La formation des relais tombe un jour férié : choisissez une autre semaine.');
     // La formation des relais en mobilise toujours deux
     const experts = Math.max(2, salles, new Set(choisis).size);

@@ -1117,6 +1117,7 @@ model FormationSequence {
   formateurs String
   capacite   Int
   couleur    String?
+  reference  String? @unique(map: "idx_formation_sequences_reference")
 
   @@index([plan_id], map: "idx_formation_sequences_plan")
   @@map("formation_sequences")

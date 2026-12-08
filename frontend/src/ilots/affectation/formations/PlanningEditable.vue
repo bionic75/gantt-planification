@@ -1,7 +1,13 @@
 <!-- Formations présentielles › planning (enregistré, ou proposition enregistrée à la première modification) : glisser-déposer, séquences mises de côté, contenu des cellules -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { apiFormations, type CouleursFormation, type PlanFormation, type SequenceFormation } from '@/api/formations';
+import {
+    apiFormations,
+    type CalendrierFormation,
+    type CouleursFormation,
+    type PlanFormation,
+    type SequenceFormation
+} from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
 import { ajouterJours, anomalies, compter, grille, placer, LIBELLES_POPULATIONS } from './formations';
@@ -35,8 +41,22 @@ function ajouterSemaine() {
     const dernier = grille(props.plan.sequences, edition.value).at(-1)!.lundi;
     jusqua.value = ajouterJours(dernier, 7);
 }
+const calendrier = ref<CalendrierFormation | null>(null);
+watch(
+    () => props.samu,
+    async samu => {
+        calendrier.value = null;
+        if (!samu) return;
+        // Repères facultatifs : le planning reste utilisable sans eux
+        const lu = await apiFormations.calendrier(samu).catch(() => null);
+        if (samu === props.samu) calendrier.value = lu;
+    },
+    { immediate: true }
+);
 const cote = computed(() => props.plan.sequences.filter(s => !s.date));
-const alertes = computed(() => anomalies(props.plan.sequences, props.plan.parametres.nomsRelais));
+const alertes = computed(() =>
+    anomalies(props.plan.sequences, props.plan.parametres.nomsRelais, calendrier.value?.feries)
+);
 const compteurs = computed(() => compter(props.plan.sequences, props.plan.parametres.effectifs));
 const choisie = ref<SequenceFormation | null>(null);
 const erreur = ref('');
@@ -193,6 +213,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 :couleurs="couleurs"
                 :compteurs="compteurs"
                 :edition="edition"
+                :calendrier="calendrier"
                 @modifier="modifier"
                 @cote="mettreSequenceDeCote"
                 @saisir="saisir"
@@ -217,6 +238,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 <strong>{{ h(s.debut) }} - {{ h(s.fin) }}</strong>
                 <span>{{ LIBELLES_POPULATIONS[s.population] }}</span>
                 <small>{{ s.formateurs.join(' + ') }}</small>
+                <small v-if="s.reference" class="fp-ref">{{ s.reference }}</small>
             </button>
             <p v-if="!cote.length" class="fp-aide">Déposez ici une séquence à replacer.</p>
             <button v-if="!retenir" type="button" class="fp-bouton" @click="ajouter">Ajouter une séquence</button>

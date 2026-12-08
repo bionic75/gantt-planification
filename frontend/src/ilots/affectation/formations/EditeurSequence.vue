@@ -54,6 +54,7 @@ const valider = (date = s.value.date) =>
 <template>
     <AppModal opened :title="sequence.id ? 'Modifier la séquence' : 'Ajouter une séquence'" @close="emit('close')">
         <form class="fp" @submit.prevent="valider()">
+            <p v-if="sequence.reference" class="fp-aide">Référence : {{ sequence.reference }}</p>
             <p v-if="fixe" class="fp-aide">Séquence fixe : seuls les formateurs et la couleur se modifient.</p>
             <fieldset class="fp-champs fp-place" :disabled="fixe">
                 <label>Date (vide : mise de côté) <input v-model="s.date" type="date" /></label>

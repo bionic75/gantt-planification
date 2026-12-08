@@ -214,3 +214,43 @@ describe('formations présentielles', () => {
         expect((await simple.get('/api/affectation/formations/meta')).status).toBe(403);
     });
 });
+
+describe('calendrier et références', () => {
+    it('jours fériés et vacances de la zone du SAMU', async () => {
+        const c = (await admin.get('/api/affectation/formations/calendrier?samu=SAMU%2025')).data;
+        expect(c.zone).toBe('A');
+        expect(c.feries['2027-03-29']).toBe('Lundi de Pâques');
+        expect(c.feries['2027-03-26']).toBeUndefined();
+        expect(c.vacances).toContainEqual({ debut: '2027-02-13', fin: '2027-02-28', nom: 'Hiver' });
+        const moselle = (await admin.get('/api/affectation/formations/calendrier?samu=SAMU%2057')).data;
+        expect(moselle.feries['2027-03-26']).toBe('Vendredi saint');
+    });
+
+    it('référence unique, conservée à la modification et à la restauration', async () => {
+        const avant = (await lire()).sequences;
+        const refs = avant.map((s: any) => s.reference);
+        expect(refs.every((r: string) => /^F-[0-9A-F]{8}$/.test(r))).toBe(true);
+        expect(new Set(refs).size).toBe(refs.length);
+        const s = {
+            samu_name: 'SAMU 25',
+            date: '',
+            debut: '09:00',
+            fin: '10:30',
+            salle: 0,
+            population: 'AUTRES',
+            formateurs: [],
+            couleur: null
+        };
+        const { id } = (await admin.post('/api/affectation/formations/sequences', s)).data;
+        const trouver = async (n: number) => (await lire()).sequences.find((x: any) => x.id === n);
+        const { reference } = await trouver(id);
+        await admin.put(`/api/affectation/formations/sequences/${id}`, { ...s, reference: 'F-00000000' });
+        expect((await trouver(id)).reference).toBe(reference);
+        await admin.delete(`/api/affectation/formations/sequences/${id}`);
+        const restauree = (await admin.post('/api/affectation/formations/sequences', { ...s, reference })).data;
+        expect((await trouver(restauree.id)).reference).toBe(reference);
+        // Référence déjà prise : une nouvelle est attribuée
+        const double = (await admin.post('/api/affectation/formations/sequences', { ...s, reference })).data;
+        expect((await trouver(double.id)).reference).not.toBe(reference);
+    });
+});
