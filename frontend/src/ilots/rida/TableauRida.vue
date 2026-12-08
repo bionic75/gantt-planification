@@ -361,8 +361,8 @@ function naviguer(e: KeyboardEvent) {
 const triDe = (cle: CleColonne) => config.value.tri.find(t => t.champ === cle);
 const rangTri = (cle: CleColonne) => config.value.tri.findIndex(t => t.champ === cle) + 1;
 
-function trierPar(cle: CleColonne, e: MouseEvent) {
-    config.value = { ...config.value, tri: basculerTri(config.value.tri, cle, e.shiftKey) };
+function trierPar(cle: CleColonne) {
+    config.value = { ...config.value, tri: basculerTri(config.value.tri, cle) };
 }
 
 function redimensionner(cle: CleColonne, e: PointerEvent) {
@@ -578,6 +578,13 @@ surReouverture(() => void charger());
             titre="Lignes du RIDA"
             ouvert-par-defaut
         >
+            <p v-if="config.tri.length" class="rida-tri-actif" role="status">
+                Tri :
+                <span v-for="(t, i) in config.tri" :key="t.champ" class="rida-tri-actif__critere">
+                    {{ i + 1 }}. {{ defColonne(t.champ)?.titre }} {{ t.sens === 'asc' ? '▲' : '▼' }}
+                </span>
+                <button type="button" @click="config = { ...config, tri: [] }">Effacer le tri</button>
+            </p>
             <div class="rida-tableau__corps">
                 <div ref="defilement" class="rida-tableau__defilement" @scroll.passive="surDefilement">
                     <table
@@ -620,9 +627,9 @@ surReouverture(() => void charger());
                                         :title="
                                             c.cle === 'notes_internes_ans'
                                                 ? 'Privé : jamais exporté ni envoyé'
-                                                : 'Trier (Maj + clic : ajouter un tri)'
+                                                : 'Trier : s’ajoute aux tris déjà posés (re-clic : inverser, puis retirer)'
                                         "
-                                        @click="trierPar(c.cle, $event)"
+                                        @click="trierPar(c.cle)"
                                     >
                                         {{ defColonne(c.cle)?.titre }}
                                         <span v-if="triDe(c.cle)" aria-hidden="true">

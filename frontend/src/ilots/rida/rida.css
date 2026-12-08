@@ -2201,3 +2201,18 @@ button.rida-pastille--active {
     align-items: center;
     gap: 10px;
 }
+
+/* Rappel des critères de tri, dans leur ordre d'application */
+.rida-tri-actif {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 13px;
+}
+.rida-tri-actif__critere {
+    padding: 3px 10px;
+    border: 1px solid #dfe5ef;
+    border-radius: 999px;
+}
