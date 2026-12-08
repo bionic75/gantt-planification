@@ -117,7 +117,7 @@ watch(
         }
         minuteur = setTimeout(async () => {
             try {
-                const r = await apiFormations.calculer(f.value);
+                const r = await apiFormations.calculer(f.value, samu.value);
                 if (n !== demande) return;
                 calcul.value = r;
                 erreur.value = '';

@@ -371,3 +371,27 @@
 .fp-editable-grille .fp-semaine:first-child h4 {
     margin-top: 0;
 }
+.fp-repere {
+    height: 18px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
+    font-size: 0.8em;
+}
+.fp-entete--repere {
+    margin-bottom: 18px;
+}
+.fp-jour--vacances .fp-repere {
+    background: #fff3c4;
+}
+.fp-jour--ferie .fp-repere {
+    background: #f4c7c3;
+    font-weight: 700;
+}
+.fp-jour--ferie .fp-corps {
+    background: repeating-linear-gradient(45deg, #eee, #eee 8px, #fff 8px, #fff 16px);
+}
+.fp-ref {
+    opacity: 0.6;
+}

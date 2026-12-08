@@ -1,13 +1,14 @@
 <!-- Formations présentielles › planning d'une semaine, au format du classeur de référence -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
+import type { CalendrierFormation, CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
 import { type compter, DERNIERE_HEURE, grille, LIBELLES_POPULATIONS, PREMIERE_HEURE } from './formations';
 
 const props = defineProps<{
     sequences: SequenceFormation[];
     salles: ParametresFormation['salles'];
     couleurs: CouleursFormation;
+    calendrier?: CalendrierFormation | null;
     /** Agents formés par jour et en cumul */
     compteurs?: ReturnType<typeof compter>;
     /** Modification : blocs déplaçables et cliquables */
@@ -41,6 +42,8 @@ function saisir(e: DragEvent, s: SequenceFormation) {
 function lacher(e: DragEvent, date: string, salle: number) {
     if (props.edition) emit('deposer', date, salle, PREMIERE_HEURE * 60 + ecart(e, PLAGE));
 }
+const ferie = (d: string) => props.calendrier?.feries[d];
+const vacances = (d: string) => props.calendrier?.vacances.find(v => v.debut <= d && d <= v.fin)?.nom;
 const heures = Array.from({ length: DERNIERE_HEURE - PREMIERE_HEURE }, (_, i) => `${PREMIERE_HEURE + i}h`);
 const jourFr = (d: string) =>
     new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -52,7 +55,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
         <h4>Semaine {{ i + 1 }} — du {{ jourFr(semaine.lundi) }}</h4>
         <div class="fp-grille">
             <div class="fp-heures" aria-hidden="true">
-                <div class="fp-entete"></div>
+                <div class="fp-entete" :class="{ 'fp-entete--repere': calendrier }"></div>
                 <div class="fp-corps">
                     <span v-for="x in heures" :key="x">{{ x }}</span>
                 </div>
@@ -61,9 +64,14 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 v-for="jour in semaine.jours"
                 :key="jour.date"
                 class="fp-jour"
+                :class="{ 'fp-jour--ferie': ferie(jour.date), 'fp-jour--vacances': vacances(jour.date) }"
                 :style="{ flexGrow: Math.max(1, jour.colonnes.length) }"
             >
                 <div class="fp-date">{{ jourFr(jour.date) }}</div>
+                <div v-if="calendrier" class="fp-repere">
+                    <span v-if="ferie(jour.date)" class="fp-ferie">Férié : {{ ferie(jour.date) }}</span>
+                    <span v-else-if="vacances(jour.date)">Vacances : {{ vacances(jour.date) }}</span>
+                </div>
                 <div class="fp-colonnes">
                     <div v-if="!jour.colonnes.length" class="fp-colonne">
                         <div class="fp-salle"></div>
@@ -112,6 +120,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                                 <strong>{{ h(b.sequence.debut) }} - {{ h(b.sequence.fin) }}</strong>
                                 <span>{{ LIBELLES_POPULATIONS[b.sequence.population] }}</span>
                                 <small>{{ b.sequence.formateurs.join(' + ') }}</small>
+                                <small v-if="b.sequence.reference" class="fp-ref">{{ b.sequence.reference }}</small>
                             </li>
                         </ul>
                     </div>

@@ -142,7 +142,11 @@ export function placer(
 }
 
 /** Règles non respectées par le planning modifié (signalées, non bloquantes) */
-export function anomalies(sequences: SequenceFormation[], nomsRelais: string[] = []) {
+export function anomalies(
+    sequences: SequenceFormation[],
+    nomsRelais: string[] = [],
+    feries: Record<string, string> = {}
+) {
     const placees = sequences.filter(s => s.date).sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut));
     if (!placees.length) return [];
     const finSemaine1 = ajouterJours(lundiDe(placees[0]!.date), 6);
@@ -152,6 +156,7 @@ export function anomalies(sequences: SequenceFormation[], nomsRelais: string[] =
         const ans = s.formateurs.filter(f => !/^relais\b/i.test(f) && !nomsRelais.includes(f)).length;
         if (s.debut < '09:00' || s.fin > '18:00') messages.add(`${quand} : séquence hors de la plage 9h-18h.`);
         if ([0, 6].includes(new Date(utc(s.date)).getUTCDay())) messages.add(`${quand} : séquence un week-end.`);
+        if (feries[s.date]) messages.add(`${quand} : séquence un jour férié (${feries[s.date]}).`);
         if (s.population === 'RELAIS' && ans < 2)
             messages.add(`${quand} : la formation des relais exige 2 experts ANS.`);
         else if (s.population !== 'RELAIS' && !ans && s.date <= finSemaine1)

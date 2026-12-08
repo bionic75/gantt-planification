@@ -86,6 +86,7 @@ router.post('/sondages-publics/:token/reponses', sondagePublicLimiters.answer, h
 
 // Planification des formations présentielles (experts métier : tout compte ayant accès à l'application)
 router.get('/affectation/formations/meta', requireAffectationAccess, h(formations.meta));
+router.get('/affectation/formations/calendrier', requireAffectationAccess, h(formations.calendrier));
 router.post('/affectation/formations/calculer', requireAffectationAccess, h(formations.calculer));
 router.get('/affectation/formations/plan', requireAffectationAccess, h(formations.plan));
 router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));

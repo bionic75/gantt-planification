@@ -280,6 +280,11 @@
         "guard": "affectation"
     },
     {
+        "method": "GET",
+        "path": "/api/affectation/formations/calendrier",
+        "guard": "affectation"
+    },
+    {
         "method": "PUT",
         "path": "/api/affectation/formations/couleurs",
         "guard": "affectation"

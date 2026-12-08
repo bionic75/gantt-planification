@@ -7,6 +7,10 @@ export async function meta(_req: Request, res: Response) {
     res.json(await svc.meta());
 }
 
+export async function calendrier(req: Request, res: Response) {
+    res.json(await svc.calendrier(req.query.samu));
+}
+
 export async function calculer(req: Request, res: Response) {
     res.json(svc.calcul(req.body));
 }

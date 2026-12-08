@@ -24,6 +24,8 @@ export interface ParametresFormation {
 export interface SequenceFormation {
     /** Présent pour une séquence enregistrée */
     id?: number;
+    /** Identifiant stable, pour les inscriptions */
+    reference?: string | null;
     /** Vide : séquence mise de côté */
     date: string;
     debut: string;
@@ -69,6 +71,13 @@ export interface ResumePlanFormation {
     updated_at: string | null;
 }
 
+export interface CalendrierFormation {
+    zone: string | null;
+    /** Date → nom du jour férié */
+    feries: Record<string, string>;
+    vacances: Array<{ debut: string; fin: string; nom: string }>;
+}
+
 export type CouleursFormation = Record<TypeSequence, string>;
 
 export const apiFormations = {
@@ -79,7 +88,10 @@ export const apiFormations = {
             misesEnService: Record<string, string | null>;
             couleurs: CouleursFormation;
         }>('/affectation/formations/meta'),
-    calculer: (p: ParametresFormation) => api.post<CalculFormation>('/affectation/formations/calculer', p),
+    calculer: (p: ParametresFormation, samu_name: string) =>
+        api.post<CalculFormation>('/affectation/formations/calculer', { ...p, samu_name }),
+    calendrier: (samu: string) =>
+        api.get<CalendrierFormation>(`/affectation/formations/calendrier?samu=${encodeURIComponent(samu)}`),
     liste: () => api.get<{ plans: ResumePlanFormation[] }>('/affectation/formations'),
     supprimer: (samu: string) =>
         api.delete<{ success: boolean }>(`/affectation/formations/plan?samu=${encodeURIComponent(samu)}`),
