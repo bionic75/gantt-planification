@@ -4,6 +4,7 @@ import { idParam, sqlTimestamp, toInt } from '../../db/values.ts';
 import { badRequest, forbidden, notFound } from '../../lib/http-error.ts';
 import { checkCraLock, LINE_TYPES } from '../cra/cra.service.ts';
 import { generatePlanning } from './astreintes.planning.ts';
+import { assertDates } from './astreintes.dates.ts';
 
 const pad = (n: unknown) => String(n).padStart(2, '0');
 
@@ -85,6 +86,7 @@ export function listExperts() {
 /** Champs saisis : heures obligatoires, SAMU obligatoire sauf « tous les SAMU » */
 function lineData(b: any) {
     if (!b.heure_debut || !b.heure_fin) throw badRequest('Heures de début et fin requises');
+    if (b.date_debut && b.date_fin) assertDates(b.date_debut, b.date_fin);
     return {
         type: String(b.type),
         date_debut: String(b.date_debut),
@@ -174,7 +176,10 @@ export async function replaceMonth(userId: unknown, mois: unknown, annee: unknow
         );
     }
     const list = Array.isArray(lignes) ? lignes : [];
-    list.forEach(l => assertLineType(l?.type));
+    list.forEach(l => {
+        assertLineType(l?.type);
+        assertDates(l?.date_debut, l?.date_fin);
+    });
     const user_id = idParam(userId);
     await prisma.$transaction([
         prisma.astreinteHno.deleteMany({ where: { user_id, date_debut: monthRange(annee, mois) } }),
