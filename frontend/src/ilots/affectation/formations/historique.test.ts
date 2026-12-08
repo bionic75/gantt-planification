@@ -31,4 +31,27 @@ describe('annulation des modifications du planning', () => {
         expect(appels).toEqual([['supprimer', 8], ['ajouter'], ['modifier', 50, '10:00']]);
         expect(await h.annuler('SAMU 25')).toBe(false);
     });
+
+    it('annule d’un seul coup des modifications groupées (semaine supprimée)', async () => {
+        const remises: unknown[] = [];
+        const h = creerHistorique({
+            modifierSequence: async s => void remises.push([s.id, s.date]),
+            ajouterSequence: async () => ({ id: 50 }),
+            supprimerSequence: async () => undefined
+        });
+        h.noter({
+            type: 'groupe',
+            operations: [
+                { type: 'modifiee', avant: seq(1) },
+                { type: 'modifiee', avant: seq(2) }
+            ]
+        });
+        expect(h.taille.value).toBe(1);
+        await h.annuler('SAMU 25');
+        expect(remises).toEqual([
+            [2, '2030-01-09'],
+            [1, '2030-01-09']
+        ]);
+        expect(h.taille.value).toBe(0);
+    });
 });

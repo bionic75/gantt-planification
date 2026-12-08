@@ -2,6 +2,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
+import { oublier } from './formations.inscriptions.ts';
 import { relaisParDefaut, type Parametres } from './formations.calc.ts';
 
 interface SequenceFigee {
@@ -123,6 +124,7 @@ export async function supprimer(id: unknown) {
                 prisma.formationSequence.deleteMany({ where: { plan_id: plan.id } }),
                 prisma.formationPlan.delete({ where: { id: plan.id } })
             ]);
+        await oublier(samu_name);
     }
     return { samu_name };
 }

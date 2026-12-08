@@ -1138,3 +1138,46 @@ model FormationSequence {
   @@index([plan_id], map: "idx_formation_sequences_plan")
   @@map("formation_sequences")
 }
+
+/// Lien d'inscription d'un SAMU (accès sans compte, jeton aléatoire)
+model FormationLien {
+  id         Int     @id @default(autoincrement())
+  samu_name  String  @unique
+  token      String  @unique
+  auteur     String
+  created_at String? @default(dbgenerated("to_char(timezone('UTC'::text, now()), 'YYYY-MM-DD HH24:MI:SS'::text)"))
+
+  @@map("formation_liens")
+}
+
+/// Apprenant inscrit à une séquence, désignée par sa référence stable
+model FormationInscription {
+  id        Int     @id @default(autoincrement())
+  samu_name String
+  reference String
+  /// Date et heure de la séquence à l'inscription : un déplacement ultérieur est signalé
+  date      String
+  debut     String
+  nom       String
+  prenom    String
+  profil    String
+  email     String?
+
+  @@index([samu_name], map: "idx_formation_inscriptions_samu")
+  @@map("formation_inscriptions")
+}
+
+model FormationHistorique {
+  id             Int     @id @default(autoincrement())
+  samu_name      String
+  inscription_id Int
+  reference      String
+  action         String
+  ancienne       String?
+  nouvelle       String?
+  auteur         String
+  created_at     String? @default(dbgenerated("to_char(timezone('UTC'::text, now()), 'YYYY-MM-DD HH24:MI:SS'::text)"))
+
+  @@index([samu_name], map: "idx_formation_historiques_samu")
+  @@map("formation_historiques")
+}

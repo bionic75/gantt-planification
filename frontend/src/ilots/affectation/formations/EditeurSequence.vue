@@ -1,9 +1,9 @@
 <!-- Formations présentielles › contenu d'une cellule du planning -->
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
 import AppModal from '@/composants/AppModal.vue';
-import { LIBELLES_POPULATIONS } from './formations';
+import { estFiliere, LIBELLES_POPULATIONS } from './formations';
 
 const props = defineProps<{
     sequence: SequenceFormation;
@@ -33,6 +33,17 @@ const autre = (n = '') => !!n && !props.experts.includes(n) && !relais.includes(
 
 /** Formation des relais : place fixe */
 const fixe = props.sequence.population === 'RELAIS';
+
+/** Nom libre à la place d'une filière */
+const AUTRE_NOM = '*';
+const libre = ref(!estFiliere(props.sequence.population));
+const choix = computed({
+    get: () => (libre.value ? AUTRE_NOM : s.value.population),
+    set: v => {
+        libre.value = v === AUTRE_NOM;
+        s.value.population = libre.value ? '' : v;
+    }
+});
 
 /** Noms saisis pour les relais choisis (vide : « Relais n ») */
 const noms = ref(relais.map((_, i) => props.nomsRelais[i] ?? ''));
@@ -68,7 +79,7 @@ const valider = (date = s.value.date) =>
                 </label>
                 <label>
                     Population formée
-                    <select v-model="s.population">
+                    <select v-model="choix">
                         <option
                             v-for="(libelle, cle) in LIBELLES_POPULATIONS"
                             :key="cle"
@@ -77,7 +88,12 @@ const valider = (date = s.value.date) =>
                         >
                             {{ libelle }}
                         </option>
+                        <option v-if="!fixe" :value="AUTRE_NOM">Nom personnalisé…</option>
                     </select>
+                </label>
+                <label v-if="libre">
+                    Nom de la séquence
+                    <input v-model="s.population" type="text" maxlength="60" required />
                 </label>
             </fieldset>
             <div class="fp-champs">

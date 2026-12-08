@@ -10,7 +10,7 @@ import {
 } from '@/api/formations';
 import { useConfirmation } from '@/composants/confirmation';
 import EditeurSequence from './EditeurSequence.vue';
-import { ajouterJours, anomalies, compter, grille, placer, LIBELLES_POPULATIONS } from './formations';
+import { ajouterJours, anomalies, compter, grille, placer, libellePopulation } from './formations';
 import GrilleSemaine from './GrilleSemaine.vue';
 import { creerHistorique } from './historique';
 
@@ -21,6 +21,8 @@ const props = defineProps<{
     couleurs: CouleursFormation;
     /** Proposition : enregistre le planning et renvoie ses séquences ; null si abandon */
     retenir?: () => Promise<SequenceFormation[] | null>;
+    /** Apprenants inscrits par référence : déplacer ou supprimer leur séquence se confirme */
+    inscrits?: Record<string, number>;
 }>();
 const emit = defineEmits<{ change: []; renommer: [nomsRelais: string[]] }>();
 const confirmer = useConfirmation();
@@ -29,15 +31,36 @@ const salles = computed(() => props.plan.parametres.salles);
 const edition = computed(() => ({
     salles: salles.value.flatMap((s, i) => (s.positions > 0 ? [i] : [])),
     lundi: props.plan.parametres.lundi,
-    jusqua: jusqua.value
+    jusqua: jusqua.value,
+    retirees: retirees.value
 }));
 /** Dernière semaine ajoutée à la demande */
 const jusqua = ref('');
+/** Semaines supprimées : masquées tant qu'elles restent vides */
+const retirees = ref<string[]>([]);
 watch(
     () => props.samu,
-    () => (jusqua.value = '')
+    () => {
+        jusqua.value = '';
+        retirees.value = [];
+    }
+);
+// Une semaine qui retrouve des séquences (annulation, dépôt) n'est plus considérée comme supprimée
+watch(
+    () => props.plan.sequences,
+    sequences => {
+        retirees.value = retirees.value.filter(l => !sequences.some(s => s.date >= l && s.date <= ajouterJours(l, 6)));
+    }
 );
 function ajouterSemaine() {
+    // Une semaine supprimée au milieu du planning est d'abord rétablie
+    const affichees = grille(props.plan.sequences, edition.value).map(s => s.lundi);
+    const trou = [...retirees.value].sort().find(l => l < affichees.at(-1)! && !affichees.includes(l));
+    if (trou) {
+        retirees.value = retirees.value.filter(l => l !== trou);
+        return;
+    }
+    retirees.value = [];
     const dernier = grille(props.plan.sequences, edition.value).at(-1)!.lundi;
     jusqua.value = ajouterJours(dernier, 7);
 }
@@ -82,8 +105,13 @@ async function executer(action: () => Promise<unknown>) {
 /** Séquence telle qu'elle est enregistrée, avant la modification */
 const etat = (id: number) => props.plan.sequences.find(x => x.id === id);
 
-const enregistrer = (s: SequenceFormation, avant = s.id ? etat(s.id) : undefined) =>
-    executer(async () => {
+const nbInscrits = (s?: SequenceFormation) => (s?.reference && props.inscrits?.[s.reference]) || 0;
+const enregistrer = async (s: SequenceFormation, avant = s.id ? etat(s.id) : undefined) => {
+    const deplacee = !!avant && (avant.date !== s.date || avant.debut !== s.debut || avant.salle !== s.salle);
+    const n = nbInscrits(avant);
+    if (deplacee && n && !(await confirmer(`${n} apprenant(s) inscrit(s) à cette séquence. La déplacer ?`, 'Déplacer')))
+        return;
+    await executer(async () => {
         if (s.id) {
             await apiFormations.modifierSequence(s);
             if (avant) historique.noter({ type: 'modifiee', avant: { ...avant } });
@@ -92,6 +120,7 @@ const enregistrer = (s: SequenceFormation, avant = s.id ? etat(s.id) : undefined
             historique.noter({ type: 'ajoutee', id });
         }
     });
+};
 
 const annuler = () => executer(() => historique.annuler(props.samu));
 
@@ -108,8 +137,10 @@ onMounted(() => window.addEventListener('keydown', clavier));
 onBeforeUnmount(() => window.removeEventListener('keydown', clavier));
 
 async function supprimer(id: number) {
-    if (!(await confirmer('Supprimer cette séquence ?', 'Supprimer'))) return;
     const avant = etat(id);
+    const n = nbInscrits(avant);
+    const question = n ? `${n} apprenant(s) inscrit(s) à cette séquence. La supprimer ?` : 'Supprimer cette séquence ?';
+    if (!(await confirmer(question, 'Supprimer'))) return;
     await executer(async () => {
         await apiFormations.supprimerSequence(id);
         if (avant) historique.noter({ type: 'supprimee', avant: { ...avant } });
@@ -132,6 +163,40 @@ async function mettreSequenceDeCote(sequence: SequenceFormation) {
     erreur.value = '';
     const s = await enregistree(sequence);
     if (s) await enregistrer({ ...s, date: '' }, s);
+}
+/** Supprime une semaine ; ses séquences passent dans « Mises de côté » */
+async function retirerSemaine(lundi: string) {
+    erreur.value = '';
+    const fin = ajouterJours(lundi, 6);
+    const deLaSemaine = (liste: SequenceFormation[]) => liste.filter(s => s.date >= lundi && s.date <= fin);
+    let sequences = deLaSemaine(props.plan.sequences);
+    if (sequences.length) {
+        const n = sequences.reduce((total, s) => total + nbInscrits(s), 0);
+        const inscrits = n ? ` ${n} apprenant(s) y sont inscrit(s).` : '';
+        const question = `Supprimer cette semaine ? Ses ${sequences.length} séquence(s) passent dans « Mises de côté ».${inscrits}`;
+        if (!(await confirmer(question, 'Supprimer la semaine'))) return;
+        if (props.retenir) {
+            const enregistrees = await props.retenir();
+            if (!enregistrees) return;
+            historique.vider();
+            sequences = deLaSemaine(enregistrees);
+        }
+        await executer(async () => {
+            const faites: Array<{ type: 'modifiee'; avant: SequenceFormation }> = [];
+            try {
+                for (const s of sequences) {
+                    await apiFormations.modifierSequence({ ...s, date: '' });
+                    faites.push({ type: 'modifiee', avant: { ...s } });
+                }
+            } finally {
+                // Un seul « Annuler » remet toute la semaine, même après un échec en cours de route
+                if (faites.length) historique.noter({ type: 'groupe', operations: faites });
+            }
+        });
+        if (erreur.value) return;
+    }
+    retirees.value = [...retirees.value, lundi];
+    if (jusqua.value >= lundi) jusqua.value = ajouterJours(lundi, -7);
 }
 /** Contenu de la fenêtre ; des relais renommés le sont ensuite dans tout le plan */
 async function valider(s: SequenceFormation, nomsRelais?: string[]) {
@@ -167,8 +232,10 @@ async function mettreDeCote() {
 
 function ajouter() {
     erreur.value = '';
+    // Proposée au début de la formation, pour que l'agenda s'ouvre sur ses semaines (effacer : mise de côté)
+    const dates = props.plan.sequences.flatMap(s => (s.date ? [s.date] : [])).sort();
     choisie.value = {
-        date: '',
+        date: dates[0] ?? props.plan.parametres.lundi,
         debut: '09:00',
         fin: '10:30',
         salle: edition.value.salles[0] ?? 0,
@@ -218,6 +285,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 @cote="mettreSequenceDeCote"
                 @saisir="saisir"
                 @deposer="poser"
+                @retirer-semaine="retirerSemaine"
             />
             <button type="button" class="fp-bouton fp-plus" title="Ajouter une semaine" @click="ajouterSemaine">
                 <span aria-hidden="true">+</span> Ajouter une semaine
@@ -236,7 +304,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                 @click="modifier(s)"
             >
                 <strong>{{ h(s.debut) }} - {{ h(s.fin) }}</strong>
-                <span>{{ LIBELLES_POPULATIONS[s.population] }}</span>
+                <span>{{ libellePopulation(s.population) }}</span>
                 <small>{{ s.formateurs.join(' + ') }}</small>
                 <small v-if="s.reference" class="fp-ref">{{ s.reference }}</small>
             </button>

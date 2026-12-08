@@ -1,6 +1,6 @@
 <!-- Aide à l'affectation › « Planification des formations présentielles » : dimensionnement d'un SAMU, trois
      propositions de planning, planning retenu. Les étapes n'apparaissent qu'à la création ou à l'ouverture d'un plan ;
-     paramétrage (couleurs) dans une fenêtre. Inscriptions : livraison à venir. -->
+     paramétrage (couleurs) et inscriptions dans des fenêtres. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
@@ -20,10 +20,12 @@ import { surReouverture } from '@/ilots/activation';
 import { useSessionStore } from '@/stores/session';
 import IconeRubrique from '@/composants/IconeRubrique.vue';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
+import FenetreInscriptions from './FenetreInscriptions.vue';
 import FenetrePlanning from './FenetrePlanning.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
+import ModeleFormations from './ModeleFormations.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
 import PlanningEditable from './PlanningEditable.vue';
 import './formations.css';
@@ -439,14 +441,14 @@ surReouverture(() => void charger());
         <AppModal id="fpReglages" :opened="parametrage" title="Paramétrage des formations" @close="parametrage = false">
             <h3>Couleurs des séquences</h3>
             <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
+            <h3>Modèle d’export (PowerPoint et PDF)</h3>
+            <ModeleFormations v-if="parametrage" :admin="admin" />
         </AppModal>
-        <AppModal
-            id="fpInscriptions"
-            :opened="!!inscriptions"
-            :title="`Inscriptions : ${inscriptions?.samu_name ?? ''}`"
+        <FenetreInscriptions
+            v-if="inscriptions"
+            :samu="inscriptions.samu_name"
+            :admin="admin"
             @close="inscriptions = null"
-        >
-            <p>Lien SAMU, inscriptions des apprenants et feuilles d'émargement : livraison à venir.</p>
-        </AppModal>
+        />
     </div>
 </template>

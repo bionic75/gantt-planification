@@ -45,3 +45,9 @@ export const sondagePublicLimiters = {
     read: limiter(15 * MINUTE, 60, { skipSuccessfulRequests: true, keyGenerator: clientIp }),
     answer: limiter(15 * MINUTE, 60, { keyGenerator: clientIp })
 };
+
+/** Inscriptions aux formations (page du SAMU) : jetons inconnus comptés, saisies nombreuses mais bornées */
+export const inscriptionPubliqueLimiters = {
+    read: limiter(15 * MINUTE, 60, { skipSuccessfulRequests: true, keyGenerator: clientIp }),
+    write: limiter(15 * MINUTE, 600, { keyGenerator: clientIp })
+};

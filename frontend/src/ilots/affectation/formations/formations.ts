@@ -20,6 +20,12 @@ export const LIBELLES_POPULATIONS = {
     AUTRES: 'Filière Autres'
 };
 
+/** Une séquence ajoutée porte soit une filière, soit un nom libre */
+export const estFiliere = (population: string): population is keyof typeof LIBELLES_POPULATIONS =>
+    Object.hasOwn(LIBELLES_POPULATIONS, population);
+export const libellePopulation = (population: string) =>
+    estFiliere(population) ? LIBELLES_POPULATIONS[population] : population;
+
 export const formulaireVide = (): ParametresFormation => ({
     lundi: '',
     effectifs: { arm: 0, mru: 0, mrl: 0, osnp: 0, divers: 0 },
@@ -62,14 +68,18 @@ const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 const PLAGE = (DERNIERE_HEURE - PREMIERE_HEURE) * 60;
 
 /** @param edition modification : toutes les salles affichées, semaines continues jusqu'à `jusqua` au moins */
-export function grille(sequences: SequenceFormation[], edition?: { salles: number[]; lundi: string; jusqua?: string }) {
+export function grille(
+    sequences: SequenceFormation[],
+    edition?: { salles: number[]; lundi: string; jusqua?: string; retirees?: string[] }
+) {
     const placees = sequences.filter(s => s.date);
     let lundis = [...new Set(placees.map(s => lundiDe(s.date)))].sort();
     if (edition) {
         const premier = [lundiDe(edition.lundi), ...lundis].sort()[0]!;
         const dernier = [premier, ...lundis, edition.jusqua ?? premier].sort().at(-1)!;
         lundis = [];
-        for (let l = premier; l <= dernier; l = ajouterJours(l, 7)) lundis.push(l);
+        for (let l = premier; l <= dernier; l = ajouterJours(l, 7))
+            if (!edition.retirees?.includes(l) || placees.some(s => lundiDe(s.date) === l)) lundis.push(l);
     }
     return lundis.map(lundi => ({
         lundi,
@@ -189,7 +199,8 @@ export function compter(sequences: SequenceFormation[], e: ParametresFormation['
     const jours: Record<string, { jour: number; cumul: number }> = {};
     let formes = 0;
     for (const s of [...sequences].sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut))) {
-        if (!s.date || s.population === 'RELAIS') continue;
+        // Les séquences au nom libre ne forment pas les effectifs du dimensionnement
+        if (!s.date || (s.population !== 'AMU' && s.population !== 'AUTRES')) continue;
         const n = Math.min(s.capacite, reste[s.population]);
         reste[s.population] -= n;
         formes += n;

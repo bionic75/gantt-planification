@@ -28,6 +28,44 @@ export const affTplMeta = (t: any) =>
         ? { exists: true, name: t.name, size: t.size, uploadedAt: t.uploadedAt, uploadedBy: t.uploadedBy, info: t.info }
         : { exists: false };
 
+/** Fichier reçu (.pptx en base64) contrôlé et analysé : enregistrement à conserver */
+export async function affTplRecord(corps: any, auteur: string | null) {
+    const name = String((corps || {}).name || 'modele.pptx')
+        .replace(/[^\w.\- ()[\]éèêàùçôîï]+/gi, '_')
+        .slice(0, 120);
+    const b64 = String((corps || {}).data || '').replace(/^data:[^,]*,/, '');
+    if (!/\.pptx$/i.test(name)) throw new HttpError(400, 'Le modèle doit être un fichier PowerPoint (.pptx)');
+    const buf = Buffer.from(b64, 'base64');
+    if (buf.length < 1000 || buf.length > AFF_TPL_MAX)
+        throw new HttpError(400, 'Fichier vide ou trop volumineux (25 Mo maximum)');
+    const { default: JSZip } = await import('jszip');
+    let zip;
+    try {
+        zip = await JSZip.loadAsync(buf);
+    } catch {
+        throw new HttpError(400, 'Fichier PowerPoint illisible');
+    }
+    const A = await affTplAnalyze(zip);
+    const mm = (emu: number) => Math.round(emu / 360) / 100;
+    return {
+        name,
+        size: buf.length,
+        uploadedAt: new Date().toISOString(),
+        uploadedBy: auteur,
+        info: {
+            slideWidthMm: mm(A.W),
+            slideHeightMm: mm(A.H),
+            slides: A.slidePaths.length,
+            baseSlide: A.slidePaths.indexOf(A.base.path) + 1,
+            layout: A.layoutName,
+            cover: !!A.coverPath,
+            end: !!A.endPath,
+            zone: { wMm: mm(A.zone.w), hMm: mm(A.zone.h), xMm: mm(A.zone.x), yMm: mm(A.zone.y) }
+        },
+        b64: buf.toString('base64')
+    };
+}
+
 export function affTplBoxOf(xml: any) {
     const m = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(xml);
     return m ? { x: +m[1], y: +m[2], w: +m[3], h: +m[4] } : null;
@@ -223,7 +261,7 @@ export async function affTplBuild(tpl: any, pages: any, opt: any) {
         let xml = A.base.xml;
         xml = setText(xml, '<p:ph type="title"/>', opt.title);
         xml = setText(xml, '<p:ph type="body"[^>]*idx="13"', (opt.subtitles && opt.subtitles[i]) || opt.subtitle || '');
-        const pic = `<p:pic><p:nvPicPr><p:cNvPr id="900" name="Planning" descr="Planning des déploiements"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdPlanImg"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${z.x}" y="${z.y}"/><a:ext cx="${z.w}" cy="${z.h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+        const pic = `<p:pic><p:nvPicPr><p:cNvPr id="900" name="Planning" descr="${xmlEsc(opt.descr || 'Planning des déploiements')}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdPlanImg"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${z.x}" y="${z.y}"/><a:ext cx="${z.w}" cy="${z.h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
         xml = finish(xml.replace('</p:spTree>', pic + '</p:spTree>'), n + 1);
         add(
             xml,

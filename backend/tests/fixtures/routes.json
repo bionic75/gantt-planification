@@ -275,6 +275,11 @@
         "guard": "affectation"
     },
     {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/apprenants/:id",
+        "guard": "admin"
+    },
+    {
         "method": "POST",
         "path": "/api/affectation/formations/calculer",
         "guard": "affectation"
@@ -291,8 +296,78 @@
     },
     {
         "method": "GET",
+        "path": "/api/affectation/formations/destinataires",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/emargement",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/envoyer",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/export",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/inscriptions",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/inscriptions",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/inscriptions",
+        "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/inscriptions/:id",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/inscriptions/:id",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/formations/lien",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/lien",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
         "path": "/api/affectation/formations/meta",
         "guard": "affectation"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/formations/modele",
+        "guard": "affectation"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/modele",
+        "guard": "admin"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/formations/modele",
+        "guard": "admin"
     },
     {
         "method": "GET",
@@ -333,6 +408,11 @@
         "method": "DELETE",
         "path": "/api/affectation/formations/versions/:id",
         "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/formations/versions/:id/contenu",
+        "guard": "affectation"
     },
     {
         "method": "POST",
@@ -1083,6 +1163,26 @@
         "method": "GET",
         "path": "/api/ics-files/special-dates/all",
         "guard": "auth"
+    },
+    {
+        "method": "GET",
+        "path": "/api/inscriptions-publiques/:token",
+        "guard": "public"
+    },
+    {
+        "method": "POST",
+        "path": "/api/inscriptions-publiques/:token/apprenants",
+        "guard": "public"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/inscriptions-publiques/:token/apprenants/:id",
+        "guard": "public"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/inscriptions-publiques/:token/apprenants/:id",
+        "guard": "public"
     },
     {
         "method": "GET",

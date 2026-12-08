@@ -6,7 +6,7 @@ import {
     requireAuth,
     requireDeploiementsLecture
 } from '../../middlewares/auth.ts';
-import { sondagePublicLimiters } from '../../middlewares/rate-limit.ts';
+import { inscriptionPubliqueLimiters, sondagePublicLimiters } from '../../middlewares/rate-limit.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './affectation.controller.ts';
 import * as asana from './asana.controller.ts';
@@ -90,6 +90,34 @@ router.get('/affectation/formations/calendrier', requireAffectationAccess, h(for
 router.post('/affectation/formations/calculer', requireAffectationAccess, h(formations.calculer));
 router.get('/affectation/formations/plan', requireAffectationAccess, h(formations.plan));
 router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));
+router.get('/affectation/formations/export', requireAffectationAccess, h(formations.exporter));
+router.get('/affectation/formations/modele', requireAffectationAccess, h(formations.modele));
+router.put('/affectation/formations/modele', requireAdmin, h(formations.importerModele));
+router.delete('/affectation/formations/modele', requireAdmin, h(formations.supprimerModele));
+router.get('/affectation/formations/destinataires', requireAffectationAccess, h(formations.destinataires));
+router.post('/affectation/formations/envoyer', requireAffectationAccess, h(formations.envoyer));
+// Inscriptions : gestion par les comptes, page du SAMU sans compte (jeton), effacement réservé aux administrateurs
+router.get('/affectation/formations/inscriptions', requireAffectationAccess, h(formations.gestionInscriptions));
+router.post('/affectation/formations/inscriptions', requireAffectationAccess, h(formations.inscrire));
+router.put('/affectation/formations/inscriptions/:id', requireAffectationAccess, h(formations.modifierInscription));
+router.delete('/affectation/formations/inscriptions/:id', requireAffectationAccess, h(formations.retirerInscription));
+router.delete('/affectation/formations/inscriptions', requireAdmin, h(formations.effacerInscriptions));
+router.delete('/affectation/formations/apprenants/:id', requireAdmin, h(formations.effacerInscriptions));
+router.post('/affectation/formations/lien', requireAffectationAccess, h(formations.creerLien));
+router.delete('/affectation/formations/lien', requireAffectationAccess, h(formations.revoquerLien));
+router.get('/affectation/formations/emargement', requireAffectationAccess, h(formations.emargement));
+router.get('/inscriptions-publiques/:token', inscriptionPubliqueLimiters.read, h(formations.pageSamu));
+router.post('/inscriptions-publiques/:token/apprenants', inscriptionPubliqueLimiters.write, h(formations.pageInscrire));
+router.put(
+    '/inscriptions-publiques/:token/apprenants/:id',
+    inscriptionPubliqueLimiters.write,
+    h(formations.pageModifier)
+);
+router.delete(
+    '/inscriptions-publiques/:token/apprenants/:id',
+    inscriptionPubliqueLimiters.write,
+    h(formations.pageRetirer)
+);
 router.delete('/affectation/formations/plan', requireAdmin, h(formations.supprimerPlan));
 router.put('/affectation/formations', requireAffectationAccess, h(formations.enregistrer));
 router.post('/affectation/formations/versions', requireAffectationAccess, h(formations.enregistrerVersion));

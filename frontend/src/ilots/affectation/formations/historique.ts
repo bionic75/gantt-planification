@@ -2,7 +2,9 @@
 import { ref } from 'vue';
 import type { SequenceFormation } from '@/api/formations';
 
-export type Operation = { type: 'modifiee' | 'supprimee'; avant: SequenceFormation } | { type: 'ajoutee'; id: number };
+type Simple = { type: 'modifiee' | 'supprimee'; avant: SequenceFormation } | { type: 'ajoutee'; id: number };
+/** `groupe` : plusieurs modifications faites en un geste, annulées ensemble */
+export type Operation = Simple | { type: 'groupe'; operations: Simple[] };
 
 interface Actions {
     modifierSequence: (s: SequenceFormation) => Promise<unknown>;
@@ -16,6 +18,16 @@ export function creerHistorique(actions: Actions) {
     /** Une séquence supprimée puis recréée change d'identifiant */
     const nouveaux = new Map<number, number>();
     const actuel = (id: number): number => (nouveaux.has(id) ? actuel(nouveaux.get(id)!) : id);
+
+    async function defaire(samu: string, operation: Simple) {
+        if (operation.type === 'ajoutee') await actions.supprimerSequence(actuel(operation.id));
+        else if (operation.type === 'modifiee')
+            await actions.modifierSequence({ ...operation.avant, id: actuel(operation.avant.id!) });
+        else {
+            const { id } = await actions.ajouterSequence(samu, { ...operation.avant, id: undefined });
+            nouveaux.set(actuel(operation.avant.id!), id);
+        }
+    }
 
     return {
         taille,
@@ -33,13 +45,8 @@ export function creerHistorique(actions: Actions) {
             const operation = pile.pop();
             taille.value = pile.length;
             if (!operation) return false;
-            if (operation.type === 'ajoutee') await actions.supprimerSequence(actuel(operation.id));
-            else if (operation.type === 'modifiee')
-                await actions.modifierSequence({ ...operation.avant, id: actuel(operation.avant.id!) });
-            else {
-                const { id } = await actions.ajouterSequence(samu, { ...operation.avant, id: undefined });
-                nouveaux.set(actuel(operation.avant.id!), id);
-            }
+            if (operation.type !== 'groupe') await defaire(samu, operation);
+            else for (const o of [...operation.operations].reverse()) await defaire(samu, o);
             return true;
         }
     };

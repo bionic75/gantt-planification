@@ -30,6 +30,8 @@ export default defineConfig({
                 globales: fileURLToPath(new URL('./src/styles/globales.css', import.meta.url)),
                 // Page publique d'un sondage de date (frontend/pages/sondage.html)
                 sondage: fileURLToPath(new URL('./src/sondage.ts', import.meta.url)),
+                // Page d'inscription aux formations d'un SAMU (frontend/pages/inscriptions.html)
+                inscriptions: fileURLToPath(new URL('./src/inscriptions.ts', import.meta.url)),
                 // Application mobile (frontend/pages/mobile.html)
                 mobile: fileURLToPath(new URL('./src/mobile.ts', import.meta.url)),
                 // Aide en ligne (frontend/pages/aide.html, aide personnalisée)

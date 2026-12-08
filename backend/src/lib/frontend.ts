@@ -15,6 +15,7 @@ const MANIFEST = path.join(DIST_DIR, '.vite', 'manifest.json');
 const ENTREES = {
     'index.html': 'src/principal.ts',
     'sondage.html': 'src/sondage.ts',
+    'inscriptions.html': 'src/inscriptions.ts',
     'mobile.html': 'src/mobile.ts',
     'aide.html': 'src/aide.ts'
 };
@@ -152,6 +153,11 @@ export function envoyerIndex(req: Request, res: Response) {
 /** Page publique d'un sondage de date (/sondage/:jeton) */
 export function envoyerSondage(req: Request, res: Response) {
     res.type('html').send(pageHtml('sondage.html'));
+}
+
+/** Page d'inscription aux formations d'un SAMU (/inscriptions/:jeton) */
+export function envoyerInscriptions(req: Request, res: Response) {
+    res.type('html').send(pageHtml('inscriptions.html'));
 }
 
 /** Application mobile (/mobile depuis un téléphone, /mobile.html) */

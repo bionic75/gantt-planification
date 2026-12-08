@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-418 routes, par module (`backend/src/modules/<module>`) :
+439 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -49,6 +49,7 @@ Protections :
 | GET | `/api/theme` | public |
 | PUT | `/api/theme` | admin |
 | GET | `/api/version` | public |
+| GET | `/inscriptions/:token` | public |
 | GET | `/sondage/:token` | public |
 
 ## affectation
@@ -101,10 +102,25 @@ Protections :
 | POST | `/api/affectation/export/pptx` | affectation |
 | GET | `/api/affectation/formations` | affectation |
 | PUT | `/api/affectation/formations` | affectation |
+| DELETE | `/api/affectation/formations/apprenants/:id` | admin |
 | POST | `/api/affectation/formations/calculer` | affectation |
 | GET | `/api/affectation/formations/calendrier` | affectation |
 | PUT | `/api/affectation/formations/couleurs` | affectation |
+| GET | `/api/affectation/formations/destinataires` | affectation |
+| GET | `/api/affectation/formations/emargement` | affectation |
+| POST | `/api/affectation/formations/envoyer` | affectation |
+| GET | `/api/affectation/formations/export` | affectation |
+| GET | `/api/affectation/formations/inscriptions` | affectation |
+| POST | `/api/affectation/formations/inscriptions` | affectation |
+| DELETE | `/api/affectation/formations/inscriptions` | admin |
+| PUT | `/api/affectation/formations/inscriptions/:id` | affectation |
+| DELETE | `/api/affectation/formations/inscriptions/:id` | affectation |
+| POST | `/api/affectation/formations/lien` | affectation |
+| DELETE | `/api/affectation/formations/lien` | affectation |
 | GET | `/api/affectation/formations/meta` | affectation |
+| GET | `/api/affectation/formations/modele` | affectation |
+| PUT | `/api/affectation/formations/modele` | admin |
+| DELETE | `/api/affectation/formations/modele` | admin |
 | GET | `/api/affectation/formations/plan` | affectation |
 | DELETE | `/api/affectation/formations/plan` | admin |
 | POST | `/api/affectation/formations/sequences` | affectation |
@@ -113,6 +129,7 @@ Protections :
 | POST | `/api/affectation/formations/versions` | affectation |
 | PUT | `/api/affectation/formations/versions/:id` | affectation |
 | DELETE | `/api/affectation/formations/versions/:id` | admin |
+| PUT | `/api/affectation/formations/versions/:id/contenu` | affectation |
 | POST | `/api/affectation/formations/versions/:id/ouvrir` | affectation |
 | POST | `/api/affectation/import/asana-csv` | admin |
 | POST | `/api/affectation/import/asana-csv/apply` | admin |
@@ -143,6 +160,10 @@ Protections :
 | DELETE | `/api/affectation/template` | admin |
 | GET | `/api/affectation/template/preview` | affectation |
 | GET | `/api/affectation/users` | admin |
+| GET | `/api/inscriptions-publiques/:token` | public |
+| POST | `/api/inscriptions-publiques/:token/apprenants` | public |
+| PUT | `/api/inscriptions-publiques/:token/apprenants/:id` | public |
+| DELETE | `/api/inscriptions-publiques/:token/apprenants/:id` | public |
 | GET | `/api/sondages-publics/:token` | public |
 | POST | `/api/sondages-publics/:token/reponses` | public |
 

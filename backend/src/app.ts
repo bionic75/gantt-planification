@@ -16,7 +16,9 @@ import apiRoutes from './routes.ts';
 
 /** Valeurs des paramètres sensibles (jetons, clés, mots de passe) masquées dans une URL journalisée */
 export function maskSecrets(url: string) {
-    return url.replace(/([?&][^=&]*(?:token|key|password|secret|code)[^=&]*=)[^&]*/gi, '$1***');
+    return url
+        .replace(/([?&][^=&]*(?:token|key|password|secret|code)[^=&]*=)[^&]*/gi, '$1***')
+        .replace(/(\/(?:inscriptions|inscriptions-publiques)\/)(?!\d+(?:[/?]|$))[A-Za-z0-9_-]{20,}/g, '$1***');
 }
 
 /**

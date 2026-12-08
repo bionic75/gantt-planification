@@ -1138,3 +1138,46 @@ model FormationSequence {
   @@index([plan_id], map: "idx_formation_sequences_plan")
   @@map("formation_sequences")
 }
+
+/// Lien d'inscription d'un SAMU (accès sans compte, jeton aléatoire)
+model FormationLien {
+  id         Int     @id @default(autoincrement())
+  samu_name  String @db.VarChar(191)  @unique
+  token      String @db.VarChar(191)  @unique
+  auteur     String @db.LongText
+  created_at String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@map("formation_liens")
+}
+
+/// Apprenant inscrit à une séquence, désignée par sa référence stable
+model FormationInscription {
+  id        Int     @id @default(autoincrement())
+  samu_name String @db.VarChar(191)
+  reference String @db.LongText
+  /// Date et heure de la séquence à l'inscription : un déplacement ultérieur est signalé
+  date      String @db.LongText
+  debut     String @db.LongText
+  nom       String @db.LongText
+  prenom    String @db.LongText
+  profil    String @db.LongText
+  email     String? @db.LongText
+
+  @@index([samu_name], map: "idx_formation_inscriptions_samu")
+  @@map("formation_inscriptions")
+}
+
+model FormationHistorique {
+  id             Int     @id @default(autoincrement())
+  samu_name      String @db.VarChar(191)
+  inscription_id Int
+  reference      String @db.LongText
+  action         String @db.LongText
+  ancienne       String? @db.LongText
+  nouvelle       String? @db.LongText
+  auteur         String @db.LongText
+  created_at     String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
+
+  @@index([samu_name], map: "idx_formation_historiques_samu")
+  @@map("formation_historiques")
+}

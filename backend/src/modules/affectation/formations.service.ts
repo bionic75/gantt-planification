@@ -16,6 +16,7 @@ import {
 import { holidaysOfZone } from './ateliers.calc.ts';
 import { BUILTIN_HOLIDAYS, zoneOfDepartment } from './ateliers.data.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
+import { aDesInscrits, oublier } from './formations.inscriptions.ts';
 import { estEnregistre } from './formations.versions.ts';
 
 const CLE_COULEURS = 'formation_couleurs';
@@ -124,6 +125,8 @@ export async function enregistrer(corps: any) {
     const variante = corps?.variante as Variante | undefined;
     if (variante !== undefined && !VARIANTES.includes(variante)) throw badRequest('Proposition de planning inconnue');
     const parametres = parametresValides(corps?.parametres);
+    if (variante && (await aDesInscrits(samu)))
+        throw badRequest('Des apprenants sont inscrits : le planning ne peut plus être régénéré');
     const planning = variante ? genererPlanning(parametres, variante, departementDe(samu)) : null;
 
     return prisma.$transaction(async tx => {
@@ -183,7 +186,6 @@ function verifierPauses(s: { debut: string; fin: string }, autres: Array<{ debut
 }
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const POPULATIONS = ['RELAIS', 'AMU', 'AUTRES'] as const;
 
 /** Séquence saisie, contrôlée par rapport au plan ; date vide : séquence mise de côté */
 async function sequenceValide(corps: any, plan: { id: number; parametres: string }, id?: number) {
@@ -196,8 +198,9 @@ async function sequenceValide(corps: any, plan: { id: number; parametres: string
     if (!HEURE.test(debut) || !HEURE.test(fin) || debut >= fin) throw badRequest('Horaires invalides');
     const salle = Number(corps?.salle);
     if (!Number.isInteger(salle) || !p.salles[salle]) throw badRequest('Salle inconnue');
-    const population = corps?.population as (typeof POPULATIONS)[number];
-    if (!POPULATIONS.includes(population)) throw badRequest('Population invalide');
+    // Filière connue, ou nom libre d'une séquence ajoutée hors du plan initial
+    const population = String(corps?.population ?? '').trim();
+    if (!population || population.length > 60) throw badRequest('Nom de séquence invalide (1 à 60 caractères)');
     if (!Array.isArray(corps?.formateurs) || corps.formateurs.length > 6) throw badRequest('Formateurs invalides');
     const formateurs = (corps.formateurs as unknown[]).map(f => String(f).trim().slice(0, 100)).filter(Boolean);
     const couleur = corps?.couleur || null;
@@ -328,5 +331,6 @@ export async function supprimerPlan(samu: unknown) {
         prisma.formationSequence.deleteMany({ where: { plan_id: plan.id } }),
         prisma.formationPlan.delete({ where: { id: plan.id } })
     ]);
+    await oublier(plan.samu_name);
     return { samu_name: plan.samu_name };
 }

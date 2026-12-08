@@ -9,8 +9,10 @@ import {
     type ResumePlanFormation,
     type TypeSequence
 } from '@/api/formations';
+import { apiGestion } from '@/api/inscriptions';
 import AppModal from '@/composants/AppModal.vue';
 import { useConfirmation } from '@/composants/confirmation';
+import ChampDestinataires from '@/ilots/rida/ChampDestinataires.vue';
 import { LIBELLES_TYPES } from './formations';
 import PlanningEditable from './PlanningEditable.vue';
 
@@ -24,6 +26,7 @@ const id = ref(props.ligne.id);
 const plan = ref<PlanFormation | null>(null);
 /** Change à chaque rétablissement : la grille repart avec un historique d'annulation vide */
 const reprise = ref(0);
+const inscrits = ref<Record<string, number>>({});
 const erreur = ref('');
 const message = ref('');
 const modifie = computed(() => !!plan.value && !plan.value.enregistre);
@@ -54,6 +57,8 @@ onMounted(() =>
             await apiFormations.ouvrirVersion(id.value);
         }
         await relire();
+        const etat = await apiGestion.lire(samu);
+        inscrits.value = Object.fromEntries(etat.sequences.map(s => [s.reference, s.inscrits.length]));
     })
 );
 
@@ -85,6 +90,21 @@ const retablir = () =>
         reprise.value++;
         emit('change');
     });
+
+/** Envoi par mail du planning affiché, en PDF joint */
+const courriel = ref(false);
+const adresses = ref<string[]>([]);
+const texteMail = ref('');
+const envoi = ref(false);
+const envoyer = async () => {
+    envoi.value = true;
+    await tenter(async () => {
+        const r = await apiFormations.envoyer(samu, adresses.value, texteMail.value);
+        courriel.value = false;
+        message.value = `Planning envoyé à ${r.destinataires} destinataire(s).`;
+    });
+    envoi.value = false;
+};
 
 async function fermer() {
     if (id.value && modifie.value) {
@@ -122,8 +142,33 @@ async function fermer() {
                         Annuler les modifications
                     </button>
                 </div>
-                <span v-if="modifie" class="fp-aide">Modifications non enregistrées.</span>
+                <div v-if="plan?.sequences.some(s => s.date)" class="fp-vues" role="group" aria-label="Diffusion">
+                    <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'pptx')" download>PowerPoint</a>
+                    <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'pdf')" download>PDF</a>
+                    <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'xlsx')" download>Excel</a>
+                    <button type="button" class="fp-bouton" :aria-expanded="courriel" @click="courriel = !courriel">
+                        Envoyer par mail
+                    </button>
+                </div>
             </div>
+            <p v-if="modifie" class="fp-aide">
+                Modifications non enregistrées (les exports et le mail reprennent le planning affiché).
+            </p>
+            <form v-if="courriel" class="fp-courriel" @submit.prevent="envoyer">
+                <ChampDestinataires
+                    v-model="adresses"
+                    libelle="Destinataires"
+                    :chercher="apiFormations.destinataires"
+                    aide="Comptes proposés dès les premières lettres ; adresses extérieures acceptées (Entrée pour valider)."
+                />
+                <label>
+                    Message (facultatif)
+                    <textarea v-model="texteMail" rows="3" maxlength="4000"></textarea>
+                </label>
+                <button type="submit" class="fp-bouton fp-bouton--principal" :disabled="!adresses.length || envoi">
+                    {{ envoi ? 'Envoi…' : 'Envoyer le planning en PDF' }}
+                </button>
+            </form>
             <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
             <p v-if="erreur" class="fp-alerte" role="alert">{{ erreur }}</p>
             <template v-if="plan">
@@ -133,6 +178,7 @@ async function fermer() {
                     :plan="plan"
                     :experts="experts"
                     :couleurs="couleurs"
+                    :inscrits="inscrits"
                     @change="modification"
                     @renommer="renommer"
                 />

@@ -12,7 +12,8 @@ import {
     deposer,
     grille as miseEnGrille,
     placer,
-    compter
+    compter,
+    libellePopulation
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -186,5 +187,35 @@ describe('formateurs entre salles', () => {
         const ailleurs = seq({ id: 1, salle: 1 });
         const aPlacer = seq({ id: 2, date: '2030-01-10', debut: '09:00', fin: '10:30' });
         expect(placer([ailleurs], aPlacer, '2030-01-09', 0, 9 * 60)).toMatchObject({ debut: '12:00' });
+    });
+});
+
+describe('semaine retirée', () => {
+    const edition = { salles: [0], lundi: '2030-01-07', jusqua: '2030-01-21', retirees: ['2030-01-14'] };
+    const lundis = (sequences: SequenceFormation[]) => miseEnGrille(sequences, edition).map(s => s.lundi);
+
+    it('masquée tant qu’elle est vide', () => {
+        expect(lundis([seq({ date: '2030-01-07' }) as SequenceFormation])).toEqual(['2030-01-07', '2030-01-21']);
+    });
+    it('réaffichée dès qu’une séquence y revient', () => {
+        expect(lundis([seq({ date: '2030-01-15' }) as SequenceFormation])).toContain('2030-01-14');
+    });
+});
+
+describe('séquence au nom personnalisé', () => {
+    it('s’affiche sous son nom et ne compte pas dans les agents formés', () => {
+        expect(libellePopulation('Atelier DSI')).toBe('Atelier DSI');
+        expect(libellePopulation('AMU')).toBe('Filière AMU');
+        const seance = {
+            date: '2030-01-09',
+            debut: '09:00',
+            fin: '10:30',
+            salle: 0,
+            population: 'Atelier DSI',
+            type: 'ans_autres' as const,
+            formateurs: [],
+            capacite: 12
+        };
+        expect(compter([seance], { arm: 10, mru: 0, mrl: 10, osnp: 0, divers: 0 }).formes).toBe(0);
     });
 });
