@@ -57,37 +57,62 @@ async function charger() {
     }
 }
 
-async function ouvrirPlan(nom: string) {
-    ouvertes.value.etape1 = true;
-    ouvertes.value.etape2 = true;
-    await choisirSamu(nom);
+async function ouvrirPlan(ligne: ResumePlanFormation) {
+    const nom = ligne.samu_name;
+    try {
+        if (ligne.id) {
+            const enCours = (await apiFormations.lire(nom)).plan;
+            const question = `Le planning en cours de ${nom} a des modifications non enregistrées : elles seront perdues.`;
+            if (enCours?.sequences.length && !enCours.enregistre && !(await confirmer(question, 'Ouvrir'))) return;
+            await apiFormations.ouvrirVersion(ligne.id);
+        }
+        ouvertes.value.etape1 = true;
+        ouvertes.value.etape2 = true;
+        await choisirSamu(nom);
+    } catch (e) {
+        erreur.value = texte(e);
+    }
 }
 
-async function supprimerPlan(nom: string) {
-    const question = `Attention : le plan de formation de ${nom} et toutes ses séquences seront définitivement supprimés. Cette action est irréversible.`;
+async function supprimerPlan(ligne: ResumePlanFormation) {
+    const nom = ligne.samu_name;
+    const question = ligne.id
+        ? `Attention : ce planning enregistré de ${nom} sera définitivement supprimé. Cette action est irréversible.`
+        : `Attention : le plan de formation de ${nom} et toutes ses séquences seront définitivement supprimés. Cette action est irréversible.`;
     if (!(await confirmer(question, 'Supprimer définitivement'))) return;
     try {
-        await apiFormations.supprimer(nom);
-        if (samu.value === nom) {
-            plan.value = null;
-            vue.value = 'court';
-            message.value = '';
-        }
+        if (ligne.id) await apiFormations.supprimerVersion(ligne.id);
+        else await apiFormations.supprimer(nom);
+        if (samu.value === nom) await choisirSamu(nom);
         plans.value = (await apiFormations.liste()).plans;
     } catch (e) {
         erreur.value = texte(e);
     }
 }
 
-async function validerPlan(nom: string, valide: boolean) {
+async function validerPlan(id: number, valide: boolean) {
     try {
-        await apiFormations.valider(nom, valide);
+        await apiFormations.validerVersion(id, valide);
         erreur.value = '';
     } catch (e) {
         erreur.value = texte(e);
     }
-    // Relue même après un échec : la case reflète ce qui est enregistré
+    // Relue même après un échec : les cases reflètent ce qui est enregistré
     plans.value = (await apiFormations.liste()).plans;
+}
+
+/** « Enregistrer le planning » : la proposition affichée devient d'abord le plan en cours */
+async function enregistrerPlanning() {
+    if (vue.value !== 'enregistre' && !(await retenir())) return;
+    try {
+        await apiFormations.enregistrerVersion(samu.value);
+        await relire();
+        erreur.value = '';
+        message.value = `Planning enregistré pour ${samu.value}.`;
+        ouvertes.value.liste = true;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
 }
 
 async function choisirSamu(nom: string) {
@@ -168,7 +193,8 @@ async function retenir() {
     if (!variante || !samu.value) return null;
     if (
         plan.value?.sequences.length &&
-        !(await confirmer(`Remplacer le planning déjà enregistré pour ${samu.value} ?`, 'Remplacer'))
+        !plan.value.enregistre &&
+        !(await confirmer(`Remplacer le planning en cours, non enregistré, de ${samu.value} ?`, 'Remplacer'))
     )
         return null;
     try {
@@ -176,7 +202,7 @@ async function retenir() {
         plan.value = (await apiFormations.lire(samu.value)).plan;
         vue.value = 'enregistre';
         plans.value = (await apiFormations.liste()).plans;
-        message.value = `Planning enregistré pour ${samu.value}.`;
+        message.value = '';
         return plan.value?.sequences ?? null;
     } catch (e) {
         erreur.value = texte(e);
@@ -290,7 +316,7 @@ surReouverture(() => void charger());
                         :aria-pressed="vue === 'enregistre'"
                         @click="vue = 'enregistre'"
                     >
-                        Planning enregistré
+                        Planning en cours
                     </button>
                     <button
                         v-for="p in propositions"
@@ -304,13 +330,13 @@ surReouverture(() => void charger());
                     </button>
                 </div>
                 <button
-                    v-if="vue !== 'enregistre' && planAffiche && couleurs"
+                    v-if="planAffiche && couleurs"
                     type="button"
                     class="fp-bouton fp-bouton--retenir"
                     :disabled="!samu"
-                    @click="retenir"
+                    @click="enregistrerPlanning"
                 >
-                    Retenir ce planning
+                    Enregistrer le planning
                 </button>
             </div>
             <p v-if="calcul?.identiques.length" class="fp-aide">

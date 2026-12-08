@@ -55,6 +55,8 @@ export interface CalculFormation {
 }
 
 export interface PlanFormation {
+    /** Le plan en cours figure déjà parmi les plannings enregistrés */
+    enregistre?: boolean;
     id: number;
     variante: VarianteFormation;
     parametres: ParametresFormation;
@@ -62,7 +64,14 @@ export interface PlanFormation {
 }
 
 export interface ResumePlanFormation {
+    /** null : plan en cours jamais enregistré */
+    id: number | null;
     valide: boolean;
+    auteur: string;
+    created_at: string | null;
+    semaines: number;
+    formes: number;
+    salles: number;
     samu_name: string;
     variante: VarianteFormation;
     debut: string | null;
@@ -104,8 +113,12 @@ export const apiFormations = {
     supprimerSequence: (id: number) => api.delete<{ id: number }>(`/affectation/formations/sequences/${id}`),
     enregistrer: (samu_name: string, parametres: ParametresFormation, variante?: VarianteFormation) =>
         api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
-    valider: (samu_name: string, valide: boolean) =>
-        api.put<{ success: boolean }>('/affectation/formations/validation', { samu_name, valide }),
+    enregistrerVersion: (samu_name: string) =>
+        api.post<{ id: number }>('/affectation/formations/versions', { samu_name }),
+    validerVersion: (id: number, valide: boolean) =>
+        api.put<{ success: boolean }>(`/affectation/formations/versions/${id}`, { valide }),
+    ouvrirVersion: (id: number) => api.post<{ success: boolean }>(`/affectation/formations/versions/${id}/ouvrir`, {}),
+    supprimerVersion: (id: number) => api.delete<{ success: boolean }>(`/affectation/formations/versions/${id}`),
     couleurs: (couleurs: Partial<CouleursFormation>) =>
         api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })
 };

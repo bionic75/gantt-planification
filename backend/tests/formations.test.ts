@@ -276,21 +276,63 @@ describe('vendredi après-midi, validation et liste', () => {
         expect(r.relais.necessaires).toBe(2 * gros.salles.length);
     });
 
-    it('validation du planning, annulée quand un nouveau planning est retenu', async () => {
-        await admin.put('/api/affectation/formations', corps);
-        expect((await resume()).valide).toBe(false);
-        const url = '/api/affectation/formations/validation';
-        expect((await admin.put(url, { samu_name: 'SAMU 25', valide: true })).status).toBe(200);
-        expect((await resume()).valide).toBe(true);
-        await admin.put('/api/affectation/formations', corps);
-        expect((await resume()).valide).toBe(false);
-        expect((await admin.put(url, { samu_name: 'inconnu', valide: true })).status).toBe(404);
-    });
-
     it('liste : les séquences mises de côté ne comptent plus', async () => {
+        await admin.put('/api/affectation/formations', corps);
         const avant = await resume();
         const s = (await lire()).sequences.find((x: any) => x.population !== 'RELAIS');
         await admin.put(`/api/affectation/formations/sequences/${s.id}`, { ...s, date: '' });
         expect((await resume()).sequences).toBe(avant.sequences - 1);
+    });
+});
+
+describe('plannings enregistrés', () => {
+    const base = '/api/affectation/formations';
+    const lignes = async () => (await admin.get(base)).data.plans.filter((p: any) => p.samu_name === 'SAMU 25');
+    const enregistres = async () => (await lignes()).filter((p: any) => p.id);
+    const sauver = () => admin.post(`${base}/versions`, { samu_name: 'SAMU 25' });
+
+    it('chaque enregistrement ajoute une ligne horodatée avec ses caractéristiques', async () => {
+        await admin.put(base, corps);
+        expect((await lire()).enregistre).toBe(false);
+        expect((await sauver()).status).toBe(200);
+        expect((await sauver()).status).toBe(200);
+        const [recente, ancienne] = await enregistres();
+        expect(recente.id).toBeGreaterThan(ancienne.id);
+        expect(recente).toMatchObject({ variante: 'court', valide: false, salles: 1, apprenants: 36, formes: 36 });
+        expect(recente.created_at).toMatch(/^\d{4}-\d{2}-\d{2} /);
+        expect(recente.auteur).not.toBe('');
+        expect(recente.semaines).toBeGreaterThan(0);
+        expect((await lire()).enregistre).toBe(true);
+    });
+
+    it('une seule validée par SAMU', async () => {
+        const [a, b] = await enregistres();
+        const valider = (id: number, valide: boolean) => admin.put(`${base}/versions/${id}`, { valide });
+        await valider(a.id, true);
+        await valider(b.id, true);
+        expect((await enregistres()).filter((p: any) => p.valide).map((p: any) => p.id)).toEqual([b.id]);
+        await valider(b.id, false);
+        expect((await enregistres()).some((p: any) => p.valide)).toBe(false);
+        expect((await valider(999999, true)).status).toBe(404);
+    });
+
+    it('ouvrir une ancienne ligne la reprend sans la modifier', async () => {
+        const [recente] = await enregistres();
+        const avant = (await lire()).sequences;
+        const s = avant.find((x: any) => x.population !== 'RELAIS');
+        await admin.put(`${base}/sequences/${s.id}`, { ...s, date: '' });
+        expect((await lire()).enregistre).toBe(false);
+        expect((await admin.post(`${base}/versions/${recente.id}/ouvrir`)).status).toBe(200);
+        const apres = await lire();
+        expect(apres.enregistre).toBe(true);
+        const refs = (l: any[]) => l.map(x => `${x.reference} ${x.date}`).sort();
+        expect(refs(apres.sequences)).toEqual(refs(avant));
+        expect((await enregistres())[0].sequences).toBe(recente.sequences);
+    });
+
+    it('suppression d’une ligne ; la dernière retire aussi le plan en cours', async () => {
+        for (const p of await enregistres()) expect((await admin.delete(`${base}/versions/${p.id}`)).status).toBe(200);
+        expect(await lignes()).toEqual([]);
+        expect(await lire()).toBeNull();
     });
 });

@@ -1,13 +1,22 @@
-<!-- Plans de formation enregistrés, tous SAMU confondus -->
+<!-- Plannings de formation enregistrés, tous SAMU confondus ; une seule ligne validée par SAMU -->
 <script setup lang="ts">
 import type { ResumePlanFormation } from '@/api/formations';
 import { etatPlan, LIBELLES_VARIANTES } from './formations';
 
 defineProps<{ plans: ResumePlanFormation[]; samu: string; admin: boolean }>();
-defineEmits<{ ouvrir: [samu: string]; supprimer: [samu: string]; valider: [samu: string, valide: boolean] }>();
+defineEmits<{
+    ouvrir: [ligne: ResumePlanFormation];
+    supprimer: [ligne: ResumePlanFormation];
+    valider: [id: number, valide: boolean];
+}>();
 
 const aujourdhui = new Date().toLocaleDateString('sv-SE');
 const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
+/** Horodatage enregistré en temps universel, affiché à l'heure locale */
+const horodatage = (d: string | null) =>
+    d
+        ? new Date(`${d.replace(' ', 'T')}Z`).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+        : 'Non enregistré';
 </script>
 
 <template>
@@ -17,42 +26,50 @@ const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—'
             <thead>
                 <tr>
                     <th>SAMU</th>
+                    <th>Enregistré le</th>
+                    <th>Par</th>
                     <th>Du</th>
                     <th>Au</th>
                     <th>État</th>
+                    <th>Semaines</th>
                     <th>Séquences</th>
-                    <th>Apprenants</th>
-                    <th>Proposition retenue</th>
+                    <th>Agents formés</th>
+                    <th>Salles</th>
+                    <th>Proposition</th>
+                    <th>Validé</th>
                     <th><span class="fp-cache">Action</span></th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="p in plans" :key="p.samu_name" :class="{ 'fp-courant': p.samu_name === samu }">
+                <tr v-for="p in plans" :key="p.id ?? p.samu_name" :class="{ 'fp-courant': p.samu_name === samu }">
                     <td>{{ p.samu_name }}</td>
+                    <td>{{ horodatage(p.created_at) }}</td>
+                    <td>{{ p.auteur || '—' }}</td>
                     <td>{{ jour(p.debut) }}</td>
                     <td>{{ jour(p.fin) }}</td>
                     <td>{{ etatPlan(p, aujourdhui) }}</td>
+                    <td>{{ p.semaines }}</td>
                     <td>{{ p.sequences }}</td>
-                    <td>{{ p.apprenants }}</td>
+                    <td>{{ p.formes }} / {{ p.apprenants }}</td>
+                    <td>{{ p.salles }}</td>
+                    <td>{{ LIBELLES_VARIANTES[p.variante] ?? '—' }}</td>
                     <td>
-                        <label v-if="p.variante" class="fp-validation">
-                            <input
-                                type="checkbox"
-                                :checked="p.valide"
-                                :aria-label="`Planning validé pour ${p.samu_name}`"
-                                @change="$emit('valider', p.samu_name, ($event.target as HTMLInputElement).checked)"
-                            />
-                            {{ LIBELLES_VARIANTES[p.variante] }}
-                            <strong v-if="p.valide" class="fp-succes">Validé</strong>
-                        </label>
+                        <input
+                            v-if="p.id"
+                            type="checkbox"
+                            class="fp-validation"
+                            :checked="p.valide"
+                            :aria-label="`Planning validé pour ${p.samu_name}, enregistré le ${horodatage(p.created_at)}`"
+                            @change="$emit('valider', p.id, ($event.target as HTMLInputElement).checked)"
+                        />
                         <template v-else>—</template>
                     </td>
-                    <td>
+                    <td class="fp-actions">
                         <button
                             type="button"
                             class="fp-bouton"
                             :aria-label="`Ouvrir le plan de ${p.samu_name}`"
-                            @click="$emit('ouvrir', p.samu_name)"
+                            @click="$emit('ouvrir', p)"
                         >
                             Ouvrir
                         </button>
@@ -61,7 +78,7 @@ const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—'
                             type="button"
                             class="fp-bouton fp-bouton--danger"
                             :aria-label="`Supprimer le plan de ${p.samu_name}`"
-                            @click="$emit('supprimer', p.samu_name)"
+                            @click="$emit('supprimer', p)"
                         >
                             Supprimer
                         </button>

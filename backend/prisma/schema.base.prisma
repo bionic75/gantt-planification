@@ -1096,11 +1096,24 @@ model FormationPlan {
   /// JSON : paramètres du dimensionnement
   parametres String
   variante   String
-  valide     Int     @default(0)
   created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
   updated_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
 
   @@map("formation_plans")
+}
+
+/// Planning enregistré : photo figée du plan en cours, jamais modifiée
+model FormationVersion {
+  id         Int     @id @default(autoincrement())
+  samu_name  String
+  /// JSON : paramètres, proposition et séquences
+  contenu    String
+  auteur     String
+  /// Une seule validée par SAMU
+  valide     Int     @default(0)
+  created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
+
+  @@map("formation_versions")
 }
 
 /// Séquence d'un plan de formation
