@@ -329,7 +329,6 @@ export function calculer(p: Parametres, departement = '') {
     const amu = p.effectifs.arm + p.effectifs.mru;
     const autres = p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers;
     const salles = p.salles.filter(s => s.positions > 0).length;
-    const semaines = plannings[0]!.semaines;
     const relais = {
         amu: p.relaisAmu ?? relaisParDefaut(amu),
         autres: p.relaisAutres ?? relaisParDefaut(autres),
