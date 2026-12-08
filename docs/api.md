@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-439 routes, par module (`backend/src/modules/<module>`) :
+440 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -95,6 +95,7 @@ Protections :
 | PUT | `/api/affectation/deployment-statuses-order` | admin |
 | PUT | `/api/affectation/deployment-statuses/:id` | admin |
 | DELETE | `/api/affectation/deployment-statuses/:id` | admin |
+| GET | `/api/affectation/doublons` | admin |
 | GET | `/api/affectation/events` | affectation |
 | GET | `/api/affectation/export-config` | affectation |
 | PUT | `/api/affectation/export-config` | admin |

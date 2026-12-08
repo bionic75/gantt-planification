@@ -2,13 +2,29 @@
 // synchronisation vers la planification et les événements, suppression, import CSV Asana, configuration
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, startServer } from './helpers/server.ts';
-import { createExpert, createResource, createUser, loginAs } from './helpers/fixtures.ts';
+import * as fixtures from './helpers/fixtures.ts';
+import { createUser, loginAs, rendreDisponible } from './helpers/fixtures.ts';
 import type { TestServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 
 let server: TestServer;
 let admin: Client;
 let seq = 0;
+
+// Seul un expert disponible est affectable : ressources créées « 2 - Disponible » sur la période des scénarios
+const PERIODE = ['2027-01-04', '2027-04-30'] as const;
+async function createResource(client: Client) {
+    const r = await fixtures.createResource(client);
+    await rendreDisponible(client, r.id, ...PERIODE);
+    return r;
+}
+/** Grille cochée avant que la planification soit renseignée d'office : cases restées « disponible » */
+const resteeDisponible = (id: number) => rendreDisponible(admin, id, '2027-03-01', '2027-03-14');
+async function createExpert(client: Client) {
+    const e = await fixtures.createExpert(client);
+    await rendreDisponible(client, e.resource.id, ...PERIODE);
+    return e;
+}
 
 beforeAll(async () => {
     server = await startServer();
@@ -181,9 +197,12 @@ describe('ressources affectées', () => {
         });
         const av = (await admin.get(`/api/affectation/projects/${p.id}/availability/visite_metier`)).data;
         expect(av.total).toBe(6);
-        expect(av.availability[a.id]).toMatchObject({ free: 1, leave: 1, ans: 1, here: 0, other: 0 });
+        expect(av.availability[a.id]).toMatchObject({ free: 4, leave: 1, ans: 1, here: 0, other: 0 });
         expect(av.availability[c.id]).toMatchObject({ other: 1, others: ['SAMU 13'] });
 
+        // En congés un des jours : refusé, puis affectable une fois la case redevenue disponible
+        expect((await put('visite_metier', [a.id, b.id])).status).toBe(409);
+        await rendreDisponible(admin, a.id, '2027-03-01', '2027-03-03');
         expect((await put('visite_metier', [a.id, b.id])).data).toEqual({ resource_ids: [a.id, b.id] });
         expect((await put('vft', [a.id])).data).toEqual({ resource_ids: [a.id] });
         expect((await project(p.id)).assignments).toEqual({ visite_metier: [a.id, b.id], vft: [a.id] });
@@ -257,6 +276,7 @@ describe('journées d’intervention par étape', () => {
         const av = (await admin.get(`/api/affectation/projects/${p.id}/availability/vft`)).data;
         expect(av.dates).toHaveLength(7);
         // Planification : 3 jours × 2 demi-journées, dont les week-ends
+        await resteeDisponible(a.id);
         const sync = (await admin.get(`/api/affectation/projects/${p.id}/sync/vft`)).data;
         expect(sync.resources[0].toWrite).toBe(6);
         const applied = await admin.post(`/api/affectation/projects/${p.id}/sync/vft`, {
@@ -305,6 +325,7 @@ describe('journées d’intervention par étape', () => {
         const p = await createProject(samu, periods);
         const a = await createResource(admin);
         await days(p.id)({ days: { '2027-03-09': [a.id], '2027-03-11': [a.id] } });
+        await resteeDisponible(a.id);
         const sync = (await admin.get(`/api/affectation/projects/${p.id}/sync/vft`)).data;
         // 2 journées × 2 demi-journées (et non les 5 jours de l'étape)
         expect(sync.resources[0].toWrite).toBe(4);
@@ -428,6 +449,11 @@ describe('synchronisation vers la planification et les événements', () => {
         await admin.post(`${url}/sync/visite_metier`, { planning: { resource_ids: [resource.id] } });
         // La journée du mardi est décochée dans la grille, mais la planification la garde
         expect((await put({ '2027-03-01': [resource.id] })).status).toBe(200);
+        for (const h of ['AM', 'PM'])
+            await admin.post('/api/schedule', {
+                [`${resource.id}_activity_2027-03-02_${h}`]: '3',
+                [`${resource.id}_localisation_2027-03-02_${h}`]: `🚨 SAMU ${samu.no}`
+            });
         const preview = (await admin.get(`${url}/sync/visite_metier`)).data.resources[0];
         expect(preview).toMatchObject({ toWrite: 0, done: 2, extraCount: 2 });
         expect(preview.extra).toEqual(['2027-03-02_AM', '2027-03-02_PM']);
@@ -454,6 +480,7 @@ describe('synchronisation vers la planification et les événements', () => {
         const put = (days: any) => admin.put(`${url}/assignment-days/visite_metier`, { days });
         const cell = (k: any, v: any) => admin.post('/api/schedule', { [`${resource.id}_${k}`]: v });
         expect((await put({ '2027-03-01': [resource.id], '2027-03-02': [resource.id] })).status).toBe(200);
+        await resteeDisponible(resource.id);
         await cell('available_2027-03-01_AM', '1'); // indisponible : peut être écrasé
         await cell('available_2027-03-02_AM', '3'); // congés : jamais écrasés
         const first = (await admin.get(`${url}/sync/visite_metier`)).data.resources[0];
@@ -488,6 +515,7 @@ describe('synchronisation vers la planification et les événements', () => {
         const p = await createProject(samu);
         const { user, resource } = await createExpert(admin);
         await admin.put(`/api/affectation/projects/${p.id}/assignments/visite_metier`, { resource_ids: [resource.id] });
+        await resteeDisponible(resource.id);
         await admin.post('/api/schedule', { [`${resource.id}_available_2027-03-03_PM`]: '3' });
 
         const preview = (await admin.get(`/api/affectation/projects/${p.id}/sync/visite_metier`)).data;
@@ -617,12 +645,13 @@ describe('activité découpée en plusieurs parties (événements séparés de p
         expect(cand.linkedIds).toHaveLength(2);
 
         // Les jours qui séparent les parties ne sont pas des écarts
+        await resteeDisponible(resource.id);
         const preview = (await admin.get(`${url}/sync/formation_utilisateurs`)).data.resources[0];
         expect(preview.toWrite).toBe(8);
         await admin.post(`${url}/sync/formation_utilisateurs`, { planning: { resource_ids: [resource.id] } });
         const sch = await schedule();
         expect(sch[`${resource.id}_activity_2027-03-10_AM`]).toBe('3');
-        expect(sch[`${resource.id}_activity_2027-03-05_AM`]).toBeUndefined();
+        expect(sch[`${resource.id}_activity_2027-03-05_AM`]).toBe('2');
 
         // Une partie décochée : plus de lien pour elle
         const one = await admin.put(`${url}/event-link`, {
@@ -655,6 +684,7 @@ describe('activité découpée en plusieurs parties (événements séparés de p
             (await admin.post(`${url}/event-create`, { key: 'accompagnement', start: '2027-03-01', end: '2027-03-05' }))
                 .status
         ).toBe(200);
+        await resteeDisponible(resource.id);
         const pv = (await admin.get(`${url}/sync/accompagnement`)).data.resources[0];
         expect(pv.toWrite).toBe(8);
     });

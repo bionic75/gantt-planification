@@ -167,3 +167,20 @@ export const etatTheme = (affiche: { id: string; reason: string } | null, libell
 
 /** Taille maximale d'un son personnalisé (3 Mo) */
 export const TAILLE_MAX_SON = 3 * 1024 * 1024;
+
+/** Doubles affectations au format CSV lu par Excel ; une valeur ne peut pas être prise pour une formule */
+export function csvDoublons(
+    lignes: Array<{ date: string; nom: string; grille: string[]; planification: string[] }>
+): string {
+    const champ = (v: string) => `"${v.replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const tableau = [
+        ['Jour', 'Expert', 'Planning des déploiements', 'Planification'],
+        ...lignes.map(l => [
+            l.date.split('-').reverse().join('/'),
+            l.nom,
+            l.grille.join(' + '),
+            l.planification.map(n => `SAMU ${n}`).join(' + ')
+        ])
+    ];
+    return '\ufeff' + tableau.map(l => l.map(champ).join(';')).join('\r\n');
+}

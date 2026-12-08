@@ -4,7 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, startServer } from './helpers/server.ts';
-import { createResource, loginAs } from './helpers/fixtures.ts';
+import { createResource, loginAs, rendreDisponible } from './helpers/fixtures.ts';
 import type { TestServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
 
@@ -89,6 +89,7 @@ describe('dates modifiées dans Asana pour une activité avec experts affectés'
         const r = await admin.post('/api/affectation/asana/apply', { gid: '555', apply: 'auto' });
         expect(r.status, JSON.stringify(r.data)).toBe(200);
         expert = await createResource(admin);
+        await rendreDisponible(admin, expert.id, '2027-01-04', '2027-06-30');
         const p = await byName();
         expect(p.periods.vft[0]).toMatchObject({ start: '2027-03-08', end: '2027-03-12' });
         await admin.put(`/api/affectation/projects/${p.id}`, {
