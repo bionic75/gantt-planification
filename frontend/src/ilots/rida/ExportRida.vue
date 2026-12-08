@@ -1,7 +1,7 @@
 <!-- RIDA › fenêtre d'export : archive Excel (un onglet par RIDA) ou envoi des mails aux chefs de projet (aperçu,
      destinataires multiples, confirmation puis mise en file d'envoi ; brouillons .eml possibles). -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
     apiRida,
     enregistrerFichier,
@@ -104,8 +104,23 @@ const apercu = () =>
     envelopper(async () => {
         mails.value = (await apiRida.mails({ ...base(), destinataire: premiereAdresse.value, eml: false })).mails;
         choisi.value = 0;
+        perime.value = false;
         if (!mails.value.length) info.value = 'Aucun mail : aucune ligne à diffuser (ou pas de chef de projet).';
     });
+
+// Options modifiées après l'aperçu : il est recalculé, sinon « Copier le tableau » reprendrait l'ancien contenu
+const perime = ref(false);
+let minuterie: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => JSON.stringify([base(), premiereAdresse.value]),
+    () => {
+        if (!mails.value.length) return;
+        perime.value = true;
+        clearTimeout(minuterie);
+        minuterie = setTimeout(() => void apercu(), 400);
+    }
+);
+onBeforeUnmount(() => clearTimeout(minuterie));
 
 /** Un mail à la fois : le serveur reconstruit le message avec le destinataire saisi dans l'aperçu */
 async function messageEml(m: MailRida) {
@@ -277,14 +292,14 @@ onMounted(async () => {
                         <div class="rida-export__actions">
                             <button
                                 type="button"
-                                :disabled="occupe || !mailCourant.destinataire"
+                                :disabled="occupe || perime || !mailCourant.destinataire"
                                 @click="telechargerEml(mailCourant)"
                             >
                                 ⬇ Brouillon .eml
                             </button>
                             <button
                                 type="button"
-                                :disabled="occupe || !mailCourant.destinataire"
+                                :disabled="occupe || perime || !mailCourant.destinataire"
                                 @click="copierEtOuvrir(mailCourant)"
                             >
                                 📋 Copier le tableau + ouvrir le mail

@@ -89,8 +89,10 @@ onMounted(() => void apercu());
                 Destinataire
                 <input v-model="destinataire" type="email" placeholder="prenom.nom@exemple.fr" />
             </label>
-            <label> Objet <input v-model="objet" placeholder="{nb_actions} {date} {porteur}" /> </label>
-            <label> Introduction <textarea v-model="intro" rows="3"></textarea></label>
+            <label>
+                Objet <input v-model="objet" placeholder="{nb_actions} {date} {porteur}" @change="apercu" />
+            </label>
+            <label> Introduction <textarea v-model="intro" rows="3" @change="apercu"></textarea></label>
             <small>Variables : {porteur} {samu} {date} {nb_actions}</small>
             <div class="rida-export__actions">
                 <button type="button" :disabled="occupe" @click="apercu">👁 Actualiser l'aperçu</button>

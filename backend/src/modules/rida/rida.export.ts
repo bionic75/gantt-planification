@@ -563,10 +563,26 @@ function tableauHtml(rida: RidaExport, colonnes: ColonneExport[], theme: ThemeCo
     const marge = theme.densite === 'compact' ? '3px 5px' : '6px 9px';
     const police = `${theme.police}, Arial, sans-serif`;
     // Colonnes de texte long : largeur fixée (celle du thème, en caractères) et retour à la ligne ; toutes les autres
-    // colonnes restent sur une ligne, sans troncature des en-têtes ni des valeurs
+    // colonnes restent sur une ligne. Leur largeur est écrite aussi (selon le plus long texte) : au collage, Outlook
+    // ignore « nowrap » et écrase les colonnes sans largeur
     const LONGUES: string[] = ['description', 'commentaires', 'notes_internes_ans'];
+    // Environ 0,75 px par point de police et par caractère, plus les marges de la cellule
+    const calculerLargeur = (cle: ColonneExport) => {
+        const textes = rida.lignes.flatMap(l => String(valeur(l, cle)).split('\n'));
+        const corpsPx = Math.max(0, ...textes.map(t => t.length)) * theme.tailleCorps;
+        const titrePx = TITRES[cle].length * theme.tailleEntete;
+        return Math.ceil(Math.max(corpsPx, titrePx) * 0.75) + 20;
+    };
+    // Une seule mesure par colonne : la refaire à chaque cellule coûterait le carré du nombre de lignes
+    const largeurs = new Map(colonnes.map(cle => [cle, calculerLargeur(cle)]));
     const gabarit = (cle: ColonneExport) => {
-        if (!LONGUES.includes(cle)) return { attr: ' nowrap="nowrap"', style: { 'white-space': 'nowrap' } };
+        if (!LONGUES.includes(cle)) {
+            const largeur = largeurs.get(cle);
+            return {
+                attr: ` nowrap="nowrap" width="${largeur}"`,
+                style: { width: `${largeur}px`, 'min-width': `${largeur}px`, 'white-space': 'nowrap' }
+            };
+        }
         const px = Math.round((theme.colonnes[cle]?.largeur ?? LARGEURS[cle]) * 6.5) + 16;
         return {
             attr: ` width="${px}"`,
@@ -618,8 +634,9 @@ function tableauHtml(rida: RidaExport, colonnes: ColonneExport[], theme: ThemeCo
             return `<tr>${cellules}</tr>`;
         })
         .join('');
+    const total = colonnes.reduce((n, cle) => n + Number(/width="(\d+)"/.exec(gabarit(cle).attr)?.[1]), 0);
     return (
-        `<table style="border-collapse:collapse;font-family:${police}" cellspacing="0" cellpadding="0">` +
+        `<table width="${total}" style="width:${total}px;border-collapse:collapse;font-family:${police}" cellspacing="0" cellpadding="0">` +
         `<thead><tr>${entete}</tr></thead><tbody>${corps || `<tr><td colspan="${colonnes.length}" style="padding:6px">Aucune ligne.</td></tr>`}</tbody></table>`
     );
 }
