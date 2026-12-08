@@ -73,6 +73,18 @@ async function existante(id: unknown) {
     return version;
 }
 
+/** Le plan en cours remplace le contenu d'un planning enregistré (date et auteur de la modification) */
+export async function remplacer(id: unknown, auteur: string) {
+    const version = await existante(id);
+    const { plan, sequences } = await enCours(version.samu_name);
+    if (!sequences.length) throw badRequest('Aucun planning à enregistrer pour ce SAMU');
+    await prisma.formationVersion.update({
+        where: { id: version.id },
+        data: { contenu: figer(plan, sequences), auteur, created_at: sqlTimestamp() }
+    });
+    return { samu_name: version.samu_name };
+}
+
 export async function valider(id: unknown, valide: boolean) {
     const version = await existante(id);
     await prisma.$transaction([

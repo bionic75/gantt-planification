@@ -27,7 +27,9 @@ const TRACES = {
     courriel: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
     synchro: '<path d="M20 11a8 8 0 0 0-14-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 4.5L20 16M20 20v-4h-4"/>',
     fichier: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.500 13h7M8.500 17h5"/>',
-    import: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'
+    import: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>',
+    oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    corbeille: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
 };
 export type NomIconeRubrique = keyof typeof TRACES;
 </script>

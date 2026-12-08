@@ -68,6 +68,13 @@ export async function enregistrerVersion(req: Request, res: Response) {
     res.json({ id: r.id });
 }
 
+export async function remplacerVersion(req: Request, res: Response) {
+    const auteur = `${req.session.prenom ?? ''} ${req.session.nom ?? ''}`.trim();
+    const r = await versions.remplacer(req.params.id, auteur);
+    logUserAction(req, 'Formations : planning enregistré modifié', { samu: r.samu_name });
+    res.json({ success: true });
+}
+
 export async function validerVersion(req: Request, res: Response) {
     const r = await versions.valider(req.params.id, req.body?.valide === true);
     logUserAction(req, `Formations : planning ${r.valide ? 'validé' : 'dévalidé'}`, { samu: r.samu_name });

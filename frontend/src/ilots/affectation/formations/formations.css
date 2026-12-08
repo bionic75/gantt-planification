@@ -481,6 +481,35 @@
 .fp .fp-liste .fp-actions {
     white-space: nowrap;
 }
-.fp .fp-liste .fp-actions .fp-bouton {
-    padding: 4px 8px;
+.fp .fp-liste .fp-actions button.fp-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px !important;
+    height: 32px;
+    margin: 0 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #2f62b5;
+    cursor: pointer;
+}
+.fp .fp-liste .fp-actions button.fp-icone:hover {
+    background: #dbe7fa;
+}
+.fp .fp-liste .fp-actions button.fp-icone--danger {
+    margin-left: 10px;
+    color: #a8412f;
+}
+.fp .fp-liste .fp-actions button.fp-icone--danger:hover {
+    background: #f8e1dc;
+}
+/* Tableau non triable : pas de flèches du style global */
+.fp .fp-liste th::after {
+    content: none;
+}
+/* Fenêtre « Ouvrir » : toute la largeur utile à la grille */
+.gp-modale.fp-fenetre > .gp-modale__boite {
+    width: min(1500px, 100%);
 }

@@ -119,6 +119,8 @@ export const apiFormations = {
         api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
     enregistrerVersion: (samu_name: string) =>
         api.post<{ id: number }>('/affectation/formations/versions', { samu_name }),
+    remplacerVersion: (id: number) =>
+        api.put<{ success: boolean }>(`/affectation/formations/versions/${id}/contenu`, {}),
     validerVersion: (id: number, valide: boolean) =>
         api.put<{ success: boolean }>(`/affectation/formations/versions/${id}`, { valide }),
     ouvrirVersion: (id: number) => api.post<{ success: boolean }>(`/affectation/formations/versions/${id}/ouvrir`, {}),

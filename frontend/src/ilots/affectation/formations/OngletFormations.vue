@@ -20,6 +20,7 @@ import { surReouverture } from '@/ilots/activation';
 import { useSessionStore } from '@/stores/session';
 import IconeRubrique from '@/composants/IconeRubrique.vue';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
+import FenetrePlanning from './FenetrePlanning.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
@@ -50,6 +51,7 @@ const etape = ref<0 | 1 | 2>(0);
 const nouveau = ref(false);
 const parametrage = ref(false);
 const inscriptions = ref<ResumePlanFormation | null>(null);
+const ouvert = ref<ResumePlanFormation | null>(null);
 
 async function creerPlan() {
     nouveau.value = true;
@@ -79,20 +81,17 @@ async function charger() {
     }
 }
 
-async function ouvrirPlan(ligne: ResumePlanFormation) {
-    const nom = ligne.samu_name;
+/** « Ouvrir » : fenêtre du planning ; les étapes sont refermées, une seule grille modifiable à la fois */
+function ouvrirPlan(ligne: ResumePlanFormation) {
+    etape.value = 0;
+    samu.value = '';
+    plan.value = null;
+    ouvert.value = ligne;
+}
+
+async function rafraichirListe() {
     try {
-        if (ligne.id) {
-            const enCours = (await apiFormations.lire(nom)).plan;
-            const question = `Le planning en cours de ${nom} a des modifications non enregistrées : elles seront perdues.`;
-            if (enCours?.sequences.length && !enCours.enregistre && !(await confirmer(question, 'Ouvrir'))) return;
-            await apiFormations.ouvrirVersion(ligne.id);
-        }
-        nouveau.value = false;
-        etape.value = 2;
-        ouvertes.value.etape1 = true;
-        ouvertes.value.etape2 = true;
-        await choisirSamu(nom);
+        plans.value = (await apiFormations.liste()).plans;
     } catch (e) {
         erreur.value = texte(e);
     }
@@ -426,6 +425,17 @@ surReouverture(() => void charger());
             <p v-else>Renseignez le dimensionnement (étape 1) pour obtenir les propositions.</p>
         </AppRubrique>
 
+        <FenetrePlanning
+            v-if="ouvert && couleurs"
+            :ligne="ouvert"
+            :experts="experts"
+            :couleurs="couleurs"
+            @change="rafraichirListe"
+            @close="
+                ouvert = null;
+                rafraichirListe();
+            "
+        />
         <AppModal id="fpReglages" :opened="parametrage" title="Paramétrage des formations" @close="parametrage = false">
             <h3>Couleurs des séquences</h3>
             <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
