@@ -280,6 +280,21 @@ describe('export mail', () => {
         expect(html).toContain('&nbsp;');
     });
 
+    it('mail : chaque colonne et le tableau ont une largeur écrite (Outlook ignore nowrap au collage)', async () => {
+        const { mails } = (await simple.post('/api/rida/export/mail', corps())).data;
+        const html = mails.find((m: any) => m.chef_projet).html as string;
+        const entetes = [...html.matchAll(/<th([^>]*)>([^<]*)<\/th>/g)];
+        for (const [, attrs, titre] of entetes) {
+            const largeur = Number(/ width="(\d+)"/.exec(attrs)?.[1] ?? 0);
+            // assez large pour le titre sur une ligne
+            expect(largeur, titre).toBeGreaterThanOrEqual(titre.replace(/&#39;/g, "'").length * 6);
+        }
+        const premier = /<table width="(\d+)"[\s\S]*?<\/thead>/.exec(html);
+        expect(premier).not.toBeNull();
+        const somme = [...premier![0].matchAll(/<th[^>]*? width="(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0);
+        expect(Number(premier![1])).toBe(somme);
+    });
+
     it("HTML compatible messagerie : styles en ligne, rien d'externe, tout échappé, notes absentes", async () => {
         const { mails } = (await simple.post('/api/rida/export/mail', corps())).data;
         const html = mails.find((m: any) => m.chef_projet).html as string;
