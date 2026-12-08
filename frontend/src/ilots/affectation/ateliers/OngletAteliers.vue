@@ -15,6 +15,8 @@ import {
     type Simulation,
     type UtilisateurAteliers
 } from '@/api/ateliers';
+import AppRubrique from '@/composants/AppRubrique.vue';
+import { useRubriques } from '@/composants/rubriques';
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { useSessionStore } from '@/stores/session';
@@ -46,6 +48,7 @@ import './ateliers.css';
 const sessionStore = useSessionStore();
 const admin = computed(() => sessionStore.estAdmin);
 const confirmer = useConfirmation();
+const ouvertes = useRubriques('atRubriques', { param: true, sim: true, liste: true });
 
 const meta = ref<MetaAteliers | null>(null);
 const liste = ref<Retroplanning[]>([]);
@@ -271,6 +274,7 @@ function nouvelleSimulation() {
 
 function modifier(r: Retroplanning) {
     choisirSamu(r.samu_name);
+    ouvertes.value.sim = true;
     document.getElementById('atCardSim')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -466,10 +470,14 @@ surReouverture(() => void ouvrir());
                 sont reculés en évitant les week-ends et les vacances scolaires de la zone du SAMU.
             </p>
 
-            <section id="atCardParams" class="aff-card">
-                <header class="aff-card-head">
-                    <span class="at-card-title"><IconeAtelier nom="sliders" />Paramétrage</span>
-                </header>
+            <AppRubrique
+                id="atCardParams"
+                v-model:ouverte="ouvertes.param"
+                titre="Paramétrage"
+                icone="curseurs"
+                id-corps="atCardParamsCorps"
+                description="Délais du rétroplanning"
+            >
                 <div class="at-grid">
                     <div class="at-field">
                         <label for="atDelaiVisite">Délai visite métier → atelier 1 (jours)</label>
@@ -534,19 +542,24 @@ surReouverture(() => void ouvrir());
                         <div class="at-hint">Par défaut 14 jours.</div>
                     </div>
                 </div>
-            </section>
+            </AppRubrique>
 
-            <section id="atCardSim" class="aff-card">
-                <header class="aff-card-head">
-                    <span class="at-card-title"><IconeAtelier nom="flask" />Simulation</span>
-                    <span id="atSavedBadge"
+            <AppRubrique
+                id="atCardSim"
+                v-model:ouverte="ouvertes.sim"
+                titre="Simulation"
+                icone="fiole"
+                id-corps="atCardSimCorps"
+            >
+                <template #actions
+                    ><span id="atSavedBadge"
                         ><span v-if="f.id" class="at-badge ok"
                             >Rétroplanning enregistré{{
                                 f.savedAt ? ` le ${dateCourte(f.savedAt.slice(0, 10))}` : ''
                             }}</span
                         ><span v-else-if="f.samu" class="at-badge info">Non enregistré</span></span
-                    >
-                </header>
+                    ></template
+                >
                 <div class="at-grid at-grid--simulation">
                     <div class="at-field">
                         <label for="atSamu2">SAMU (déploiements) et CAPTV</label>
@@ -781,13 +794,20 @@ surReouverture(() => void ouvrir());
                         >Seuls les administrateurs enregistrent un rétroplanning.</span
                     >
                 </div>
-            </section>
+            </AppRubrique>
 
-            <section id="atCardList" class="aff-card">
-                <header class="aff-card-head">
-                    <span class="at-card-title"><IconeAtelier nom="list" />Rétroplanning</span
-                    ><span id="atListCount" class="aff-muted">{{ liste.length ? `${liste.length} SAMU` : '' }}</span>
-                </header>
+            <AppRubrique
+                id="atCardList"
+                v-model:ouverte="ouvertes.liste"
+                titre="Rétroplanning"
+                icone="liste"
+                id-corps="atCardListCorps"
+            >
+                <template #actions
+                    ><span id="atListCount" class="aff-muted">{{
+                        liste.length ? `${liste.length} SAMU` : ''
+                    }}</span></template
+                >
                 <div id="atList">
                     <div v-if="!liste.length" class="at-empty">
                         Aucun rétroplanning enregistré. Simulez puis enregistrez un rétroplanning pour un SAMU.
@@ -859,7 +879,7 @@ surReouverture(() => void ouvrir());
                         </table>
                     </div>
                 </div>
-            </section>
+            </AppRubrique>
         </template>
     </div>
 

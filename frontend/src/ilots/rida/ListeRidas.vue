@@ -234,7 +234,13 @@ defineExpose({ charger });
 <template>
     <section class="rida-liste">
         <h2 class="rida-onglet-titre"><IconeRida nom="liste" tuile />Liste des RIDA</h2>
-        <RubriqueRida id="liste-filtres" teinte="vert" titre="Filtres et actions" ouvert-par-defaut>
+        <RubriqueRida
+            id="liste-filtres"
+            icone="filtre"
+            description="Recherche, filtres et création"
+            titre="Filtres et actions"
+            ouvert-par-defaut
+        >
             <div class="rida-liste__barre">
                 <label>
                     Afficher
@@ -290,7 +296,8 @@ defineExpose({ charger });
         </RubriqueRida>
         <RubriqueRida
             id="liste-consolide"
-            teinte="jaune"
+            icone="equipe"
+            description="Indicateurs par chef de projet"
             :titre="`Vue consolidée des RIDA actifs (${consolide.length} chef(s) de projet)`"
             ouvert-par-defaut
         >
@@ -340,7 +347,13 @@ defineExpose({ charger });
                 </tbody>
             </table>
         </RubriqueRida>
-        <RubriqueRida id="liste-ridas" teinte="indigo" titre="RIDA" ouvert-par-defaut>
+        <RubriqueRida
+            id="liste-ridas"
+            icone="liste"
+            description="Ouvrir, archiver ou supprimer un RIDA"
+            titre="RIDA"
+            ouvert-par-defaut
+        >
             <table id="ridaTableListe" class="rida-table" aria-label="Liste des RIDA">
                 <thead>
                     <tr>

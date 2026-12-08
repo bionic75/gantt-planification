@@ -61,7 +61,12 @@ onMounted(() => void charger());
 <template>
     <section class="rida-param">
         <h2 class="rida-onglet-titre"><IconeRida nom="param" tuile />Paramétrage</h2>
-        <RubriqueRida id="listes" teinte="lavande" titre="Listes de valeurs">
+        <RubriqueRida
+            id="listes"
+            icone="liste"
+            description="Valeurs proposées dans les tableaux"
+            titre="Listes de valeurs"
+        >
             <div class="rida-param__listes">
                 <div v-for="n in NATURES" :key="n.cle" class="rida-param__bloc" :data-nature="n.cle">
                     <h3>{{ n.titre }}</h3>
@@ -94,7 +99,8 @@ onMounted(() => void charger());
         </RubriqueRida>
         <RubriqueRida
             id="regles"
-            teinte="vert"
+            icone="regles"
+            description="Couleurs appliquées selon le contenu"
             titre="Mise en forme conditionnelle"
             class="rida-rubrique--sans-sous-titre"
         >
@@ -102,22 +108,41 @@ onMounted(() => void charger());
         </RubriqueRida>
         <RubriqueRida
             id="themes"
-            teinte="indigo"
+            icone="palette"
+            description="Apparence à l’écran, dans Excel et par mail"
             titre="Thèmes (écran, Excel, mail)"
             class="rida-rubrique--sans-sous-titre"
         >
             <ThemesRida class="rida-param__themes" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="modeles" teinte="jaune" titre="Modèles de mail" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida
+            id="modeles"
+            icone="courriel"
+            description="Objet et texte des envois"
+            titre="Modèles de mail"
+            class="rida-rubrique--sans-sous-titre"
+        >
             <ModelesMail class="rida-param__modeles" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="asana" teinte="orange" titre="Intégration ASANA">
+        <RubriqueRida id="asana" icone="synchro" description="Champs et porteurs" titre="Intégration ASANA">
             <CorrespondancesAsana class="rida-param__asana" @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="fichier" teinte="vert-fonce" titre="Format de fichier" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida
+            id="fichier"
+            icone="fichier"
+            description="Nom du fichier Excel exporté"
+            titre="Format de fichier"
+            class="rida-rubrique--sans-sous-titre"
+        >
             <FormatFichier @erreur="emit('erreur', $event)" />
         </RubriqueRida>
-        <RubriqueRida id="import" teinte="rose" titre="Import du classeur Excel" class="rida-rubrique--sans-sous-titre">
+        <RubriqueRida
+            id="import"
+            icone="import"
+            description="Reprise d’un classeur existant"
+            titre="Import du classeur Excel"
+            class="rida-rubrique--sans-sous-titre"
+        >
             <AssistantImport class="rida-param__import" @erreur="emit('erreur', $event)" @importe="emit('importe')" />
         </RubriqueRida>
     </section>

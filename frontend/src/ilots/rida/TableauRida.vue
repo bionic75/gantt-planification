@@ -505,7 +505,13 @@ surReouverture(() => void charger());
 <template>
     <section ref="racine" class="rida-tableau" :data-rida="nom" @keydown="naviguer">
         <h2 class="rida-onglet-titre"><IconeRida nom="tableau" tuile />RIDA {{ nom }}</h2>
-        <RubriqueRida id="tableau-synthese" teinte="jaune" titre="Synthèse" ouvert-par-defaut>
+        <RubriqueRida
+            id="tableau-synthese"
+            icone="graphique"
+            description="Indicateurs du RIDA"
+            titre="Synthèse"
+            ouvert-par-defaut
+        >
             <SyntheseRida
                 :synthese="syn"
                 :ouvert="syntheseOuverte"
@@ -521,7 +527,13 @@ surReouverture(() => void charger());
                 @ouvrir-ligne="ouvrirLigne"
             />
         </RubriqueRida>
-        <RubriqueRida id="tableau-outils" teinte="vert" titre="Outils et filtres" ouvert-par-defaut>
+        <RubriqueRida
+            id="tableau-outils"
+            icone="outils"
+            description="Filtres, export et synchronisation"
+            titre="Outils et filtres"
+            ouvert-par-defaut
+        >
             <div class="rida-tableau__barre">
                 <OutilsTableau
                     v-model:config="config"
@@ -559,7 +571,13 @@ surReouverture(() => void charger());
         <datalist :id="`ridaPorteurs${ridaId}`">
             <option v-for="p in porteurs" :key="p" :value="p" />
         </datalist>
-        <RubriqueRida id="tableau-lignes" teinte="indigo" titre="Lignes du RIDA" ouvert-par-defaut>
+        <RubriqueRida
+            id="tableau-lignes"
+            icone="tableau"
+            description="Risques, informations, décisions, actions"
+            titre="Lignes du RIDA"
+            ouvert-par-defaut
+        >
             <div class="rida-tableau__corps">
                 <div ref="defilement" class="rida-tableau__defilement" @scroll.passive="surDefilement">
                     <table

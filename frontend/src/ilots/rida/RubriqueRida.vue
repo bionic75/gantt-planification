@@ -1,10 +1,16 @@
-<!-- RIDA › rubrique pliable du Paramétrage, même modèle que les sections de l'onglet Administration
-     (AppSectionAdmin) ; état plié/déplié mémorisé sur ce poste -->
+<!-- RIDA › rubrique pliable d'un onglet, au modèle commun (AppRubrique) ; état plié/déplié mémorisé sur ce poste -->
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
-import AppSectionAdmin, { type TeinteSection } from '@/composants/AppSectionAdmin.vue';
+import AppRubrique from '@/composants/AppRubrique.vue';
+import type { NomIconeRubrique } from '@/composants/IconeRubrique.vue';
 
-const props = defineProps<{ id: string; titre: string; teinte: TeinteSection; ouvertParDefaut?: boolean }>();
+const props = defineProps<{
+    id: string;
+    titre: string;
+    icone: NomIconeRubrique;
+    description?: string;
+    ouvertParDefaut?: boolean;
+}>();
 
 const CLE = 'rida.param.rubriques';
 const ouverte = ref(props.ouvertParDefaut ?? false);
@@ -31,7 +37,13 @@ function memoriser() {
 </script>
 
 <template>
-    <AppSectionAdmin v-model:ouverte="ouverte" :titre="titre" :id-corps="`rida-rubrique-${id}`" :teinte="teinte">
+    <AppRubrique
+        v-model:ouverte="ouverte"
+        :titre="titre"
+        :icone="icone"
+        :description="description"
+        :id-corps="`rida-rubrique-${id}`"
+    >
         <slot />
-    </AppSectionAdmin>
+    </AppRubrique>
 </template>
