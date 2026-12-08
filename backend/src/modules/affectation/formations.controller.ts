@@ -59,3 +59,9 @@ export async function couleurs(req: Request, res: Response) {
     logUserAction(req, 'Formations : couleurs modifiées', {});
     res.json({ couleurs: c });
 }
+
+export async function valider(req: Request, res: Response) {
+    const r = await svc.valider(req.body);
+    logUserAction(req, `Formations : planning ${r.valide ? 'validé' : 'dévalidé'}`, { samu: r.samu_name });
+    res.json({ success: true });
+}

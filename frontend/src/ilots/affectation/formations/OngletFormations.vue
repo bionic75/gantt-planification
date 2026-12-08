@@ -79,6 +79,17 @@ async function supprimerPlan(nom: string) {
     }
 }
 
+async function validerPlan(nom: string, valide: boolean) {
+    try {
+        await apiFormations.valider(nom, valide);
+        erreur.value = '';
+    } catch (e) {
+        erreur.value = texte(e);
+    }
+    // Relue même après un échec : la case reflète ce qui est enregistré
+    plans.value = (await apiFormations.liste()).plans;
+}
+
 async function choisirSamu(nom: string) {
     // Une saisie faite avant de choisir le SAMU est conservée
     const avaitUnSamu = !!samu.value;
@@ -224,7 +235,14 @@ surReouverture(() => void charger());
             id-corps="fpListe"
             teinte="indigo"
         >
-            <ListePlans :plans="plans" :samu="samu" :admin="admin" @ouvrir="ouvrirPlan" @supprimer="supprimerPlan" />
+            <ListePlans
+                :plans="plans"
+                :samu="samu"
+                :admin="admin"
+                @ouvrir="ouvrirPlan"
+                @supprimer="supprimerPlan"
+                @valider="validerPlan"
+            />
         </AppSectionAdmin>
 
         <AppSectionAdmin
@@ -263,25 +281,36 @@ surReouverture(() => void charger());
             id-corps="fpEtape2"
             teinte="jaune"
         >
-            <div class="fp-vues" role="group" aria-label="Planning affiché">
+            <div class="fp-barre">
+                <div class="fp-vues" role="group" aria-label="Planning affiché">
+                    <button
+                        v-if="plan?.sequences.length"
+                        type="button"
+                        class="fp-bouton"
+                        :aria-pressed="vue === 'enregistre'"
+                        @click="vue = 'enregistre'"
+                    >
+                        Planning enregistré
+                    </button>
+                    <button
+                        v-for="p in propositions"
+                        :key="p.variante"
+                        type="button"
+                        class="fp-bouton"
+                        :aria-pressed="vue !== 'enregistre' && varianteAffichee === p.variante"
+                        @click="vue = p.variante"
+                    >
+                        {{ LIBELLES_VARIANTES[p.variante] }} · {{ p.semaines }} sem.
+                    </button>
+                </div>
                 <button
-                    v-if="plan?.sequences.length"
+                    v-if="vue !== 'enregistre' && planAffiche && couleurs"
                     type="button"
-                    class="fp-bouton"
-                    :aria-pressed="vue === 'enregistre'"
-                    @click="vue = 'enregistre'"
+                    class="fp-bouton fp-bouton--retenir"
+                    :disabled="!samu"
+                    @click="retenir"
                 >
-                    Planning enregistré
-                </button>
-                <button
-                    v-for="p in propositions"
-                    :key="p.variante"
-                    type="button"
-                    class="fp-bouton"
-                    :aria-pressed="vue !== 'enregistre' && varianteAffichee === p.variante"
-                    @click="vue = p.variante"
-                >
-                    {{ LIBELLES_VARIANTES[p.variante] }} · {{ p.semaines }} sem.
+                    Retenir ce planning
                 </button>
             </div>
             <p v-if="calcul?.identiques.length" class="fp-aide">
@@ -290,12 +319,9 @@ surReouverture(() => void charger());
             </p>
             <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
             <template v-if="planAffiche && couleurs">
-                <div v-if="vue !== 'enregistre'" class="fp-vues">
-                    <button type="button" class="fp-bouton fp-bouton--principal" :disabled="!samu" @click="retenir">
-                        Retenir ce planning
-                    </button>
-                    <span v-if="!samu" class="fp-aide">Choisissez un SAMU pour l'enregistrer ou le modifier.</span>
-                </div>
+                <p v-if="vue !== 'enregistre' && !samu" class="fp-aide">
+                    Choisissez un SAMU pour l'enregistrer ou le modifier.
+                </p>
                 <PlanningEditable
                     :samu="samu"
                     :plan="planAffiche"

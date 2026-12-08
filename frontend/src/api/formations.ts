@@ -62,6 +62,7 @@ export interface PlanFormation {
 }
 
 export interface ResumePlanFormation {
+    valide: boolean;
     samu_name: string;
     variante: VarianteFormation;
     debut: string | null;
@@ -103,6 +104,8 @@ export const apiFormations = {
     supprimerSequence: (id: number) => api.delete<{ id: number }>(`/affectation/formations/sequences/${id}`),
     enregistrer: (samu_name: string, parametres: ParametresFormation, variante?: VarianteFormation) =>
         api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
+    valider: (samu_name: string, valide: boolean) =>
+        api.put<{ success: boolean }>('/affectation/formations/validation', { samu_name, valide }),
     couleurs: (couleurs: Partial<CouleursFormation>) =>
         api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })
 };

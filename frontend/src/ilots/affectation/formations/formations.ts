@@ -142,6 +142,8 @@ export function placer(
 }
 
 /** Règles non respectées par le planning modifié (signalées, non bloquantes) */
+const vendrediApresMidi = (s: SequenceFormation) => new Date(utc(s.date)).getUTCDay() === 5 && s.debut >= '12:00';
+
 export function anomalies(
     sequences: SequenceFormation[],
     nomsRelais: string[] = [],
@@ -159,7 +161,8 @@ export function anomalies(
         if (feries[s.date]) messages.add(`${quand} : séquence un jour férié (${feries[s.date]}).`);
         if (s.population === 'RELAIS' && ans < 2)
             messages.add(`${quand} : la formation des relais exige 2 experts ANS.`);
-        else if (s.population !== 'RELAIS' && !ans && s.date <= finSemaine1)
+        // Vendredi après-midi : les relais forment seuls
+        else if (s.population !== 'RELAIS' && !ans && s.date <= finSemaine1 && !vendrediApresMidi(s))
             messages.add(`${quand} : séquence de semaine 1 sans expert ANS.`);
         const salle = placees.filter(a => a !== s && a.date === s.date && a.salle === s.salle);
         const pause = pauseManquante(s, salle);

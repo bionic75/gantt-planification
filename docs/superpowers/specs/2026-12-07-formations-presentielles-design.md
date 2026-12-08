@@ -76,7 +76,10 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
 - Les noms des formateurs relais sont personnalisables (à défaut « Relais n »).
 - Semaine 1 : dans chaque salle, **1 expert ANS + 1 relais**. Jamais deux relais seuls. Si deux experts sont choisis
   pour la salle, ils alternent d'une séquence à l'autre.
+- Vendredi après-midi de la semaine 1 : pas d'expert ANS, **2 relais** par salle.
 - Semaine 2 et suivantes : **2 relais** par salle.
+- La liste des plans compte les séquences placées. Une case valide le planning ; retenir un nouveau planning
+  retire la validation.
 - Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
 - Le planning affiche les jours fériés du département du SAMU (jamais utilisés par la génération) et les vacances
   scolaires de sa zone (affichées à titre indicatif).

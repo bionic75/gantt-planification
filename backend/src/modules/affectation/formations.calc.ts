@@ -1,7 +1,7 @@
 // Planification des formations présentielles : dimensionnement et génération des plannings (calcul pur).
 //
 // Règles : formation des relais du lundi 14 h au mardi 18 h ; utilisateurs à partir du mercredi, 9 h-18 h, 30 min entre
-// deux séquences, pause d'au moins 1 h ; 2 formateurs par séquence (semaine 1 : ANS + relais, ensuite 2 relais) ;
+// deux séquences, pause d'au moins 1 h ; 2 formateurs par séquence (semaine 1 : ANS + relais, sauf le vendredi après-midi ; ensuite 2 relais) ;
 // AMU = ARM + MRU, Autres = MRL + OSNP + Divers.
 
 export type Effectifs = { arm: number; mru: number; mrl: number; osnp: number; divers: number };
@@ -282,14 +282,16 @@ function placer(p: Parametres, variante: Variante, parJour: number, departement:
                 }
                 const capacite = Math.min(2 * p.ratio, salle.positions);
                 const suffixe = population === 'AMU' ? 'amu' : 'autres';
+                // Les experts ANS ne forment pas le vendredi après-midi : deux relais, comme les semaines suivantes
+                const avecAns = semaine1 && !(j === 4 && !matin);
                 sequences.push({
                     date,
                     debut: heure(debut),
                     fin: heure(debut + duree[population]),
                     salle: rang,
                     population,
-                    type: `${semaine1 ? 'ans' : 'seuls'}_${suffixe}`,
-                    formateurs: formateurs(p, rang, semaine1, semaine1 ? rangs[rang]!++ : 0),
+                    type: `${avecAns ? 'ans' : 'seuls'}_${suffixe}`,
+                    formateurs: formateurs(p, rang, avecAns, avecAns ? rangs[rang]!++ : 0),
                     capacite
                 });
                 reste[population] -= capacite;
@@ -327,11 +329,10 @@ export function calculer(p: Parametres, departement = '') {
     const amu = p.effectifs.arm + p.effectifs.mru;
     const autres = p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers;
     const salles = p.salles.filter(s => s.positions > 0).length;
-    const semaines = plannings[0]!.semaines;
     const relais = {
         amu: p.relaisAmu ?? relaisParDefaut(amu),
         autres: p.relaisAutres ?? relaisParDefaut(autres),
-        necessaires: semaines > 1 ? 2 * salles : salles
+        necessaires: plannings.some(x => x.sequences.some(s => s.type.startsWith('seuls'))) ? 2 * salles : salles
     };
 
     const alertes = p.salles

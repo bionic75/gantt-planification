@@ -38,11 +38,11 @@ describe('plannings de formation', () => {
         expect(jour('2030-01-09')).toEqual(['09:00-12:00 AMU', '13:00-16:00 AMU', '16:30-18:00 AUTRES']);
     });
 
-    it('jamais deux relais seuls en semaine 1 ; deux relais ensuite ; 2 salles', () => {
+    it('ANS + relais en semaine 1 sauf le vendredi après-midi ; deux relais ensuite ; 2 salles', () => {
         const p = genererPlanning({ ...base, salles: [base.salles[0]!, { nom: 'Salle 2', positions: 19 }] }, 'court');
         for (const s of util(p.sequences))
             expect(s.formateurs).toEqual(
-                s.date <= '2030-01-11'
+                s.date <= '2030-01-11' && !(s.date === '2030-01-11' && s.debut >= '12:00')
                     ? [`ANS ${s.salle + 1}`, `Relais ${s.salle + 1}`]
                     : [`Relais ${2 * s.salle + 1}`, `Relais ${2 * s.salle + 2}`]
             );
