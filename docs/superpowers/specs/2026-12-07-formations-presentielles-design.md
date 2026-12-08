@@ -137,6 +137,14 @@ révocation et l'expiration. **Seul un administrateur de la plateforme** peut ef
 personne ou toutes). Cet effacement retire aussi leurs noms de l'historique **(choix proposé)**. Le SAMU peut toujours
 corriger ou retirer une inscription depuis son lien ; ce retrait reste dans l'historique.
 
+## 6 bis. Parcours révisé (08/12/2026)
+
+La liste des plans est le point d'entrée. « Créer un nouveau plan de formation » affiche l'étape 1 vierge ; « Construire
+le planning » fait apparaître l'étape 2. Le paramétrage s'ouvre par une icône en haut à droite. Livraisons suivantes :
+**B** fenêtre « Ouvrir » (modifier, annuler, « Enregistrer » ou « Enregistrer comme nouvelle version ») ; **C** exports
+paysage PowerPoint, PDF, Excel et envoi par mail à une liste de contacts ; **D** inscriptions (lien SAMU et saisie dans
+la fenêtre, émargement).
+
 ## 7. Livraisons
 
 Chacune est testable seule et fait l'objet de sa propre Pull Request.

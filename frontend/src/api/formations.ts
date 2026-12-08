@@ -71,6 +71,10 @@ export interface ResumePlanFormation {
     created_at: string | null;
     semaines: number;
     formes: number;
+    /** Jours de formation des utilisateurs (hors formation des relais) */
+    jours: number;
+    /** Formateurs relais, toutes filières */
+    relais: number;
     salles: number;
     samu_name: string;
     variante: VarianteFormation;

@@ -7,6 +7,7 @@ defineProps<{ plans: ResumePlanFormation[]; samu: string; admin: boolean }>();
 defineEmits<{
     ouvrir: [ligne: ResumePlanFormation];
     supprimer: [ligne: ResumePlanFormation];
+    inscriptions: [ligne: ResumePlanFormation];
     valider: [id: number, valide: boolean];
 }>();
 
@@ -33,6 +34,10 @@ const horodatage = (d: string | null) =>
                     <th>État</th>
                     <th>Semaines</th>
                     <th>Séquences</th>
+                    <th title="Jours avec au moins une séquence, hors formation des formateurs relais">
+                        Jours de formation
+                    </th>
+                    <th>Formateurs relais</th>
                     <th>Agents formés</th>
                     <th>Salles</th>
                     <th>Proposition</th>
@@ -50,6 +55,8 @@ const horodatage = (d: string | null) =>
                     <td>{{ etatPlan(p, aujourdhui) }}</td>
                     <td>{{ p.semaines }}</td>
                     <td>{{ p.sequences }}</td>
+                    <td>{{ p.jours }}</td>
+                    <td>{{ p.relais }}</td>
                     <td>{{ p.formes }} / {{ p.apprenants }}</td>
                     <td>{{ p.salles }}</td>
                     <td>{{ LIBELLES_VARIANTES[p.variante] ?? '—' }}</td>
@@ -72,6 +79,14 @@ const horodatage = (d: string | null) =>
                             @click="$emit('ouvrir', p)"
                         >
                             Ouvrir
+                        </button>
+                        <button
+                            type="button"
+                            class="fp-bouton"
+                            :aria-label="`Inscriptions du plan de ${p.samu_name}`"
+                            @click="$emit('inscriptions', p)"
+                        >
+                            Inscriptions
                         </button>
                         <button
                             v-if="admin"

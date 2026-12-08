@@ -440,3 +440,47 @@
 #fpEtape2 .fp-barre ~ .fp-vues {
     margin: 18px 0;
 }
+
+/* Titre de l'onglet et bouton de paramétrage à droite */
+.fp-entete {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.fp-entete .fp-titre {
+    flex: 1;
+}
+.fp .fp-reglages {
+    display: inline-flex;
+    padding: 9px;
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+    background: #fff;
+    color: #0f766e;
+    box-shadow: 0 2px 8px rgba(30, 60, 110, 0.06);
+    cursor: pointer;
+}
+.fp .fp-reglages:hover {
+    background: #e6f4f2;
+}
+.fp-creer {
+    margin-top: 4px;
+}
+
+/* Bouton de création à sa taille ; liste resserrée pour garder les actions visibles */
+.fp button.fp-creer {
+    display: block;
+    width: fit-content !important;
+    align-self: flex-start;
+}
+.fp .fp-liste th,
+.fp .fp-liste td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+.fp .fp-liste .fp-actions {
+    white-space: nowrap;
+}
+.fp .fp-liste .fp-actions .fp-bouton {
+    padding: 4px 8px;
+}

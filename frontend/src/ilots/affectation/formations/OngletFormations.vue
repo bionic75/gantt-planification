@@ -1,5 +1,6 @@
 <!-- Aide à l'affectation › « Planification des formations présentielles » : dimensionnement d'un SAMU, trois
-     propositions de planning, planning retenu ; couleurs paramétrables. Inscriptions : livraison à venir. -->
+     propositions de planning, planning retenu. Les étapes n'apparaissent qu'à la création ou à l'ouverture d'un plan ;
+     paramétrage (couleurs) dans une fenêtre. Inscriptions : livraison à venir. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
@@ -11,11 +12,13 @@ import {
     type TypeSequence,
     type VarianteFormation
 } from '@/api/formations';
+import AppModal from '@/composants/AppModal.vue';
 import AppRubrique from '@/composants/AppRubrique.vue';
 import { useRubriques } from '@/composants/rubriques';
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { useSessionStore } from '@/stores/session';
+import IconeRubrique from '@/composants/IconeRubrique.vue';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
 import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
 import IconeFormation from './IconeFormation.vue';
@@ -40,14 +43,26 @@ const plan = ref<PlanFormation | null>(null);
 const vue = ref<'enregistre' | VarianteFormation>('court');
 const erreur = ref('');
 const message = ref('');
-const projetEnregistre = ref('');
-const ouvertes = useRubriques('fpRubriques', {
-    liste: true,
-    etape1: true,
-    etape2: true,
-    etape3: false,
-    param: false
-});
+const ouvertes = useRubriques('fpRubriques', { liste: true, etape1: true, etape2: true });
+/** Étape affichée : aucune (liste seule), 1 (dimensionnement) ou 2 (planning construit) */
+const etape = ref<0 | 1 | 2>(0);
+/** Nouveau plan : le choix du SAMU garde le formulaire vierge, sans reprendre son plan en cours */
+const nouveau = ref(false);
+const parametrage = ref(false);
+const inscriptions = ref<ResumePlanFormation | null>(null);
+
+async function creerPlan() {
+    nouveau.value = true;
+    samu.value = '';
+    plan.value = null;
+    calcul.value = null;
+    erreur.value = '';
+    message.value = '';
+    f.value = formulaireVide();
+    vue.value = 'court';
+    etape.value = 1;
+    ouvertes.value.etape1 = true;
+}
 
 const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
 
@@ -73,6 +88,8 @@ async function ouvrirPlan(ligne: ResumePlanFormation) {
             if (enCours?.sequences.length && !enCours.enregistre && !(await confirmer(question, 'Ouvrir'))) return;
             await apiFormations.ouvrirVersion(ligne.id);
         }
+        nouveau.value = false;
+        etape.value = 2;
         ouvertes.value.etape1 = true;
         ouvertes.value.etape2 = true;
         await choisirSamu(nom);
@@ -90,7 +107,11 @@ async function supprimerPlan(ligne: ResumePlanFormation) {
     try {
         if (ligne.id) await apiFormations.supprimerVersion(ligne.id);
         else await apiFormations.supprimer(nom);
-        if (samu.value === nom) await choisirSamu(nom);
+        if (samu.value === nom) {
+            etape.value = 0;
+            samu.value = '';
+            plan.value = null;
+        }
         plans.value = (await apiFormations.liste()).plans;
     } catch (e) {
         erreur.value = texte(e);
@@ -128,6 +149,11 @@ async function choisirSamu(nom: string) {
     samu.value = nom;
     message.value = '';
     plan.value = null;
+    if (nouveau.value) {
+        if (nom && !f.value.lundi)
+            f.value.lundi = semaineProposee(misesEnService.value[nom], new Date().toLocaleDateString('sv-SE'));
+        return;
+    }
     try {
         const lu = nom ? (await apiFormations.lire(nom)).plan : null;
         if (samu.value !== nom) return; // un autre SAMU a été choisi entre-temps
@@ -233,18 +259,25 @@ async function renommerRelais(nomsRelais: string[]) {
     }
 }
 
-async function enregistrerProjet() {
+/** « Construire le planning » : le dimensionnement est enregistré, puis l'étape 2 présente les propositions */
+async function construirePlanning() {
     message.value = '';
     try {
+        if (nouveau.value) {
+            const enCours = (await apiFormations.lire(samu.value)).plan;
+            const question = `Le planning en cours de ${samu.value} a des modifications non enregistrées : le nouveau dimensionnement le remplacera.`;
+            if (enCours?.sequences.length && !enCours.enregistre && !(await confirmer(question, 'Remplacer'))) return;
+        }
         await apiFormations.enregistrer(samu.value, f.value);
         await relire();
         erreur.value = '';
-        projetEnregistre.value = `Projet enregistré pour ${samu.value}.`;
+        if (nouveau.value) vue.value = 'court';
+        etape.value = 2;
+        ouvertes.value.etape2 = true;
     } catch (e) {
         erreur.value = texte(e);
     }
 }
-watch([f, samu], () => (projetEnregistre.value = ''), { deep: true });
 
 async function changerCouleur(type: TypeSequence, valeur: string) {
     try {
@@ -260,7 +293,18 @@ surReouverture(() => void charger());
 
 <template>
     <div class="fp">
-        <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
+        <div class="fp-entete">
+            <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
+            <button
+                type="button"
+                class="fp-reglages"
+                title="Paramétrage"
+                aria-label="Paramétrage"
+                @click="parametrage = true"
+            >
+                <IconeRubrique nom="curseurs" />
+            </button>
+        </div>
 
         <AppRubrique
             v-model:ouverte="ouvertes.liste"
@@ -274,12 +318,17 @@ surReouverture(() => void charger());
                 :samu="samu"
                 :admin="admin"
                 @ouvrir="ouvrirPlan"
+                @inscriptions="inscriptions = $event"
                 @supprimer="supprimerPlan"
                 @valider="validerPlan"
             />
         </AppRubrique>
+        <button type="button" class="fp-bouton fp-bouton--principal fp-creer" @click="creerPlan">
+            Créer un nouveau plan de formation
+        </button>
 
         <AppRubrique
+            v-if="etape >= 1"
             v-model:ouverte="ouvertes.etape1"
             titre="Étape 1 : dimensionnement"
             id-corps="fpEtape1"
@@ -301,16 +350,16 @@ surReouverture(() => void charger());
                     type="button"
                     class="fp-bouton fp-bouton--principal"
                     :disabled="!samu || !pret(f)"
-                    @click="enregistrerProjet"
+                    @click="construirePlanning"
                 >
-                    Enregistrer le projet
+                    Construire le planning
                 </button>
-                <span v-if="projetEnregistre" class="fp-succes" role="status">{{ projetEnregistre }}</span>
-                <span v-else-if="!samu || !pret(f)" class="fp-aide">Choisissez un SAMU et la première semaine.</span>
+                <span v-if="!samu || !pret(f)" class="fp-aide">Choisissez un SAMU et la première semaine.</span>
             </div>
         </AppRubrique>
 
         <AppRubrique
+            v-if="etape >= 2"
             v-model:ouverte="ouvertes.etape2"
             titre="Étape 2 : planning"
             id-corps="fpEtape2"
@@ -377,24 +426,17 @@ surReouverture(() => void charger());
             <p v-else>Renseignez le dimensionnement (étape 1) pour obtenir les propositions.</p>
         </AppRubrique>
 
-        <AppRubrique
-            v-model:ouverte="ouvertes.etape3"
-            titre="Étape 3 : inscriptions"
-            id-corps="fpEtape3"
-            icone="inscription"
-            description="Apprenants et émargement"
+        <AppModal id="fpReglages" :opened="parametrage" title="Paramétrage des formations" @close="parametrage = false">
+            <h3>Couleurs des séquences</h3>
+            <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
+        </AppModal>
+        <AppModal
+            id="fpInscriptions"
+            :opened="!!inscriptions"
+            :title="`Inscriptions : ${inscriptions?.samu_name ?? ''}`"
+            @close="inscriptions = null"
         >
             <p>Lien SAMU, inscriptions des apprenants et feuilles d'émargement : livraison à venir.</p>
-        </AppRubrique>
-
-        <AppRubrique
-            v-model:ouverte="ouvertes.param"
-            titre="Paramétrage : couleurs"
-            id-corps="fpParam"
-            icone="palette"
-            description="Couleurs des séquences"
-        >
-            <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
-        </AppRubrique>
+        </AppModal>
     </div>
 </template>

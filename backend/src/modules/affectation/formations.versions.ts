@@ -2,7 +2,7 @@
 import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
-import type { Parametres } from './formations.calc.ts';
+import { relaisParDefaut, type Parametres } from './formations.calc.ts';
 
 interface SequenceFigee {
     date: string;
@@ -139,6 +139,10 @@ export function resumer(parametres: Parametres, sequences: Array<Omit<SequenceFi
         semaines: new Set(dates.map(semaine)).size,
         apprenants: demandes.AMU + demandes.AUTRES,
         formes,
+        jours: new Set(places.filter(s => s.population !== 'RELAIS').map(s => s.date)).size,
+        relais:
+            (parametres.relaisAmu ?? relaisParDefaut(demandes.AMU)) +
+            (parametres.relaisAutres ?? relaisParDefaut(demandes.AUTRES)),
         salles: parametres.salles.filter(s => s.positions > 0).length
     };
 }

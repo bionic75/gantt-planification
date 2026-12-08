@@ -302,6 +302,10 @@ describe('plannings enregistrés', () => {
         expect(recente.created_at).toMatch(/^\d{4}-\d{2}-\d{2} /);
         expect(recente.auteur).not.toBe('');
         expect(recente.semaines).toBeGreaterThan(0);
+        // Jours avec au moins une séquence d'utilisateurs (la formation des relais ne compte pas) ; relais AMU + Autres
+        const utilisateurs = (await lire()).sequences.filter((s: any) => s.date && s.population !== 'RELAIS');
+        expect(recente.jours).toBe(new Set(utilisateurs.map((s: any) => s.date)).size);
+        expect(recente.relais).toBeGreaterThan(0);
         expect((await lire()).enregistre).toBe(true);
     });
 
