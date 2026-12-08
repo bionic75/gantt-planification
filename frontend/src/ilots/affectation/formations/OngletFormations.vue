@@ -11,7 +11,8 @@ import {
     type TypeSequence,
     type VarianteFormation
 } from '@/api/formations';
-import AppSectionAdmin from '@/composants/AppSectionAdmin.vue';
+import AppRubrique from '@/composants/AppRubrique.vue';
+import { useRubriques } from '@/composants/rubriques';
 import { useConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { useSessionStore } from '@/stores/session';
@@ -40,7 +41,13 @@ const vue = ref<'enregistre' | VarianteFormation>('court');
 const erreur = ref('');
 const message = ref('');
 const projetEnregistre = ref('');
-const ouvertes = ref({ liste: true, etape1: true, etape2: true, etape3: false, param: false });
+const ouvertes = useRubriques('fpRubriques', {
+    liste: true,
+    etape1: true,
+    etape2: true,
+    etape3: false,
+    param: false
+});
 
 const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
 
@@ -255,11 +262,12 @@ surReouverture(() => void charger());
     <div class="fp">
         <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
 
-        <AppSectionAdmin
+        <AppRubrique
             v-model:ouverte="ouvertes.liste"
             titre="Plans de formation enregistrés"
             id-corps="fpListe"
-            teinte="indigo"
+            icone="archive"
+            description="Versions enregistrées par SAMU"
         >
             <ListePlans
                 :plans="plans"
@@ -269,13 +277,14 @@ surReouverture(() => void charger());
                 @supprimer="supprimerPlan"
                 @valider="validerPlan"
             />
-        </AppSectionAdmin>
+        </AppRubrique>
 
-        <AppSectionAdmin
+        <AppRubrique
             v-model:ouverte="ouvertes.etape1"
             titre="Étape 1 : dimensionnement"
             id-corps="fpEtape1"
-            teinte="vert"
+            icone="mesure"
+            description="Effectifs, salles et première semaine"
         >
             <EtapeDimensionnement
                 v-model="f"
@@ -299,13 +308,14 @@ surReouverture(() => void charger());
                 <span v-if="projetEnregistre" class="fp-succes" role="status">{{ projetEnregistre }}</span>
                 <span v-else-if="!samu || !pret(f)" class="fp-aide">Choisissez un SAMU et la première semaine.</span>
             </div>
-        </AppSectionAdmin>
+        </AppRubrique>
 
-        <AppSectionAdmin
+        <AppRubrique
             v-model:ouverte="ouvertes.etape2"
             titre="Étape 2 : planning"
             id-corps="fpEtape2"
-            teinte="jaune"
+            icone="calendrier"
+            description="Propositions et planning en cours"
         >
             <div class="fp-barre">
                 <div class="fp-vues" role="group" aria-label="Planning affiché">
@@ -365,24 +375,26 @@ surReouverture(() => void charger());
                 </ul>
             </template>
             <p v-else>Renseignez le dimensionnement (étape 1) pour obtenir les propositions.</p>
-        </AppSectionAdmin>
+        </AppRubrique>
 
-        <AppSectionAdmin
+        <AppRubrique
             v-model:ouverte="ouvertes.etape3"
             titre="Étape 3 : inscriptions"
             id-corps="fpEtape3"
-            teinte="lavande"
+            icone="inscription"
+            description="Apprenants et émargement"
         >
             <p>Lien SAMU, inscriptions des apprenants et feuilles d'émargement : livraison à venir.</p>
-        </AppSectionAdmin>
+        </AppRubrique>
 
-        <AppSectionAdmin
+        <AppRubrique
             v-model:ouverte="ouvertes.param"
             titre="Paramétrage : couleurs"
             id-corps="fpParam"
-            teinte="indigo"
+            icone="palette"
+            description="Couleurs des séquences"
         >
             <ParametrageFormations v-if="couleurs" :couleurs="couleurs" @couleur="changerCouleur" />
-        </AppSectionAdmin>
+        </AppRubrique>
     </div>
 </template>

@@ -79,7 +79,13 @@ surReouverture(() => void charger());
 <template>
     <section class="rida-porteurs">
         <h2 class="rida-onglet-titre"><IconeRida nom="porteurs" tuile />Par porteur</h2>
-        <RubriqueRida id="porteurs-filtres" teinte="vert" titre="Filtres" ouvert-par-defaut>
+        <RubriqueRida
+            id="porteurs-filtres"
+            icone="filtre"
+            description="Restreindre les actions affichées"
+            titre="Filtres"
+            ouvert-par-defaut
+        >
             <div class="rida-tableau__barre">
                 <input
                     v-model="recherche"
@@ -91,7 +97,13 @@ surReouverture(() => void charger());
                 <span class="rida-tableau__compte">{{ visibles.length }} porteur(s)</span>
             </div>
         </RubriqueRida>
-        <RubriqueRida id="porteurs-liste" teinte="indigo" titre="Actions ouvertes par porteur" ouvert-par-defaut>
+        <RubriqueRida
+            id="porteurs-liste"
+            icone="equipe"
+            description="Suivi et relance de chaque porteur"
+            titre="Actions ouvertes par porteur"
+            ouvert-par-defaut
+        >
             <p v-if="!visibles.length" class="rida-vide">Aucune action ouverte ni mention à traiter.</p>
             <details v-for="g in visibles" :key="g.porteur" class="rida-porteur" :data-porteur="g.porteur" open>
                 <summary>
