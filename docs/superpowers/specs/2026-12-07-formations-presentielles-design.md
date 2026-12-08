@@ -78,8 +78,8 @@ plan **(choix proposé : les experts métier ne sont pas forcément administrate
   pour la salle, ils alternent d'une séquence à l'autre.
 - Vendredi après-midi de la semaine 1 : pas d'expert ANS, **2 relais** par salle.
 - Semaine 2 et suivantes : **2 relais** par salle.
-- La liste des plans compte les séquences placées. Une case valide le planning ; retenir un nouveau planning
-  retire la validation.
+- « Enregistrer le planning » ajoute une ligne horodatée, figée, à la liste des plans ; « Ouvrir » la reprend comme
+  plan en cours. Une seule ligne validée par SAMU. La liste compte les séquences placées.
 - Du lundi au vendredi ; les jours fériés sont sautés **(choix proposé)**.
 - Le planning affiche les jours fériés du département du SAMU (jamais utilisés par la génération) et les vacances
   scolaires de sa zone (affichées à titre indicatif).

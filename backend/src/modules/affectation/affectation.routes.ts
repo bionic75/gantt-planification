@@ -92,7 +92,10 @@ router.get('/affectation/formations/plan', requireAffectationAccess, h(formation
 router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));
 router.delete('/affectation/formations/plan', requireAdmin, h(formations.supprimerPlan));
 router.put('/affectation/formations', requireAffectationAccess, h(formations.enregistrer));
-router.put('/affectation/formations/validation', requireAffectationAccess, h(formations.valider));
+router.post('/affectation/formations/versions', requireAffectationAccess, h(formations.enregistrerVersion));
+router.put('/affectation/formations/versions/:id', requireAffectationAccess, h(formations.validerVersion));
+router.post('/affectation/formations/versions/:id/ouvrir', requireAffectationAccess, h(formations.ouvrirVersion));
+router.delete('/affectation/formations/versions/:id', requireAdmin, h(formations.supprimerVersion));
 router.post('/affectation/formations/sequences', requireAffectationAccess, h(formations.ajouterSequence));
 router.put('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.modifierSequence));
 router.delete('/affectation/formations/sequences/:id', requireAffectationAccess, h(formations.supprimerSequence));

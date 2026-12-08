@@ -16,6 +16,7 @@ import {
 import { holidaysOfZone } from './ateliers.calc.ts';
 import { BUILTIN_HOLIDAYS, zoneOfDepartment } from './ateliers.data.ts';
 import type { Parametres, TypeSequence, Variante } from './formations.calc.ts';
+import { estEnregistre } from './formations.versions.ts';
 
 const CLE_COULEURS = 'formation_couleurs';
 export const COULEURS_DEFAUT: Record<TypeSequence, string> = {
@@ -136,8 +137,6 @@ export async function enregistrer(corps: any) {
         const data = {
             parametres: JSON.stringify(parametres),
             variante: variante ?? existant?.variante ?? '',
-            // Un nouveau planning reste à valider
-            valide: planning ? 0 : (existant?.valide ?? 0),
             updated_at: sqlTimestamp()
         };
         const plan = await tx.formationPlan.upsert({
@@ -314,55 +313,18 @@ export async function lire(samu: unknown) {
         plan: {
             id: plan.id,
             variante: plan.variante,
+            enregistre: await estEnregistre(plan.samu_name),
             parametres: JSON.parse(plan.parametres) as Parametres,
             sequences: sequences.map(s => ({ ...s, formateurs: JSON.parse(s.formateurs) as string[] }))
         }
     };
 }
 
-/** Plans enregistrés, par ordre de démarrage */
-export async function liste() {
-    const plans = await prisma.formationPlan.findMany();
-    const sequences = await prisma.formationSequence.findMany({ select: { plan_id: true, date: true } });
-    return {
-        plans: plans
-            .map(p => {
-                const dates = sequences.filter(s => s.plan_id === p.id).map(s => s.date);
-                // Les séquences mises de côté (sans date) ne font pas partie du planning
-                const places = dates.filter(Boolean).sort();
-                const { effectifs } = JSON.parse(p.parametres) as Parametres;
-                return {
-                    samu_name: p.samu_name,
-                    variante: p.variante,
-                    debut: places[0] ?? null,
-                    fin: places.at(-1) ?? null,
-                    sequences: places.length,
-                    valide: p.valide === 1,
-                    apprenants: Object.values(effectifs).reduce((a, b) => a + b, 0),
-                    updated_at: p.updated_at
-                };
-            })
-            .sort((a, b) => (a.debut ?? '').localeCompare(b.debut ?? ''))
-    };
-}
-
-export async function valider(corps: any) {
-    const plan = await prisma.formationPlan.findUnique({ where: { samu_name: String(corps?.samu_name ?? '') } });
-    if (!plan) throw notFound('Plan de formation introuvable');
-    const valide = corps?.valide === true;
-    if (valide && !(await prisma.formationSequence.count({ where: { plan_id: plan.id } })))
-        throw badRequest('Aucun planning à valider pour ce SAMU');
-    await prisma.formationPlan.update({
-        where: { id: plan.id },
-        data: { valide: valide ? 1 : 0, updated_at: sqlTimestamp() }
-    });
-    return { samu_name: plan.samu_name, valide };
-}
-
 export async function supprimerPlan(samu: unknown) {
     const plan = await prisma.formationPlan.findUnique({ where: { samu_name: String(samu ?? '') } });
     if (!plan) throw notFound('Plan de formation introuvable');
     await prisma.$transaction([
+        prisma.formationVersion.deleteMany({ where: { samu_name: plan.samu_name } }),
         prisma.formationSequence.deleteMany({ where: { plan_id: plan.id } }),
         prisma.formationPlan.delete({ where: { id: plan.id } })
     ]);
