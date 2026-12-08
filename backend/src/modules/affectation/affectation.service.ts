@@ -775,10 +775,10 @@ export async function affComputeAvailability(row: { samu_name: string; periods: 
     }
     for (const [rid, jours] of await affJoursAutresDeploiements(row.samu_name, per)) {
         const st = (out[rid] ??= { free: 0, here: 0, other: 0, ans: 0, off: 0, leave: 0, others: [], byDay: {} });
-        for (const [day, samu] of jours) {
+        for (const [day, samus] of jours) {
             if (st.byDay[day] !== 'other' && !isWeekendDay(day)) st.other += 2;
             st.byDay[day] = 'other';
-            if (!st.others.includes(samu)) st.others = [...st.others, samu].sort();
+            st.others = [...new Set([...st.others, ...samus])].sort();
         }
     }
     return { total, availability: out, per, dates };
@@ -795,7 +795,7 @@ async function affJoursAutresDeploiements(samuName: string, per: { start: string
         select: { project_id: true, stage_key: true, resource_id: true }
     });
     const journees = await affLoadAssignmentDays();
-    const out: Map<number, Map<string, string>> = new Map();
+    const out: Map<number, Map<string, Set<string>>> = new Map();
     for (const p of projets) {
         const parEtape: Record<string, number[]> = {};
         for (const a of affectations.filter(x => x.project_id === p.id))
@@ -806,11 +806,53 @@ async function affJoursAutresDeploiements(samuName: string, per: { start: string
                 if (day < per.start || day > per.end) continue;
                 for (const rid of ids as number[]) {
                     if (!out.has(rid)) out.set(rid, new Map());
-                    out.get(rid)!.set(day, p.samu_name);
+                    const jours = out.get(rid)!;
+                    jours.set(day, (jours.get(day) ?? new Set()).add(p.samu_name));
                 }
             }
     }
     return out;
+}
+
+/**
+ * Experts engagés sur deux SAMU le même jour : cochés dans deux grilles, ou cochés dans une grille et posés sur un
+ * autre SAMU dans la planification. Lecture seule : la correction reste à la main.
+ */
+export async function affDoublons() {
+    const grille: Map<string, Set<string>> = new Map();
+    // Tous les déploiements : aucun SAMU n'est écarté de la recherche
+    const tout = await affJoursAutresDeploiements('', { start: '0000-00-00', end: '9999-99-99' });
+    for (const [rid, jours] of tout) for (const [date, samus] of jours) grille.set(`${rid}|${date}`, new Set(samus));
+    const ids = [...tout.keys()];
+    const cellules: Record<string, Record<string, string>> = {};
+    for (const c of await prisma.scheduleData.findMany({
+        where: { resource_id: { in: ids }, type: { in: ['activity', 'localisation'] } },
+        select: { resource_id: true, date_key: true, type: true, value: true }
+    }))
+        (cellules[`${c.resource_id}|${c.date_key}`] ??= {})[c.type] = c.value;
+
+    const trouves = [];
+    for (const [cle, samus] of grille) {
+        const [rid, date] = cle.split('|');
+        const planification: Set<string> = new Set();
+        for (const h of ['AM', 'PM']) {
+            const c = cellules[`${cle}_${h}`];
+            const no = affSamuNumber(c?.localisation);
+            if (c && (c.activity === '3' || c.activity === '4') && no) planification.add(no);
+        }
+        const engages = new Set([...[...samus].map(s => affSamuNumber(s) || s), ...planification]);
+        if (engages.size > 1)
+            trouves.push({
+                resource_id: Number(rid),
+                date,
+                grille: [...samus].sort(),
+                planification: [...planification].sort()
+            });
+    }
+    const noms = await resourceNames([...new Set(trouves.map(t => t.resource_id))]);
+    return trouves
+        .map(t => ({ ...t, nom: noms[t.resource_id] || `#${t.resource_id}` }))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.nom.localeCompare(b.nom, 'fr'));
 }
 
 const AFF_MOTIFS: Record<string, string> = {

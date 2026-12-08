@@ -241,6 +241,11 @@
     },
     {
         "method": "GET",
+        "path": "/api/affectation/doublons",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
         "path": "/api/affectation/events",
         "guard": "affectation"
     },

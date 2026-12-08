@@ -111,3 +111,41 @@ describe('affectation et planification', () => {
         expect((await affecter(admin, b.id, [rid])).status).toBe(409);
     });
 });
+
+describe('liste des doubles affectations (administration)', () => {
+    const liste = async () => (await admin.get('/api/affectation/doublons')).data.doublons;
+
+    it('est réservée à l’administrateur', async () => {
+        expect((await simple.get('/api/affectation/doublons')).status).toBe(403);
+    });
+
+    it('signale un expert dont la planification contredit la grille', async () => {
+        const a = await projet();
+        const rid = await expert();
+        await affecter(admin, a.id, [rid]);
+        expect((await liste()).filter((d: any) => d.resource_id === rid)).toEqual([]);
+        await admin.post('/api/schedule', { [`${rid}_localisation_${JOUR}_PM`]: '🚨 SAMU 99' });
+        expect((await liste()).filter((d: any) => d.resource_id === rid)).toEqual([
+            expect.objectContaining({ date: JOUR, grille: [`SAMU ${a.no}`], planification: [a.no, '99'].sort() })
+        ]);
+    });
+
+    it('signale un expert coché sur deux SAMU', async () => {
+        const [a, b] = [await projet(), await projet()];
+        const rid = await expert();
+        // Deux déploiements du même SAMU, dont le second change ensuite de SAMU : état hérité des anciennes versions
+        const renommer = (samu_name: string) =>
+            admin.put(`/api/affectation/projects/${b.id}`, {
+                samu_name,
+                date_debut: '2030-01-07',
+                periods: { [ETAPE]: [{ start: JOUR, end: '2030-02-15', needed: 3 }] }
+            });
+        await renommer(`SAMU ${a.no}`);
+        await affecter(admin, a.id, [rid]);
+        expect((await affecter(admin, b.id, [rid])).status).toBe(200);
+        await renommer(`SAMU ${b.no}`);
+        const [ligne] = (await liste()).filter((d: any) => d.resource_id === rid);
+        expect(ligne.grille).toEqual([`SAMU ${a.no}`, `SAMU ${b.no}`]);
+        expect(ligne.nom).toBeTruthy();
+    });
+});

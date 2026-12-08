@@ -572,3 +572,8 @@ export async function eventsHook(req: Request, res: Response, next: NextFunction
     }
     next();
 }
+
+/** Doubles affectations déjà enregistrées (administration, lecture seule) */
+export async function doublons(_req: Request, res: Response) {
+    res.json({ doublons: await svc.affDoublons() });
+}

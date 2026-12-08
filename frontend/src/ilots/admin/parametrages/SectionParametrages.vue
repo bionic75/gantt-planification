@@ -1,5 +1,5 @@
 <!-- Administration › Paramétrages divers (sous-îlot) : version, inactivité, favicon, aide en ligne, dump, thèmes, son
-     de notification ; paramètres relus à chaque ouverture de l'onglet -->
+     de notification, doubles affectations ; paramètres relus à chaque ouverture de l'onglet -->
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import AppConfirmation from '@/composants/AppConfirmation.vue';
@@ -8,6 +8,7 @@ import { fournirConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { useParametragesStore } from './magasin';
 import ParamAide from './ParamAide.vue';
+import ParamDoublons from './ParamDoublons.vue';
 import ParamDump from './ParamDump.vue';
 import ParamFavicon from './ParamFavicon.vue';
 import ParamInactivite from './ParamInactivite.vue';
@@ -32,6 +33,7 @@ surReouverture(() => void store.charger());
         <ParamDump />
         <ParamThemes />
         <ParamSon />
+        <ParamDoublons />
         <AppConfirmation
             :opened="!!demande"
             :message="demande?.message ?? ''"

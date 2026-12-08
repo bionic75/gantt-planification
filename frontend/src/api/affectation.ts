@@ -283,6 +283,17 @@ export interface ApercuModele {
 
 const json = (corps: unknown) => corps;
 
+/** Expert engagé sur deux SAMU le même jour */
+export interface DoubleAffectation {
+    resource_id: number;
+    nom: string;
+    date: string;
+    /** SAMU cochés dans le planning des déploiements */
+    grille: string[];
+    /** Numéros des SAMU inscrits dans la planification */
+    planification: string[];
+}
+
 export const apiAffectation = {
     evenements: () =>
         api.get<{ events: EvenementAffectation[]; stages: ActiviteSuivie[]; samus: string[] }>('/affectation/events'),
@@ -311,6 +322,7 @@ export const apiAffectation = {
     apercuReport: (id: number, etape: string) => api.get<ApercuReport>(`/affectation/projects/${id}/sync/${etape}`),
     reporter: (id: number, etape: string, corps: CorpsReport) =>
         api.post<ResultatReport>(`/affectation/projects/${id}/sync/${etape}`, corps),
+    doublons: () => api.get<{ doublons: DoubleAffectation[] }>('/affectation/doublons'),
     modele: () => api.get<ModeleExport>('/affectation/template'),
     apercuModele: () => api.get<ApercuModele>('/affectation/template/preview'),
     nomExport: () => api.get<{ pattern?: string; defaultPattern?: string }>('/affectation/export-config'),
