@@ -222,6 +222,13 @@ export function filtrer(lignes: LigneRida[], c: ConfigVue, jour: string): LigneR
 
 const collateur = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
+/** Priorités classées par importance et non par ordre alphabétique */
+const RANG_PRIORITE: Record<string, number> = { faible: 1, moyenne: 2, haute: 3 };
+const valeurTri = (l: LigneRida, champ: CleColonne) => {
+    const v = (l as unknown as Record<string, string | number | null>)[champ];
+    return champ === 'priorite' ? (RANG_PRIORITE[String(v).toLowerCase()] ?? v) : v;
+};
+
 /** Tri multi-colonnes stable ; les valeurs vides passent toujours en dernier */
 export function trier(lignes: LigneRida[], tri: Tri[]): LigneRida[] {
     if (!tri.length) return lignes;
@@ -229,8 +236,8 @@ export function trier(lignes: LigneRida[], tri: Tri[]): LigneRida[] {
         .map((l, i) => ({ l, i }))
         .sort((a, b) => {
             for (const t of tri) {
-                const va = a.l[t.champ] as string | number | null;
-                const vb = b.l[t.champ] as string | number | null;
+                const va = valeurTri(a.l, t.champ);
+                const vb = valeurTri(b.l, t.champ);
                 const videA = va === null || va === '' || va === undefined;
                 const videB = vb === null || vb === '' || vb === undefined;
                 if (videA !== videB) return videA ? 1 : -1;
@@ -246,19 +253,13 @@ export function trier(lignes: LigneRida[], tri: Tri[]): LigneRida[] {
         .map(x => x.l);
 }
 
-/** Clic sur un en-tête : sans Maj, ce tri seul (croissant, puis décroissant, puis aucun) ; avec Maj, il s'ajoute */
-export function basculerTri(tri: Tri[], champ: CleColonne, ajouter: boolean): Tri[] {
+/** Clic sur un en-tête : la colonne s'ajoute après les critères déjà posés (croissant) ; nouveaux clics : décroissant,
+ *  puis retrait. Le rang des autres critères ne change pas. */
+export function basculerTri(tri: Tri[], champ: CleColonne): Tri[] {
     const actuel = tri.find(t => t.champ === champ);
-    const suivant: Tri | null = !actuel
-        ? { champ, sens: 'asc' }
-        : actuel.sens === 'asc'
-          ? { champ, sens: 'desc' }
-          : null;
-    if (ajouter) {
-        if (!actuel) return suivant ? [...tri, suivant] : tri;
-        return suivant ? tri.map(t => (t.champ === champ ? suivant : t)) : tri.filter(t => t.champ !== champ);
-    }
-    return suivant ? [suivant] : [];
+    if (!actuel) return [...tri, { champ, sens: 'asc' }];
+    if (actuel.sens === 'desc') return tri.filter(t => t.champ !== champ);
+    return tri.map(t => (t.champ === champ ? { champ, sens: 'desc' } : t));
 }
 
 // ---------- Règles de mise en forme conditionnelle ----------

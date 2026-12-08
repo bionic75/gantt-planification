@@ -128,23 +128,31 @@ describe('trier', () => {
 });
 
 describe('basculerTri', () => {
-    it('sans Maj : croissant, décroissant, aucun ; remplace les autres tris', () => {
-        let t = basculerTri([{ champ: 'statut', sens: 'asc' }], 'numero', false);
-        expect(t).toEqual([{ champ: 'numero', sens: 'asc' }]);
-        t = basculerTri(t, 'numero', false);
-        expect(t).toEqual([{ champ: 'numero', sens: 'desc' }]);
-        expect(basculerTri(t, 'numero', false)).toEqual([]);
+    it('chaque clic sur une nouvelle colonne ajoute un critère après les précédents', () => {
+        let t = basculerTri([], 'statut');
+        t = basculerTri(t, 'date_cloture');
+        t = basculerTri(t, 'priorite');
+        expect(t.map(x => x.champ)).toEqual(['statut', 'date_cloture', 'priorite']);
     });
-    it('avec Maj : ajoute, inverse puis retire sans toucher aux autres', () => {
-        let t = basculerTri([{ champ: 'statut', sens: 'asc' }], 'numero', true);
-        expect(t).toEqual([
-            { champ: 'statut', sens: 'asc' },
+    it('re-clic : décroissant puis retrait, sans changer le rang des autres', () => {
+        const depart = basculerTri(basculerTri([], 'statut'), 'numero');
+        const inverse = basculerTri(depart, 'statut');
+        expect(inverse).toEqual([
+            { champ: 'statut', sens: 'desc' },
             { champ: 'numero', sens: 'asc' }
         ]);
-        t = basculerTri(t, 'statut', true);
-        expect(t[0]).toEqual({ champ: 'statut', sens: 'desc' });
-        t = basculerTri(t, 'statut', true);
-        expect(t).toEqual([{ champ: 'numero', sens: 'asc' }]);
+        expect(basculerTri(inverse, 'statut')).toEqual([{ champ: 'numero', sens: 'asc' }]);
+    });
+});
+
+describe('trier par priorité', () => {
+    it('Faible, Moyenne, Haute et non ordre alphabétique', () => {
+        const l = [ligne({ priorite: 'Moyenne' }), ligne({ priorite: 'Haute' }), ligne({ priorite: 'Faible' })];
+        expect(trier(l, [{ champ: 'priorite', sens: 'desc' }]).map(x => x.priorite)).toEqual([
+            'Haute',
+            'Moyenne',
+            'Faible'
+        ]);
     });
 });
 
