@@ -4,7 +4,7 @@ import type { ResumePlanFormation } from '@/api/formations';
 import { etatPlan, LIBELLES_VARIANTES } from './formations';
 
 defineProps<{ plans: ResumePlanFormation[]; samu: string; admin: boolean }>();
-defineEmits<{ ouvrir: [samu: string]; supprimer: [samu: string] }>();
+defineEmits<{ ouvrir: [samu: string]; supprimer: [samu: string]; valider: [samu: string, valide: boolean] }>();
 
 const aujourdhui = new Date().toLocaleDateString('sv-SE');
 const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
@@ -34,7 +34,19 @@ const jour = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—'
                     <td>{{ etatPlan(p, aujourdhui) }}</td>
                     <td>{{ p.sequences }}</td>
                     <td>{{ p.apprenants }}</td>
-                    <td>{{ LIBELLES_VARIANTES[p.variante] ?? '—' }}</td>
+                    <td>
+                        <label v-if="p.variante" class="fp-validation">
+                            <input
+                                type="checkbox"
+                                :checked="p.valide"
+                                :aria-label="`Planning validé pour ${p.samu_name}`"
+                                @change="$emit('valider', p.samu_name, ($event.target as HTMLInputElement).checked)"
+                            />
+                            {{ LIBELLES_VARIANTES[p.variante] }}
+                            <strong v-if="p.valide" class="fp-succes">Validé</strong>
+                        </label>
+                        <template v-else>—</template>
+                    </td>
                     <td>
                         <button
                             type="button"

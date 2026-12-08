@@ -1096,6 +1096,7 @@ model FormationPlan {
   /// JSON : paramètres du dimensionnement
   parametres String
   variante   String
+  valide     Int     @default(0)
   created_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
   updated_at String? @default(dbgenerated("CURRENT_TIMESTAMP")) /// @timestamp
 
