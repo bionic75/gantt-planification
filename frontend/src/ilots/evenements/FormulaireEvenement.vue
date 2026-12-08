@@ -441,7 +441,7 @@ const styleType = computed(() =>
                     >
                     <span v-else class="ev-form__type-absent">Type non défini</span>
                     <span class="ev-form__sep">|</span>
-                    <span v-if="libelle.trim()">{{ libelle.trim() }}</span>
+                    <span v-if="libelle.trim()" class="ev-majuscules">{{ libelle.trim() }}</span>
                     <span v-else class="ev-form__vide">Libellé de l'événement</span>
                     <span class="ev-form__sep">|</span>
                     <span v-if="localisationChoisie"
@@ -476,6 +476,10 @@ const styleType = computed(() =>
 </template>
 
 <style scoped>
+/* Libellés d'événement toujours en majuscules à l'écran, quelle que soit la saisie */
+.ev-majuscules {
+    text-transform: uppercase;
+}
 .ev-form {
     background: #fff3e0;
     padding: 15px;
