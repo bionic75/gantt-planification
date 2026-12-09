@@ -157,11 +157,6 @@ Then("la fenêtre d'affectation propose « Synchroniser »", async ({ monde }) =
     await expect(fenetreAffectation(monde).getByRole('button', { name: 'Synchroniser' })).toBeVisible();
 });
 
-Then("la fenêtre d'affectation ne propose pas « Synchroniser »", async ({ monde }) => {
-    await expect(fenetreAffectation(monde).getByRole('button', { name: 'Enregistrer' })).toBeVisible();
-    await expect(fenetreAffectation(monde).getByRole('button', { name: 'Synchroniser' })).toHaveCount(0);
-});
-
 When("je coche le {string} pour la ressource de test et j'enregistre", async ({ monde }, jour) => {
     const page = monde.page;
     const [a, m, j] = jour.split('-');
@@ -186,13 +181,6 @@ Then('le report dans la planification est proposé et je le remets à plus tard'
     await expect(fenetre).toContainText("Reporter l'affectation");
     await fenetre.getByRole('button', { name: 'Plus tard' }).click();
     await expect(fenetre).toBeHidden();
-});
-
-Then("la fenêtre d'affectation est fermée sans report proposé", async ({ monde }) => {
-    await expect(fenetreAffectation(monde)).toBeHidden();
-    // Laisse le temps à une éventuelle fenêtre de report de s'ouvrir
-    await monde.page.waitForTimeout(1000);
-    await expect(monde.page.locator('#affSyncModal')).toBeHidden();
 });
 
 Then('la ressource de test intervient le {string} sur la visite métier du déploiement', async ({ monde }, jour) => {

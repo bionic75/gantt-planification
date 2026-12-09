@@ -492,7 +492,7 @@
     {
         "method": "POST",
         "path": "/api/affectation/projects/:id/assignments/:stage/release",
-        "guard": "admin"
+        "guard": "affectation"
     },
     {
         "method": "GET",
@@ -527,7 +527,7 @@
     {
         "method": "POST",
         "path": "/api/affectation/projects/:id/sync/:stage",
-        "guard": "admin"
+        "guard": "affectation"
     },
     {
         "method": "GET",

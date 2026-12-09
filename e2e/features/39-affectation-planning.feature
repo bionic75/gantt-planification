@@ -2,7 +2,7 @@
 @affectation
 Fonctionnalité: Aide à l'affectation : onglet « Planning des déploiements »
   Grille calendaire des déploiements (échelle, période affichée, tri, SAMU affichés, lignes retirées, légende),
-  affectation des ressources aux étapes (journées par expert, report dans la planification réservé à l'administrateur)
+  affectation des ressources aux étapes (journées par expert, report dans la planification et l'événement proposé à tous les profils)
   et impression / export (aperçu, PDF, PowerPoint). Données : une localisation SAMU de test, un déploiement de test
   (visite métier du 03/03/2031 au 05/03/2031, 2 ressources par jour) et une ressource de test disponible, supprimés en
   fin de scénario. Le report dans la planification n'est jamais validé (« Plus tard »).
