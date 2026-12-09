@@ -125,6 +125,9 @@ export const apiFormations = {
         api.put<{ success: boolean }>(`/affectation/formations/versions/${id}/contenu`, {}),
     validerVersion: (id: number, valide: boolean) =>
         api.put<{ success: boolean }>(`/affectation/formations/versions/${id}`, { valide }),
+    /** Dimensionnement d'un planning enregistré, sans l'ouvrir */
+    lireVersion: (id: number) =>
+        api.get<{ samu_name: string; parametres: ParametresFormation }>(`/affectation/formations/versions/${id}`),
     ouvrirVersion: (id: number) => api.post<{ success: boolean }>(`/affectation/formations/versions/${id}/ouvrir`, {}),
     supprimerVersion: (id: number) => api.delete<{ success: boolean }>(`/affectation/formations/versions/${id}`),
     urlExport: (samu: string, format: 'pdf' | 'pptx' | 'xlsx') =>

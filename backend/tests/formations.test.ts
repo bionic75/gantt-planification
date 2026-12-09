@@ -320,6 +320,21 @@ describe('plannings enregistrés', () => {
         expect((await valider(999999, true)).status).toBe(404);
     });
 
+    it('lire le dimensionnement d\u2019une ligne ne touche pas au plan en cours', async () => {
+        const [recente] = await enregistres();
+        const s = (await lire()).sequences.find((x: any) => x.population !== 'RELAIS');
+        await admin.put(`${base}/sequences/${s.id}`, { ...s, date: '' });
+        const r = await admin.get(`${base}/versions/${recente.id}`);
+        expect(r.status).toBe(200);
+        expect(r.data.samu_name).toBe(recente.samu_name);
+        expect(r.data.parametres.salles.length).toBeGreaterThan(0);
+        expect(r.data.parametres.effectifs).toBeDefined();
+        expect((await lire()).enregistre).toBe(false);
+        expect((await admin.get(`${base}/versions/999999`)).status).toBe(404);
+        // Les tests suivants repartent du plan enregistré
+        await admin.post(`${base}/versions/${recente.id}/ouvrir`);
+    });
+
     it('ouvrir une ancienne ligne la reprend sans la modifier', async () => {
         const [recente] = await enregistres();
         const avant = (await lire()).sequences;

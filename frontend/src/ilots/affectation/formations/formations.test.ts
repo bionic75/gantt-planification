@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SequenceFormation } from '@/api/formations';
 import {
+    dimensionnementDe,
+    nombreRelais,
     formulaireVide,
     grille,
     lundiDe,
@@ -217,5 +219,61 @@ describe('séquence au nom personnalisé', () => {
             capacite: 12
         };
         expect(compter([seance], { arm: 10, mru: 0, mrl: 10, osnp: 0, divers: 0 }).formes).toBe(0);
+    });
+});
+
+describe('duplication d\u2019un plan', () => {
+    const source = {
+        ...formulaireVide(),
+        lundi: '2027-03-08',
+        effectifs: { arm: 100, mru: 20, mrl: 5, osnp: 10, divers: 3 },
+        dureeAmu: 120,
+        ratio: 8,
+        relaisAmu: 4,
+        salles: [
+            { nom: 'Grande salle', positions: 20 },
+            { nom: 'Petite salle', positions: 10 }
+        ],
+        experts: ['Alice', 'Bruno'],
+        experts2: ['', 'Carole'],
+        nomsRelais: ['Relais A']
+    };
+
+    it('reprend effectifs, durées, salles et experts, sans la première semaine ni les noms de relais', () => {
+        const copie = dimensionnementDe(source);
+        expect(copie).toMatchObject({
+            lundi: '',
+            effectifs: source.effectifs,
+            dureeAmu: 120,
+            ratio: 8,
+            relaisAmu: 4,
+            salles: source.salles,
+            experts: ['Alice', 'Bruno'],
+            experts2: ['', 'Carole']
+        });
+        expect(copie.nomsRelais).toBeUndefined();
+    });
+
+    it('la copie est indépendante de la source', () => {
+        const copie = dimensionnementDe(source);
+        copie.salles[0]!.nom = 'Autre';
+        copie.effectifs.arm = 1;
+        copie.experts[0] = 'Zoé';
+        expect([source.salles[0]!.nom, source.effectifs.arm, source.experts[0]]).toEqual([
+            'Grande salle',
+            100,
+            'Alice'
+        ]);
+    });
+
+    it('un plan sans second expert garde une liste par salle', () => {
+        const { experts2: _, ...ancien } = source;
+        expect(dimensionnementDe(ancien).experts2).toEqual(['', '']);
+    });
+
+    it('nombre de champs de relais : prévus, au moins deux par salle', () => {
+        expect(nombreRelais(source)).toBe(4 + 1);
+        expect(nombreRelais({ ...source, relaisAmu: 0, relaisAutres: 0 })).toBe(4);
+        expect(nombreRelais(formulaireVide())).toBe(2);
     });
 });

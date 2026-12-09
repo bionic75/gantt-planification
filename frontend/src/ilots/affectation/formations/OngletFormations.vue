@@ -22,7 +22,14 @@ import IconeRubrique from '@/composants/IconeRubrique.vue';
 import EtapeDimensionnement from './EtapeDimensionnement.vue';
 import FenetreInscriptions from './FenetreInscriptions.vue';
 import FenetrePlanning from './FenetrePlanning.vue';
-import { formulaireVide, LIBELLES_TYPES, LIBELLES_VARIANTES, pret, semaineProposee } from './formations';
+import {
+    dimensionnementDe,
+    formulaireVide,
+    LIBELLES_TYPES,
+    LIBELLES_VARIANTES,
+    pret,
+    semaineProposee
+} from './formations';
 import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
 import ModeleFormations from './ModeleFormations.vue';
@@ -54,9 +61,12 @@ const nouveau = ref(false);
 const parametrage = ref(false);
 const inscriptions = ref<ResumePlanFormation | null>(null);
 const ouvert = ref<ResumePlanFormation | null>(null);
+/** Plan dupliqué : rappel de la source, affiché dans l'étape 1 */
+const repris = ref('');
 
 async function creerPlan() {
     nouveau.value = true;
+    repris.value = '';
     samu.value = '';
     plan.value = null;
     calcul.value = null;
@@ -66,6 +76,21 @@ async function creerPlan() {
     vue.value = 'court';
     etape.value = 1;
     ouvertes.value.etape1 = true;
+}
+
+/** « Dupliquer » : nouveau plan dont le dimensionnement (effectifs, salles, experts) reprend celui de la ligne */
+async function dupliquerPlan(ligne: ResumePlanFormation) {
+    try {
+        const source = ligne.id
+            ? (await apiFormations.lireVersion(ligne.id)).parametres
+            : (await apiFormations.lire(ligne.samu_name)).plan?.parametres;
+        if (!source) throw new Error('Plan de formation introuvable');
+        await creerPlan();
+        f.value = dimensionnementDe(source);
+        repris.value = `Dimensionnement repris du plan de ${ligne.samu_name} : choisissez le SAMU et la première semaine.`;
+    } catch (e) {
+        erreur.value = texte(e);
+    }
 }
 
 const texte = (e: unknown) => (e instanceof Error ? e.message : 'Action impossible');
@@ -320,6 +345,7 @@ surReouverture(() => void charger());
                 :admin="admin"
                 @ouvrir="ouvrirPlan"
                 @inscriptions="inscriptions = $event"
+                @dupliquer="dupliquerPlan"
                 @supprimer="supprimerPlan"
                 @valider="validerPlan"
             />
@@ -336,6 +362,7 @@ surReouverture(() => void charger());
             icone="mesure"
             description="Effectifs, salles et première semaine"
         >
+            <p v-if="repris" class="fp-aide" role="status">{{ repris }}</p>
             <EtapeDimensionnement
                 v-model="f"
                 :samus="samus"

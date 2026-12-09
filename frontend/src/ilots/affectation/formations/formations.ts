@@ -39,6 +39,29 @@ export const formulaireVide = (): ParametresFormation => ({
     experts2: ['']
 });
 
+/** Dimensionnement repris par un nouveau plan : effectifs, durées, salles et experts ; ni première semaine ni noms de relais */
+export const dimensionnementDe = (p: ParametresFormation): ParametresFormation => ({
+    ...formulaireVide(),
+    effectifs: { ...p.effectifs },
+    dureeAmu: p.dureeAmu,
+    dureeAutres: p.dureeAutres,
+    ratio: p.ratio,
+    relaisAmu: p.relaisAmu,
+    relaisAutres: p.relaisAutres,
+    salles: p.salles.map(s => ({ ...s })),
+    experts: [...p.experts],
+    experts2: [...(p.experts2 ?? p.salles.map(() => ''))]
+});
+
+/** Un champ par formateur relais prévu, et au moins deux par salle (1 relais pour 50 apprenants par défaut) */
+export function nombreRelais(p: ParametresFormation) {
+    const e = p.effectifs;
+    const prevus =
+        (p.relaisAmu ?? Math.ceil((e.arm + e.mru) / 50)) +
+        (p.relaisAutres ?? Math.ceil((e.mrl + e.osnp + e.divers) / 50));
+    return Math.min(100, Math.max(prevus, 2 * p.salles.length));
+}
+
 /** Assez renseigné pour lancer le calcul */
 export const pret = (p: ParametresFormation) => !!p.lundi && p.salles.some(s => s.positions > 0);
 
