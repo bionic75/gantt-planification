@@ -9,6 +9,7 @@ defineEmits<{
     ouvrir: [ligne: ResumePlanFormation];
     supprimer: [ligne: ResumePlanFormation];
     inscriptions: [ligne: ResumePlanFormation];
+    dupliquer: [ligne: ResumePlanFormation];
     valider: [id: number, valide: boolean];
 }>();
 
@@ -90,6 +91,15 @@ const horodatage = (d: string | null) =>
                             @click="$emit('inscriptions', p)"
                         >
                             <IconeRubrique nom="inscription" />
+                        </button>
+                        <button
+                            type="button"
+                            class="fp-icone"
+                            title="Dupliquer : nouveau plan avec ce dimensionnement"
+                            :aria-label="`Dupliquer le plan de ${p.samu_name}`"
+                            @click="$emit('dupliquer', p)"
+                        >
+                            <IconeRubrique nom="dupliquer" />
                         </button>
                         <button
                             v-if="admin"

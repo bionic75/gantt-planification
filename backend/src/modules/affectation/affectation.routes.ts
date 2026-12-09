@@ -122,6 +122,7 @@ router.delete(
 router.delete('/affectation/formations/plan', requireAdmin, h(formations.supprimerPlan));
 router.put('/affectation/formations', requireAffectationAccess, h(formations.enregistrer));
 router.post('/affectation/formations/versions', requireAffectationAccess, h(formations.enregistrerVersion));
+router.get('/affectation/formations/versions/:id', requireAffectationAccess, h(formations.lireVersion));
 router.put('/affectation/formations/versions/:id', requireAffectationAccess, h(formations.validerVersion));
 router.put('/affectation/formations/versions/:id/contenu', requireAffectationAccess, h(formations.remplacerVersion));
 router.post('/affectation/formations/versions/:id/ouvrir', requireAffectationAccess, h(formations.ouvrirVersion));

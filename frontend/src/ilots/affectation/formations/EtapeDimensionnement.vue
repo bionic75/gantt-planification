@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { CalculFormation, ParametresFormation } from '@/api/formations';
-import { lundiDe } from './formations';
+import { lundiDe, nombreRelais } from './formations';
 
 const f = defineModel<ParametresFormation>({ required: true });
 const props = defineProps<{
@@ -27,11 +27,7 @@ const entier = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 const amu = computed(() => f.value.effectifs.arm + f.value.effectifs.mru);
 const autres = computed(() => f.value.effectifs.mrl + f.value.effectifs.osnp + f.value.effectifs.divers);
 /** Un champ par formateur relais prévu, et au moins deux par salle */
-const nbRelais = computed(() => {
-    const prevus =
-        (f.value.relaisAmu ?? Math.ceil(amu.value / 50)) + (f.value.relaisAutres ?? Math.ceil(autres.value / 50));
-    return Math.min(100, Math.max(prevus, 2 * f.value.salles.length));
-});
+const nbRelais = computed(() => nombreRelais(f.value));
 function nommerRelais(i: number, nom: string) {
     const noms = (f.value.nomsRelais ??= []);
     while (noms.length < i) noms.push('');

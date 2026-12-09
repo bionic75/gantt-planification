@@ -11,9 +11,11 @@ import {
 } from '@/api/formations';
 import { apiGestion } from '@/api/inscriptions';
 import AppModal from '@/composants/AppModal.vue';
+import AppRubrique from '@/composants/AppRubrique.vue';
 import { useConfirmation } from '@/composants/confirmation';
 import ChampDestinataires from '@/ilots/rida/ChampDestinataires.vue';
 import { LIBELLES_TYPES } from './formations';
+import DimensionnementPlan from './DimensionnementPlan.vue';
 import PlanningEditable from './PlanningEditable.vue';
 
 const props = defineProps<{ ligne: ResumePlanFormation; experts: string[]; couleurs: CouleursFormation }>();
@@ -26,6 +28,7 @@ const id = ref(props.ligne.id);
 const plan = ref<PlanFormation | null>(null);
 /** Change à chaque rétablissement : la grille repart avec un historique d'annulation vide */
 const reprise = ref(0);
+const dimensionnementOuvert = ref(false);
 const inscrits = ref<Record<string, number>>({});
 const erreur = ref('');
 const message = ref('');
@@ -71,6 +74,20 @@ const modification = () =>
 const renommer = (nomsRelais: string[]) =>
     tenter(async () => {
         await apiFormations.enregistrer(samu, { ...plan.value!.parametres, nomsRelais });
+        await relire();
+    });
+
+/** Noms des salles, des relais et des experts ANS : le reste du dimensionnement n'est pas modifiable ici */
+const caracteristiques = (p: PlanFormation['parametres']) =>
+    tenter(async () => {
+        const actuel = plan.value!.parametres;
+        await apiFormations.enregistrer(samu, {
+            ...actuel,
+            salles: actuel.salles.map((s, i) => ({ ...s, nom: p.salles[i]?.nom || s.nom })),
+            experts: p.experts,
+            experts2: p.experts2,
+            nomsRelais: p.nomsRelais
+        });
         await relire();
     });
 
@@ -171,6 +188,16 @@ async function fermer() {
             </form>
             <p v-if="message" class="fp-succes" role="status">{{ message }}</p>
             <p v-if="erreur" class="fp-alerte" role="alert">{{ erreur }}</p>
+            <AppRubrique
+                v-if="plan"
+                v-model:ouverte="dimensionnementOuvert"
+                titre="Dimensionnement du plan"
+                id-corps="fpDimensionnement"
+                icone="mesure"
+                description="Consultation ; seuls les noms des salles, des relais et des experts se modifient"
+            >
+                <DimensionnementPlan :parametres="plan.parametres" :experts="experts" @modifier="caracteristiques" />
+            </AppRubrique>
             <template v-if="plan">
                 <PlanningEditable
                     :key="reprise"

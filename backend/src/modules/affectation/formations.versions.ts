@@ -112,6 +112,13 @@ export async function ouvrir(id: unknown) {
     return { samu_name: version.samu_name };
 }
 
+/** Dimensionnement d'un planning enregistré, lu sans l'ouvrir (le plan en cours n'est pas touché) */
+export async function dimensionnement(id: unknown) {
+    const version = await existante(id);
+    const { parametres } = JSON.parse(version.contenu) as Contenu;
+    return { samu_name: version.samu_name, parametres };
+}
+
 /** Supprimer le dernier planning enregistré d'un SAMU retire aussi son plan en cours */
 export async function supprimer(id: unknown) {
     const version = await existante(id);

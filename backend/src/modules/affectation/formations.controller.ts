@@ -109,6 +109,10 @@ export async function validerVersion(req: Request, res: Response) {
     res.json({ success: true });
 }
 
+export async function lireVersion(req: Request, res: Response) {
+    res.json(await versions.dimensionnement(req.params.id));
+}
+
 export async function ouvrirVersion(req: Request, res: Response) {
     const r = await versions.ouvrir(req.params.id);
     logUserAction(req, 'Formations : planning repris', { samu: r.samu_name });
