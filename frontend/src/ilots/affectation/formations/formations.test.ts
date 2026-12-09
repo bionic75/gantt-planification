@@ -1,6 +1,6 @@
 // Formations présentielles : formulaire et mise en grille
 import { describe, expect, it } from 'vitest';
-import type { SequenceFormation } from '@/api/formations';
+import type { ParametresFormation, SequenceFormation } from '@/api/formations';
 import {
     dimensionnementDe,
     nombreRelais,
@@ -267,7 +267,7 @@ describe('duplication d\u2019un plan', () => {
     });
 
     it('un plan sans second expert garde une liste par salle', () => {
-        const { experts2: _, ...ancien } = source;
+        const ancien: ParametresFormation = { ...source, experts2: undefined };
         expect(dimensionnementDe(ancien).experts2).toEqual(['', '']);
     });
 
