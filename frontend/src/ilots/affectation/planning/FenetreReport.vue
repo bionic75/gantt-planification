@@ -1,4 +1,4 @@
-<!-- Report d'une affectation (administrateur) : journées des experts dans la planification (à jour, à renseigner,
+<!-- Report d'une affectation (tous les profils ayant accès à l'affectation) : journées des experts dans la planification (à jour, à renseigner,
      conflits, planifiées hors grille, avec le choix d'alignement), événement de l'étape et ses participants. Ouverte
      après l'enregistrement d'une affectation (« auto » : seulement s'il y a quelque chose à reporter) ou par
      « Synchroniser ». -->
@@ -8,7 +8,7 @@ import { apiAffectation, type ApercuReport, type CorpsReport, type RessourceRepo
 import AppModal from '@/composants/AppModal.vue';
 import { jourFr } from './outils';
 
-const props = defineProps<{ deploiementId: number; etape: string; auto: boolean }>();
+const props = defineProps<{ deploiementId: number; etape: string; auto: boolean; admin: boolean }>();
 const emit = defineEmits<{ fermer: []; message: [texte: string] }>();
 
 const donnees = ref<ApercuReport | null>(null);
@@ -245,7 +245,7 @@ onMounted(() => void ouvrir());
                                 @click.prevent.stop
                             >
                                 <option :value="undefined">Laisser tel quel</option>
-                                <option v-if="r.forceableCount" value="force">
+                                <option v-if="admin && r.forceableCount" value="force">
                                     Écraser la planification ({{ jours(r.forceableCount) }})
                                 </option>
                                 <option value="drop">Retirer ces journées de la grille</option>

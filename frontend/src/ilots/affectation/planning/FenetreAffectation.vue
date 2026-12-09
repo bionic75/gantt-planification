@@ -204,12 +204,10 @@ async function enregistrer() {
     else delete assignment_days[props.etape];
     magasin.mettreAJour({ ...p, assignments, assignment_days });
     ouverte.value = false;
-    // La planification est déjà à jour ; l'événement lié (retrait, report) reste réservé à l'administrateur
-    if (props.admin) {
-        await desaffecter(p, precedents, r.resource_ids);
-        // Les ressources externes n'ont pas de planification à synchroniser
-        if (r.resource_ids.some(x => x > 0)) emit('report', p.id, props.etape, true);
-    }
+    // La planification est déjà à jour ; l'événement lié (retrait, report) est proposé à tous les profils, avec confirmation
+    await desaffecter(p, precedents, r.resource_ids);
+    // Les ressources externes n'ont pas de planification à synchroniser
+    if (r.resource_ids.some(x => x > 0)) emit('report', p.id, props.etape, true);
     emit('fermer');
 }
 
@@ -348,7 +346,6 @@ onMounted(() => void ouvrir());
         <template #footer>
             <span id="affAssignError" class="aff-error">{{ erreur }}</span>
             <button
-                v-if="admin"
                 type="button"
                 class="aff-btn"
                 title="Reporter les ressources affectées dans la planification et les événements"

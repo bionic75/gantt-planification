@@ -619,6 +619,7 @@ surReouverture(() => void ouvrir());
         :deploiement-id="report.id"
         :etape="report.etape"
         :auto="report.auto"
+        :admin="admin"
         @fermer="report = null"
         @message="message = $event"
     />

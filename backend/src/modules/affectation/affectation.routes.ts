@@ -47,7 +47,7 @@ router.get('/affectation/projects/:id/history', requireAffectationAccess, requir
 // Ressources affectées et disponibilités
 router.put('/affectation/projects/:id/assignments/:stage', requireAffectationAccess, h(ctrl.setAssignments));
 router.put('/affectation/projects/:id/assignment-days/:stage', requireAffectationAccess, h(ctrl.setAssignmentDays));
-router.post('/affectation/projects/:id/assignments/:stage/release', requireAdmin, h(ctrl.release));
+router.post('/affectation/projects/:id/assignments/:stage/release', requireAffectationAccess, h(ctrl.release));
 router.get('/affectation/projects/:id/availability/:stage', requireAffectationAccess, h(ctrl.availability));
 
 // Activités et événements
@@ -59,7 +59,7 @@ router.put('/affectation/projects/:id/event-link', requireAdmin, h(ctrl.setEvent
 router.post('/affectation/projects/:id/event-create', requireAdmin, h(ctrl.createEvent));
 router.post('/affectation/sync-from-events', requireAffectationAccess, h(ctrl.syncFromEvents));
 router.get('/affectation/projects/:id/sync/:stage', requireAffectationAccess, h(ctrl.syncPreview));
-router.post('/affectation/projects/:id/sync/:stage', requireAdmin, h(ctrl.syncApply));
+router.post('/affectation/projects/:id/sync/:stage', requireAffectationAccess, h(ctrl.syncApply));
 
 // À chaque création, modification ou suppression d'événement, les affectations des déploiements suivent
 router.use(['/my-custom-events', '/custom-events'], ctrl.eventsHook);

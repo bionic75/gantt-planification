@@ -145,14 +145,14 @@ Protections :
 | GET | `/api/affectation/projects/:id/asana-tasks` | admin |
 | PUT | `/api/affectation/projects/:id/assignment-days/:stage` | affectation |
 | PUT | `/api/affectation/projects/:id/assignments/:stage` | affectation |
-| POST | `/api/affectation/projects/:id/assignments/:stage/release` | admin |
+| POST | `/api/affectation/projects/:id/assignments/:stage/release` | affectation |
 | GET | `/api/affectation/projects/:id/availability/:stage` | affectation |
 | POST | `/api/affectation/projects/:id/event-create` | admin |
 | PUT | `/api/affectation/projects/:id/event-link` | admin |
 | GET | `/api/affectation/projects/:id/events-candidates` | admin |
 | GET | `/api/affectation/projects/:id/history` | admin |
 | GET | `/api/affectation/projects/:id/sync/:stage` | affectation |
-| POST | `/api/affectation/projects/:id/sync/:stage` | admin |
+| POST | `/api/affectation/projects/:id/sync/:stage` | affectation |
 | GET | `/api/affectation/resources` | affectation |
 | GET | `/api/affectation/stage-event-types` | admin |
 | PUT | `/api/affectation/stage-event-types` | admin |

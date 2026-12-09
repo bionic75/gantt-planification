@@ -19,15 +19,15 @@ Fonctionnalité: Aide à l'affectation : profil « Utilisateur »
     Alors la liste des événements compte "2 événements"
     Et aucun bouton de suppression ni de recherche des doublons n'est proposé
 
-  Scénario: Planning : affectation sans synchronisation ni désaffectation
+  Scénario: Planning : affectation avec report proposé, comme l'administrateur
     Étant donné qu'un déploiement de test a une visite métier du "2031-03-03" au "2031-03-05"
     Et qu'une ressource de test est « 2 - Disponible » du "2031-03-03" au "2031-03-05"
     Et que j'ouvre le planning des déploiements en tant que "Utilisateur"
     Et que j'affiche la période du "2031-03-01" au "2031-03-14"
     Quand j'ouvre l'affectation de la visite métier du SAMU de test
-    Alors la fenêtre d'affectation ne propose pas « Synchroniser »
+    Alors la fenêtre d'affectation propose « Synchroniser »
     Quand je coche le "2031-03-03" pour la ressource de test et j'enregistre
-    Alors la fenêtre d'affectation est fermée sans report proposé
+    Alors le report dans la planification est proposé et je le remets à plus tard
     Et la ressource de test intervient le "2031-03-03" sur la visite métier du déploiement
 
   Scénario: Administration : onglet réservé à l'administrateur

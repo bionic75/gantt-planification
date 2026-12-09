@@ -510,6 +510,39 @@ describe('synchronisation vers la planification et les événements', () => {
         expect(Object.keys((await project(p.id)).assignment_days.visite_metier)).toEqual(['2027-03-01', '2027-03-03']);
     });
 
+    it("profil utilisateur : l'expert affecté est inscrit à l'événement et désaffecté comme avec l'administrateur ; « Écraser » reste réservé à l'administrateur", async () => {
+        const samu = await newSamu();
+        const p = await createProject(samu);
+        const url = `/api/affectation/projects/${p.id}`;
+        const { user, resource } = await createExpert(admin);
+        await admin.put(`${url}/assignments/visite_metier`, { resource_ids: [resource.id] });
+        await resteeDisponible(resource.id);
+        const compte = await createUser(admin, { is_user: 1 });
+        expect((await admin.post(`/api/app-access/affectation/users`, { userId: compte.id })).status).toBe(200);
+        const utilisateur = await loginAs(server, compte, 'user');
+
+        const applied = await utilisateur.post(`${url}/sync/visite_metier`, {
+            planning: { resource_ids: [resource.id] },
+            event: { apply: true, participants: [user.id] }
+        });
+        expect(applied.status, JSON.stringify(applied.data)).toBe(200);
+        expect(applied.data).toMatchObject({ planning: 6, event: { created: true, participants: 1 } });
+        const apercu = (await utilisateur.get(`${url}/sync/visite_metier`)).data;
+        expect(apercu.event.existing).toMatchObject({ id: applied.data.event.id, participants: [user.id] });
+
+        // Écraser une indisponibilité : ignoré pour un autre profil que l'administrateur
+        await admin.post('/api/schedule', { [`${resource.id}_available_2027-03-02_AM`]: '1' });
+        const force = await utilisateur.post(`${url}/sync/visite_metier`, { planning: { force_ids: [resource.id] } });
+        expect(force.data).toMatchObject({ forced: 0 });
+        expect((await schedule())[`${resource.id}_available_2027-03-02_AM`]).toBe('1');
+
+        const liberee = await utilisateur.post(`${url}/assignments/visite_metier/release`, {
+            resource_ids: [resource.id]
+        });
+        expect(liberee.status, JSON.stringify(liberee.data)).toBe(200);
+        expect(liberee.data.removedFromEvents).toBe(1);
+    });
+
     it('aperçu, planification renseignée, événement créé puis repris ; désaffectation et suppression', async () => {
         const samu = await newSamu();
         const p = await createProject(samu);

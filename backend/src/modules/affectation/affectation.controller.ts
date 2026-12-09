@@ -438,7 +438,8 @@ export async function syncApply(req: Request, res: Response) {
         const r = await svc.resolveStageGaps(
             c,
             {
-                force: ids(body.planning.force_ids),
+                // Écraser une indisponibilité ou une activité ANS reste réservé à l'administrateur
+                force: req.session.activeProfile === 'admin' ? ids(body.planning.force_ids) : [],
                 drop: ids(body.planning.drop_ids),
                 clear: ids(body.planning.clear_ids),
                 add: ids(body.planning.add_ids)
