@@ -27,6 +27,7 @@ import {
     formulaireVide,
     LIBELLES_TYPES,
     LIBELLES_VARIANTES,
+    parcoursPlan,
     pret,
     semaineProposee
 } from './formations';
@@ -34,6 +35,7 @@ import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
 import ModeleFormations from './ModeleFormations.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
+import ParcoursPlan from './ParcoursPlan.vue';
 import PlanningEditable from './PlanningEditable.vue';
 import './formations.css';
 
@@ -227,6 +229,18 @@ watch(
 );
 onBeforeUnmount(() => clearTimeout(minuteur));
 
+/** Fil d'étapes d'un nouveau plan (création ou duplication) */
+const parcours = computed(() =>
+    nouveau.value && etape.value >= 1
+        ? parcoursPlan({
+              samu: !!samu.value,
+              pret: pret(f.value),
+              etape: etape.value >= 2 ? 2 : 1,
+              enregistre: !!plan.value?.enregistre
+          })
+        : null
+);
+
 const propositions = computed(
     () => calcul.value?.plannings.filter(p => !calcul.value!.identiques.includes(p.variante)) ?? []
 );
@@ -353,6 +367,8 @@ surReouverture(() => void charger());
         <button type="button" class="fp-bouton fp-bouton--principal fp-creer" @click="creerPlan">
             Créer un nouveau plan de formation
         </button>
+
+        <ParcoursPlan v-if="parcours" :etapes="parcours" />
 
         <AppRubrique
             v-if="etape >= 1"

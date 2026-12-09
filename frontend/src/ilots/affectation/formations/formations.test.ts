@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ParametresFormation, SequenceFormation } from '@/api/formations';
 import {
     dimensionnementDe,
+    parcoursPlan,
     nombreRelais,
     formulaireVide,
     grille,
@@ -275,5 +276,43 @@ describe('duplication d\u2019un plan', () => {
         expect(nombreRelais(source)).toBe(4 + 1);
         expect(nombreRelais({ ...source, relaisAmu: 0, relaisAutres: 0 })).toBe(4);
         expect(nombreRelais(formulaireVide())).toBe(2);
+    });
+});
+
+describe('fil d\u2019un nouveau plan', () => {
+    const etats = (o: Parameters<typeof parcoursPlan>[0]) => parcoursPlan(o).map(e => e.etat);
+
+    it('au départ : dimensionnement à compléter, le reste à faire', () => {
+        expect(etats({ samu: false, pret: false, etape: 1, enregistre: false })).toEqual([
+            'en-cours',
+            'a-faire',
+            'a-faire'
+        ]);
+    });
+
+    it('SAMU et semaine choisis : on peut construire le planning', () => {
+        expect(etats({ samu: true, pret: true, etape: 1, enregistre: false })).toEqual([
+            'en-cours',
+            'en-cours',
+            'a-faire'
+        ]);
+    });
+
+    it('SAMU choisi sans première semaine : construction pas encore possible', () => {
+        expect(etats({ samu: true, pret: false, etape: 1, enregistre: false })).toEqual([
+            'en-cours',
+            'a-faire',
+            'a-faire'
+        ]);
+    });
+
+    it('planning construit : reste à l\u2019enregistrer', () => {
+        expect(etats({ samu: true, pret: true, etape: 2, enregistre: false })).toEqual(['fait', 'fait', 'en-cours']);
+    });
+
+    it('planning enregistré : tout est fait, et le fil dit où retrouver le plan', () => {
+        const e = parcoursPlan({ samu: true, pret: true, etape: 2, enregistre: true });
+        expect(e.map(x => x.etat)).toEqual(['fait', 'fait', 'fait']);
+        expect(e[2]!.detail).toContain('Plans de formation enregistrés');
     });
 });
