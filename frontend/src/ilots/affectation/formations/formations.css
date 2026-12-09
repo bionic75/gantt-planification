@@ -440,3 +440,235 @@
 #fpEtape2 .fp-barre ~ .fp-vues {
     margin: 18px 0;
 }
+
+/* Titre de l'onglet et bouton de paramétrage à droite */
+.fp-entete {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.fp-entete .fp-titre {
+    flex: 1;
+}
+.fp .fp-reglages {
+    display: inline-flex;
+    padding: 9px;
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+    background: #fff;
+    color: #0f766e;
+    box-shadow: 0 2px 8px rgba(30, 60, 110, 0.06);
+    cursor: pointer;
+}
+.fp .fp-reglages:hover {
+    background: #e6f4f2;
+}
+.fp-creer {
+    margin-top: 4px;
+}
+
+/* Bouton de création à sa taille ; liste resserrée pour garder les actions visibles */
+.fp button.fp-creer {
+    display: block;
+    width: fit-content !important;
+    align-self: flex-start;
+}
+.fp .fp-liste th,
+.fp .fp-liste td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+.fp .fp-liste .fp-actions {
+    white-space: nowrap;
+}
+.fp .fp-liste .fp-actions button.fp-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px !important;
+    height: 32px;
+    margin: 0 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #2f62b5;
+    cursor: pointer;
+}
+.fp .fp-liste .fp-actions button.fp-icone:hover {
+    background: #dbe7fa;
+}
+.fp .fp-liste .fp-actions button.fp-icone--danger {
+    margin-left: 10px;
+    color: #a8412f;
+}
+.fp .fp-liste .fp-actions button.fp-icone--danger:hover {
+    background: #f8e1dc;
+}
+/* Tableau non triable : pas de flèches du style global */
+.fp .fp-liste th::after {
+    content: none;
+}
+/* Fenêtre « Ouvrir » : toute la largeur utile à la grille */
+.gp-modale.fp-fenetre > .gp-modale__boite {
+    width: min(1500px, 100%);
+}
+/* Fenêtre « Ouvrir » : liens d'export et envoi par mail */
+.fp a.fp-bouton {
+    text-decoration: none;
+}
+.fp-courriel {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid #c9d4ea;
+    border-radius: 8px;
+}
+.fp-courriel textarea {
+    width: 100%;
+}
+.fp-courriel button {
+    justify-self: start;
+}
+/* Corbeille d'une semaine, en haut à droite de son bandeau */
+.fp-semaine h4 {
+    position: relative;
+}
+.fp .fp-semaine h4 button.fp-retirer-semaine {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    width: 28px !important;
+    height: 28px;
+    margin: 0;
+    padding: 3px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: #fff;
+    color: #a8412f;
+    cursor: pointer;
+}
+
+/* Fenêtre « Ouvrir » : barre d'actions détachée du titre et de la grille */
+.fp-fenetre .fp-barre {
+    align-items: center;
+    gap: 16px 32px;
+    margin: 22px 0 10px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid #e3e9f3;
+}
+.fp-fenetre .fp-barre .fp-vues {
+    gap: 14px;
+}
+.fp-fenetre .fp-barre .fp-bouton {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.fp-fenetre .fp-barre ~ .fp-vues {
+    margin: 10px 0 4px;
+}
+
+/* Grille d'une semaine : bandeau, colonnes et séquences en cartes */
+.fp-semaine {
+    margin-bottom: 28px;
+}
+.fp-semaine h4 {
+    margin: 12px 0 10px;
+    padding: 11px 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1f4e8c, #2f6fb8);
+    color: #fff;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+    box-shadow: 0 3px 10px rgba(31, 78, 140, 0.18);
+}
+.fp-grille {
+    gap: 6px;
+    padding-bottom: 4px;
+}
+.fp-jour {
+    overflow: hidden;
+    border: 1px solid #dbe3f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(30, 60, 110, 0.06);
+}
+.fp-date {
+    height: 24px;
+    background: #eaf1fb;
+    border-bottom: 0;
+    color: #1f3a5f;
+    line-height: 24px;
+    text-transform: capitalize;
+}
+.fp-colonne + .fp-colonne {
+    border-left: 1px dashed #d3dcea;
+}
+.fp-salle {
+    background: #f7f9fd;
+    border-bottom: 1px solid #dbe3f0;
+    color: #4a5d78;
+    font-weight: 600;
+}
+.fp-salle small {
+    color: #7a8aa3;
+    font-weight: 400;
+}
+/* Lignes des heures (11 heures sur 528 px) */
+.fp-grille .fp-colonne > .fp-corps {
+    background: repeating-linear-gradient(to bottom, transparent 0 47px, #edf1f7 47px 48px);
+}
+.fp-grille .fp-jour--ferie .fp-colonne > .fp-corps {
+    background: repeating-linear-gradient(45deg, #eee, #eee 8px, #fff 8px, #fff 16px);
+}
+.fp-grille .fp-bloc {
+    left: 4px;
+    right: 4px;
+    gap: 1px;
+    padding: 4px 6px;
+    border: 1px solid rgba(20, 40, 70, 0.12);
+    border-left: 4px solid rgba(20, 40, 70, 0.35);
+    border-radius: 9px;
+    box-shadow: 0 2px 6px rgba(30, 60, 110, 0.14);
+    transition:
+        box-shadow 0.15s,
+        filter 0.15s;
+}
+.fp-grille .fp-bloc--mobile:hover {
+    filter: brightness(1.03);
+    box-shadow: 0 6px 16px rgba(30, 60, 110, 0.24);
+}
+.fp-grille .fp-points {
+    top: 4px;
+    right: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+}
+.fp-pied {
+    border-top: 1px solid #dbe3f0;
+    background: #f3f7fd;
+    color: #1f3a5f;
+}
+.fp-heures .fp-corps span {
+    font-weight: 600;
+    color: #8493aa;
+}
+
+.fp-modele p {
+    margin: 0.4rem 0;
+}
+.fp-modele-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin: 0.6rem 0;
+}

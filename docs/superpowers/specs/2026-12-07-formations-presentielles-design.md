@@ -116,7 +116,9 @@ Régénérer remplace le planning après confirmation. C'est impossible tant que
 
 ### Exports
 
-Excel et PowerPoint, une feuille ou diapositive par semaine, mêmes colonnes, couleurs et légende que l'écran.
+Excel, PowerPoint et PDF en paysage, une feuille, diapositive ou page par semaine, mêmes colonnes, couleurs et
+légende que l'écran. Envoi par mail à une liste de contacts (20 au plus), PDF joint. Les exports reprennent le planning
+affiché dans la fenêtre.
 
 ## 6. Étape 3 — Inscriptions par le SAMU
 
@@ -137,6 +139,18 @@ révocation et l'expiration. **Seul un administrateur de la plateforme** peut ef
 personne ou toutes). Cet effacement retire aussi leurs noms de l'historique **(choix proposé)**. Le SAMU peut toujours
 corriger ou retirer une inscription depuis son lien ; ce retrait reste dans l'historique.
 
+## 6 bis. Parcours révisé (08/12/2026)
+
+La liste des plans est le point d'entrée. « Créer un nouveau plan de formation » affiche l'étape 1 vierge ; « Construire
+le planning » fait apparaître l'étape 2. Le paramétrage s'ouvre par une icône en haut à droite. Livraisons suivantes :
+**B** fenêtre « Ouvrir » (modifier, annuler, « Enregistrer » ou « Enregistrer comme nouvelle version ») ; **C** exports
+paysage PowerPoint, PDF, Excel et envoi par mail à une liste de contacts ; **D** inscriptions (lien SAMU et saisie dans
+la fenêtre, émargement).
+
+Réalisation (08/12/2026) : le lien et les inscriptions portent sur la **ligne validée** du SAMU (jamais un brouillon).
+Un inscrit dont la séquence a bougé ou disparu est signalé. Aucun planning ne peut être régénéré tant qu'il y a des
+inscrits.
+
 ## 7. Livraisons
 
 Chacune est testable seule et fait l'objet de sa propre Pull Request.
@@ -149,3 +163,11 @@ Chacune est testable seule et fait l'objet de sa propre Pull Request.
 
 Noms des tables et des routes, découpage des fichiers, dessin exact de l'icône, mise en page fine des exports,
 tests (calculs de dimensionnement et de génération en priorité).
+
+## Compléments (08/12/2026)
+
+- **Modèle d'export** : modèle PowerPoint propre aux formations (réglage `formation_ppt_template`), import réservé à
+  l'administrateur. Il habille les exports PowerPoint et PDF ; sans LibreOffice, le PDF garde la mise en page standard.
+- **Semaines** : une semaine peut être supprimée ; ses séquences sont mises de côté, annulables en une fois.
+- **Nom personnalisé** : le champ `population` d'une séquence ajoutée accepte un nom libre (60 caractères). Elle ne
+  compte pas dans les agents formés.

@@ -1,5 +1,6 @@
 <!-- Plannings de formation enregistrés, tous SAMU confondus ; une seule ligne validée par SAMU -->
 <script setup lang="ts">
+import IconeRubrique from '@/composants/IconeRubrique.vue';
 import type { ResumePlanFormation } from '@/api/formations';
 import { etatPlan, LIBELLES_VARIANTES } from './formations';
 
@@ -7,6 +8,7 @@ defineProps<{ plans: ResumePlanFormation[]; samu: string; admin: boolean }>();
 defineEmits<{
     ouvrir: [ligne: ResumePlanFormation];
     supprimer: [ligne: ResumePlanFormation];
+    inscriptions: [ligne: ResumePlanFormation];
     valider: [id: number, valide: boolean];
 }>();
 
@@ -33,6 +35,10 @@ const horodatage = (d: string | null) =>
                     <th>État</th>
                     <th>Semaines</th>
                     <th>Séquences</th>
+                    <th title="Jours avec au moins une séquence, hors formation des formateurs relais">
+                        Jours de formation
+                    </th>
+                    <th>Formateurs relais</th>
                     <th>Agents formés</th>
                     <th>Salles</th>
                     <th>Proposition</th>
@@ -50,6 +56,8 @@ const horodatage = (d: string | null) =>
                     <td>{{ etatPlan(p, aujourdhui) }}</td>
                     <td>{{ p.semaines }}</td>
                     <td>{{ p.sequences }}</td>
+                    <td>{{ p.jours }}</td>
+                    <td>{{ p.relais }}</td>
                     <td>{{ p.formes }} / {{ p.apprenants }}</td>
                     <td>{{ p.salles }}</td>
                     <td>{{ LIBELLES_VARIANTES[p.variante] ?? '—' }}</td>
@@ -67,20 +75,31 @@ const horodatage = (d: string | null) =>
                     <td class="fp-actions">
                         <button
                             type="button"
-                            class="fp-bouton"
+                            class="fp-icone"
+                            title="Ouvrir"
                             :aria-label="`Ouvrir le plan de ${p.samu_name}`"
                             @click="$emit('ouvrir', p)"
                         >
-                            Ouvrir
+                            <IconeRubrique nom="oeil" />
+                        </button>
+                        <button
+                            type="button"
+                            class="fp-icone"
+                            title="Inscriptions"
+                            :aria-label="`Inscriptions du plan de ${p.samu_name}`"
+                            @click="$emit('inscriptions', p)"
+                        >
+                            <IconeRubrique nom="inscription" />
                         </button>
                         <button
                             v-if="admin"
                             type="button"
-                            class="fp-bouton fp-bouton--danger"
+                            class="fp-icone fp-icone--danger"
+                            title="Supprimer"
                             :aria-label="`Supprimer le plan de ${p.samu_name}`"
                             @click="$emit('supprimer', p)"
                         >
-                            Supprimer
+                            <IconeRubrique nom="corbeille" />
                         </button>
                     </td>
                 </tr>

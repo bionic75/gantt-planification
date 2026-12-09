@@ -1,8 +1,9 @@
 <!-- Formations présentielles › planning d'une semaine, au format du classeur de référence -->
 <script setup lang="ts">
 import { computed } from 'vue';
+import IconeRubrique from '@/composants/IconeRubrique.vue';
 import type { CalendrierFormation, CouleursFormation, ParametresFormation, SequenceFormation } from '@/api/formations';
-import { type compter, DERNIERE_HEURE, grille, LIBELLES_POPULATIONS, PREMIERE_HEURE } from './formations';
+import { type compter, DERNIERE_HEURE, grille, libellePopulation, PREMIERE_HEURE } from './formations';
 
 const props = defineProps<{
     sequences: SequenceFormation[];
@@ -12,13 +13,14 @@ const props = defineProps<{
     /** Agents formés par jour et en cumul */
     compteurs?: ReturnType<typeof compter>;
     /** Modification : blocs déplaçables et cliquables */
-    edition?: { salles: number[]; lundi: string; jusqua?: string };
+    edition?: { salles: number[]; lundi: string; jusqua?: string; retirees?: string[] };
 }>();
 const emit = defineEmits<{
     modifier: [sequence: SequenceFormation];
     cote: [sequence: SequenceFormation];
     saisir: [sequence: SequenceFormation, ecartMinutes: number];
     deposer: [date: string, salle: number, minutes: number];
+    retirerSemaine: [lundi: string];
 }>();
 
 const semaines = computed(() => grille(props.sequences, props.edition));
@@ -42,6 +44,11 @@ function saisir(e: DragEvent, s: SequenceFormation) {
 function lacher(e: DragEvent, date: string, salle: number) {
     if (props.edition) emit('deposer', date, salle, PREMIERE_HEURE * 60 + ecart(e, PLAGE));
 }
+/** La première semaine et la formation des relais (place fixe) ne se suppriment pas */
+const supprimable = (semaine: ReturnType<typeof grille>[number], rang: number) =>
+    !!props.edition &&
+    rang > 0 &&
+    !semaine.jours.some(j => j.colonnes.some(c => c.blocs.some(b => b.sequence.population === 'RELAIS')));
 const ferie = (d: string) => props.calendrier?.feries[d];
 const vacances = (d: string) => props.calendrier?.vacances.find(v => v.debut <= d && d <= v.fin)?.nom;
 const heures = Array.from({ length: DERNIERE_HEURE - PREMIERE_HEURE }, (_, i) => `${PREMIERE_HEURE + i}h`);
@@ -52,7 +59,19 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
 
 <template>
     <section v-for="(semaine, i) in semaines" :key="semaine.lundi" class="fp-semaine">
-        <h4>Semaine {{ i + 1 }} — du {{ jourFr(semaine.lundi) }}</h4>
+        <h4>
+            Semaine {{ i + 1 }} — du {{ jourFr(semaine.lundi) }}
+            <button
+                v-if="supprimable(semaine, i)"
+                type="button"
+                class="fp-retirer-semaine"
+                title="Supprimer la semaine"
+                :aria-label="`Supprimer la semaine ${i + 1}`"
+                @click="emit('retirerSemaine', semaine.lundi)"
+            >
+                <IconeRubrique nom="corbeille" />
+            </button>
+        </h4>
         <div class="fp-grille">
             <div class="fp-heures" aria-hidden="true">
                 <div class="fp-entete" :class="{ 'fp-entete--repere': calendrier }"></div>
@@ -118,7 +137,7 @@ const h = (t: string) => t.replace(':', 'h').replace(/^0/, '');
                                     …
                                 </button>
                                 <strong>{{ h(b.sequence.debut) }} - {{ h(b.sequence.fin) }}</strong>
-                                <span>{{ LIBELLES_POPULATIONS[b.sequence.population] }}</span>
+                                <span>{{ libellePopulation(b.sequence.population) }}</span>
                                 <small>{{ b.sequence.formateurs.join(' + ') }}</small>
                                 <small v-if="b.sequence.reference" class="fp-ref">{{ b.sequence.reference }}</small>
                             </li>

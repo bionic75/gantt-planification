@@ -41,6 +41,10 @@ describe('inventaire des routes', () => {
         expect(routes.filter(r => r.guard === 'public').map(label)).toEqual([
             'GET /api/check-session',
             'POST /api/forgot-password',
+            'GET /api/inscriptions-publiques/:token',
+            'POST /api/inscriptions-publiques/:token/apprenants',
+            'PUT /api/inscriptions-publiques/:token/apprenants/:id',
+            'DELETE /api/inscriptions-publiques/:token/apprenants/:id',
             'POST /api/login',
             'POST /api/logout',
             'POST /api/mobile-login',

@@ -1,0 +1,24 @@
+body {
+    margin: 0;
+    background: #f5f7fa;
+    color: #1f2d3d;
+    font-family: Arial, Helvetica, sans-serif;
+}
+body > header {
+    padding: 14px;
+    background: #fff;
+    text-align: center;
+}
+body > header img {
+    max-width: min(320px, 90%);
+}
+main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 16px;
+}
+input,
+select,
+button {
+    font: inherit;
+}

@@ -1,4 +1,5 @@
 // Aide à l'affectation › formations présentielles (backend/src/modules/affectation/formations.*)
+import type { ModeleExport } from '@/api/affectation';
 import { api } from '@/api/client';
 
 export type TypeSequence = 'relais' | 'ans_amu' | 'ans_autres' | 'seuls_amu' | 'seuls_autres';
@@ -31,7 +32,8 @@ export interface SequenceFormation {
     debut: string;
     fin: string;
     salle: number;
-    population: 'RELAIS' | 'AMU' | 'AUTRES';
+    /** « RELAIS », « AMU », « AUTRES » ou nom libre */
+    population: string;
     type: TypeSequence;
     formateurs: string[];
     capacite: number;
@@ -71,6 +73,10 @@ export interface ResumePlanFormation {
     created_at: string | null;
     semaines: number;
     formes: number;
+    /** Jours de formation des utilisateurs (hors formation des relais) */
+    jours: number;
+    /** Formateurs relais, toutes filières */
+    relais: number;
     salles: number;
     samu_name: string;
     variante: VarianteFormation;
@@ -115,10 +121,24 @@ export const apiFormations = {
         api.put<{ id: number }>('/affectation/formations', { samu_name, parametres, variante }),
     enregistrerVersion: (samu_name: string) =>
         api.post<{ id: number }>('/affectation/formations/versions', { samu_name }),
+    remplacerVersion: (id: number) =>
+        api.put<{ success: boolean }>(`/affectation/formations/versions/${id}/contenu`, {}),
     validerVersion: (id: number, valide: boolean) =>
         api.put<{ success: boolean }>(`/affectation/formations/versions/${id}`, { valide }),
     ouvrirVersion: (id: number) => api.post<{ success: boolean }>(`/affectation/formations/versions/${id}/ouvrir`, {}),
     supprimerVersion: (id: number) => api.delete<{ success: boolean }>(`/affectation/formations/versions/${id}`),
+    urlExport: (samu: string, format: 'pdf' | 'pptx' | 'xlsx') =>
+        `/api/affectation/formations/export?samu=${encodeURIComponent(samu)}&format=${format}`,
+    destinataires: (q: string) =>
+        api.get<Array<{ nom: string; email: string }>>(
+            `/affectation/formations/destinataires?q=${encodeURIComponent(q)}`
+        ),
+    envoyer: (samu_name: string, destinataires: string[], message: string) =>
+        api.post<{ destinataires: number }>('/affectation/formations/envoyer', { samu_name, destinataires, message }),
+    modele: () => api.get<ModeleExport>('/affectation/formations/modele'),
+    importerModele: (name: string, data: string) =>
+        api.put<ModeleExport>('/affectation/formations/modele', { name, data }),
+    supprimerModele: () => api.delete<ModeleExport>('/affectation/formations/modele'),
     couleurs: (couleurs: Partial<CouleursFormation>) =>
         api.put<{ couleurs: CouleursFormation }>('/affectation/formations/couleurs', { couleurs })
 };

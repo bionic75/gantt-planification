@@ -5,7 +5,12 @@ import { ref, watch } from 'vue';
 import { apiRida, type DestinatairePropose } from '@/api/rida';
 
 const adresses = defineModel<string[]>({ required: true });
-defineProps<{ libelle: string }>();
+const props = defineProps<{
+    libelle: string;
+    /** Recherche parmi les comptes ; à défaut, celle du RIDA */
+    chercher?: (q: string) => Promise<DestinatairePropose[]>;
+    aide?: string;
+}>();
 
 const saisie = ref('');
 const propositions = ref<DestinatairePropose[]>([]);
@@ -41,8 +46,7 @@ watch(saisie, v => {
         return;
     }
     minuteur = setTimeout(() => {
-        void apiRida
-            .destinatairesMail(q)
+        void (props.chercher ?? apiRida.destinatairesMail)(q)
             .then(r => {
                 if (saisie.value.trim() === q)
                     propositions.value = r.filter(
@@ -118,7 +122,86 @@ const sortie = () => setTimeout(() => ((propositions.value = []), saisie.value.t
         </ul>
         <small v-if="invalide" class="rida-rouge">Adresse e-mail invalide.</small>
         <small v-else class="rida-destinataires__aide">
-            Vide : chaque mail part au chef de projet du RIDA. Adresses extérieures acceptées (Entrée pour valider).
+            {{
+                aide ??
+                'Vide : chaque mail part au chef de projet du RIDA. Adresses extérieures acceptées (Entrée pour valider).'
+            }}
         </small>
     </div>
 </template>
+
+<style>
+.rida-destinataires {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.rida-destinataires__etiquette {
+    font-weight: 600;
+}
+.rida-destinataires__champ {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+    background: #fff;
+}
+.rida-destinataires__champ--invalide {
+    border-color: #c0392b;
+}
+.rida-destinataires__champ input {
+    flex: 1 1 12rem;
+    width: auto;
+    min-width: 8rem;
+    border: none;
+    outline: none;
+    background: transparent;
+}
+.rida-destinataires__puce {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.2rem 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: #e6eeff;
+    font-size: 0.9rem;
+}
+.rida-destinataires__puce button {
+    padding: 0 0.4rem;
+    border: none;
+    background: none;
+    color: #555;
+    cursor: pointer;
+}
+.rida-destinataires__liste {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 2px 0 0;
+    padding: 0.2rem 0;
+    list-style: none;
+    max-height: 14rem;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+.rida-destinataires__liste li {
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+}
+.rida-destinataires__liste li:hover,
+.rida-destinataires__option--active {
+    background: #e6eeff;
+}
+.rida-destinataires__aide {
+    color: #666;
+}
+</style>

@@ -2,7 +2,8 @@
 import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
-import type { Parametres } from './formations.calc.ts';
+import { oublier } from './formations.inscriptions.ts';
+import { relaisParDefaut, type Parametres } from './formations.calc.ts';
 
 interface SequenceFigee {
     date: string;
@@ -73,6 +74,18 @@ async function existante(id: unknown) {
     return version;
 }
 
+/** Le plan en cours remplace le contenu d'un planning enregistré (date et auteur de la modification) */
+export async function remplacer(id: unknown, auteur: string) {
+    const version = await existante(id);
+    const { plan, sequences } = await enCours(version.samu_name);
+    if (!sequences.length) throw badRequest('Aucun planning à enregistrer pour ce SAMU');
+    await prisma.formationVersion.update({
+        where: { id: version.id },
+        data: { contenu: figer(plan, sequences), auteur, created_at: sqlTimestamp() }
+    });
+    return { samu_name: version.samu_name };
+}
+
 export async function valider(id: unknown, valide: boolean) {
     const version = await existante(id);
     await prisma.$transaction([
@@ -111,6 +124,7 @@ export async function supprimer(id: unknown) {
                 prisma.formationSequence.deleteMany({ where: { plan_id: plan.id } }),
                 prisma.formationPlan.delete({ where: { id: plan.id } })
             ]);
+        await oublier(samu_name);
     }
     return { samu_name };
 }
@@ -139,6 +153,10 @@ export function resumer(parametres: Parametres, sequences: Array<Omit<SequenceFi
         semaines: new Set(dates.map(semaine)).size,
         apprenants: demandes.AMU + demandes.AUTRES,
         formes,
+        jours: new Set(places.filter(s => s.population !== 'RELAIS').map(s => s.date)).size,
+        relais:
+            (parametres.relaisAmu ?? relaisParDefaut(demandes.AMU)) +
+            (parametres.relaisAutres ?? relaisParDefaut(demandes.AUTRES)),
         salles: parametres.salles.filter(s => s.positions > 0).length
     };
 }

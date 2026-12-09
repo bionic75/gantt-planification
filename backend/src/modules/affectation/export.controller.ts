@@ -1,20 +1,18 @@
 // Export du planning des déploiements (PDF, PowerPoint), modèle PowerPoint et modèle de nom des fichiers
-import { badRequest } from '../../lib/http-error.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { deleteSettings, getSetting, setSetting } from '../../services/settings.ts';
 import {
     AFF_NAME_DEFAULT,
     AFF_NAME_KEY,
     AFF_TPL_KEY,
-    AFF_TPL_MAX,
     affExportParams,
     affExportWithTemplate,
     affPptxToPdf,
     affRenderPages,
-    affTplAnalyze,
     affTplLoad,
     affTplMeta,
-    affTplPreview
+    affTplPreview,
+    affTplRecord
 } from './export.service.ts';
 
 import type { Request, Response } from 'express';
@@ -34,42 +32,9 @@ export async function templatePreview(req: Request, res: Response) {
 
 /** Import du modèle (.pptx en base64) : analysé (diapositive de base, zone libre) puis enregistré */
 export async function saveTemplate(req: Request, res: Response) {
-    const name = String((req.body || {}).name || 'modele.pptx')
-        .replace(/[^\w.\- ()[\]éèêàùçôîï]+/gi, '_')
-        .slice(0, 120);
-    const b64 = String((req.body || {}).data || '').replace(/^data:[^,]*,/, '');
-    if (!/\.pptx$/i.test(name)) throw badRequest('Le modèle doit être un fichier PowerPoint (.pptx)');
-    const buf = Buffer.from(b64, 'base64');
-    if (buf.length < 1000 || buf.length > AFF_TPL_MAX)
-        throw badRequest('Fichier vide ou trop volumineux (25 Mo maximum)');
-    const { default: JSZip } = await import('jszip');
-    let zip;
-    try {
-        zip = await JSZip.loadAsync(buf);
-    } catch {
-        throw badRequest('Fichier PowerPoint illisible');
-    }
-    const A = await affTplAnalyze(zip);
-    const mm = (emu: number) => Math.round(emu / 360) / 100;
-    const rec = {
-        name,
-        size: buf.length,
-        uploadedAt: new Date().toISOString(),
-        uploadedBy: (req.session && req.session.username) || null,
-        info: {
-            slideWidthMm: mm(A.W),
-            slideHeightMm: mm(A.H),
-            slides: A.slidePaths.length,
-            baseSlide: A.slidePaths.indexOf(A.base.path) + 1,
-            layout: A.layoutName,
-            cover: !!A.coverPath,
-            end: !!A.endPath,
-            zone: { wMm: mm(A.zone.w), hMm: mm(A.zone.h), xMm: mm(A.zone.x), yMm: mm(A.zone.y) }
-        },
-        b64: buf.toString('base64')
-    };
+    const rec = await affTplRecord(req.body, req.session?.username ?? null);
     await setSetting(AFF_TPL_KEY, JSON.stringify(rec));
-    logUserAction(req, "Import du modèle PowerPoint d'export du planning", { name, size: buf.length });
+    logUserAction(req, "Import du modèle PowerPoint d'export du planning", { name: rec.name, size: rec.size });
     res.json(affTplMeta(rec));
 }
 

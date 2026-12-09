@@ -302,6 +302,10 @@ describe('plannings enregistrés', () => {
         expect(recente.created_at).toMatch(/^\d{4}-\d{2}-\d{2} /);
         expect(recente.auteur).not.toBe('');
         expect(recente.semaines).toBeGreaterThan(0);
+        // Jours avec au moins une séquence d'utilisateurs (la formation des relais ne compte pas) ; relais AMU + Autres
+        const utilisateurs = (await lire()).sequences.filter((s: any) => s.date && s.population !== 'RELAIS');
+        expect(recente.jours).toBe(new Set(utilisateurs.map((s: any) => s.date)).size);
+        expect(recente.relais).toBeGreaterThan(0);
         expect((await lire()).enregistre).toBe(true);
     });
 
@@ -328,6 +332,20 @@ describe('plannings enregistrés', () => {
         const refs = (l: any[]) => l.map(x => `${x.reference} ${x.date}`).sort();
         expect(refs(apres.sequences)).toEqual(refs(avant));
         expect((await enregistres())[0].sequences).toBe(recente.sequences);
+    });
+
+    it('« Enregistrer » remplace le contenu de la ligne ouverte, sans en créer', async () => {
+        const [recente, ancienne] = await enregistres();
+        await admin.post(`${base}/versions/${ancienne.id}/ouvrir`);
+        const s = (await lire()).sequences.find((x: any) => x.date && x.population !== 'RELAIS');
+        await admin.put(`${base}/sequences/${s.id}`, { ...s, date: '' });
+        expect((await admin.put(`${base}/versions/${ancienne.id}/contenu`)).status).toBe(200);
+        const apres = await enregistres();
+        expect(apres.map((p: any) => p.id)).toEqual([recente.id, ancienne.id]);
+        expect(apres[1].sequences).toBe(ancienne.sequences - 1);
+        expect(apres[0].sequences).toBe(recente.sequences);
+        expect((await lire()).enregistre).toBe(true);
+        expect((await admin.put(`${base}/versions/999999/contenu`)).status).toBe(404);
     });
 
     it('suppression d’une ligne ; la dernière retire aussi le plan en cours', async () => {

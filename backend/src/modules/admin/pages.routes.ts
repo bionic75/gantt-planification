@@ -1,6 +1,6 @@
 // Pages servies hors /api (aide personnalisable)
 import { Router } from 'express';
-import { envoyerAide, envoyerSondage } from '../../lib/frontend.ts';
+import { envoyerAide, envoyerInscriptions, envoyerSondage } from '../../lib/frontend.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import { getSetting } from '../../services/settings.ts';
 
@@ -51,6 +51,14 @@ router.get('/sondage/:token', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
     envoyerSondage(req, res);
+});
+
+// Page d'inscription aux formations d'un SAMU (le jeton figure dans l'adresse)
+router.get('/inscriptions/:token', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    envoyerInscriptions(req, res);
 });
 
 // Anciennes adresses des images, servies sous /img (frontend/img) : pages en cache dans les navigateurs et aides personnalisées
