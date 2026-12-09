@@ -21,12 +21,12 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^4.18.2",
-    "express-rate-limit": "^8.7.1",
+    "express-rate-limit": "^8.7.5",
     "express-session": "^1.17.3",
     "helmet": "^8.3.0",
     "jszip": "^3.10.2",
     "node-cron": "^4.6.0",
-    "nodemailer": "^10.2.1",
+    "nodemailer": "^10.6.3",
     "pptxgenjs": "^4.0.1",
     "prisma": "^7.10.1",
     "puppeteer": "^25.3.0",
@@ -40,13 +40,13 @@
     "@types/cors": "2.8.19",
     "@types/express": "4.17.25",
     "@types/express-session": "1.19.0",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/nodemailer": "8.0.2",
     "@types/qrcode": "1.5.6",
-    "mariadb": "^3.5.4",
+    "mariadb": "^3.5.5",
     "pg": "^8.23.1",
     "typescript": "6.0.3",
-    "vite": "8.3.4",
-    "vitest": "^5.0.5"
+    "vite": "8.4.1",
+    "vitest": "^5.1.2"
   }
 }
