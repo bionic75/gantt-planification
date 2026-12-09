@@ -209,6 +209,39 @@ export function anomalies(
     return [...messages];
 }
 
+export interface EtapeParcours {
+    libelle: string;
+    detail: string;
+    etat: 'fait' | 'en-cours' | 'a-faire';
+}
+
+/**
+ * Fil d'un nouveau plan : dimensionnement, construction du planning, enregistrement (le plan n'apparaît dans la
+ * liste des plans enregistrés qu'à ce moment). `etape` : 1 dimensionnement affiché, 2 planning construit.
+ */
+export function parcoursPlan(o: { samu: boolean; pret: boolean; etape: 1 | 2; enregistre: boolean }): EtapeParcours[] {
+    const construit = o.etape >= 2;
+    return [
+        {
+            libelle: 'Compléter le dimensionnement',
+            detail: 'Choisissez le SAMU et la première semaine, puis vérifiez les effectifs, salles et experts.',
+            etat: construit ? 'fait' : 'en-cours'
+        },
+        {
+            libelle: 'Construire le planning',
+            detail: 'Bouton « Construire le planning » en bas de l’étape 1.',
+            etat: construit ? 'fait' : o.samu && o.pret ? 'en-cours' : 'a-faire'
+        },
+        {
+            libelle: 'Enregistrer le planning',
+            detail: o.enregistre
+                ? 'Plan enregistré : il figure dans « Plans de formation enregistrés ».'
+                : 'Bouton vert « Enregistrer le planning » : le plan apparaît alors dans « Plans de formation enregistrés ».',
+            etat: o.enregistre ? 'fait' : construit ? 'en-cours' : 'a-faire'
+        }
+    ];
+}
+
 export function etatPlan(p: { debut: string | null; fin: string | null }, aujourdhui: string) {
     if (!p.debut) return 'À planifier';
     if (aujourdhui < p.debut) return 'À venir';
