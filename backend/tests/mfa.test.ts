@@ -38,12 +38,12 @@ async function pendingLogin(user: any) {
     return { client, login: r.data };
 }
 
-// Configure le TOTP d'un utilisateur et renvoie son secret
-async function enrollTotp(user: any) {
+// Configure le TOTP d'un utilisateur (code de la fenêtre de « now ») et renvoie son secret
+async function enrollTotp(user: any, now = Date.now()) {
     const { client } = await pendingLogin(user);
     const setup = await client.post('/api/mfa/totp-setup');
     expect(setup.status).toBe(200);
-    const confirm = await client.post('/api/mfa/totp-confirm', { code: totp(setup.data.secret) });
+    const confirm = await client.post('/api/mfa/totp-confirm', { code: totp(setup.data.secret, 0, now) });
     expect(confirm.status).toBe(200);
     return setup.data.secret;
 }
@@ -113,13 +113,16 @@ describe('connexion avec MFA', () => {
     // Audit de sécurité, lot 4 : un code ne sert qu'une fois, même s'il reste valable 90 secondes
     it('refuse un code TOTP déjà utilisé, ou plus ancien que le dernier accepté', async () => {
         const user = await createUser(admin, { is_user: 1 });
-        const secret = await enrollTotp(user); // code de la fenêtre courante
+        // Codes calculés depuis la fenêtre de l'enregistrement : le test ne dépend pas d'un changement de fenêtre
+        // de 30 s en cours d'exécution (le serveur accepte la fenêtre précédente et la suivante)
+        const t0 = Date.now();
+        const secret = await enrollTotp(user, t0);
         const { client } = await pendingLogin(user);
-        expect((await client.post('/api/mfa/verify', { code: totp(secret) })).status).toBe(401);
-        expect((await client.post('/api/mfa/verify', { code: totp(secret, -1) })).status).toBe(401);
-        expect((await client.post('/api/mfa/verify', { code: totp(secret, 1) })).status).toBe(200);
+        expect((await client.post('/api/mfa/verify', { code: totp(secret, 0, t0) })).status).toBe(401);
+        expect((await client.post('/api/mfa/verify', { code: totp(secret, -1, t0) })).status).toBe(401);
+        expect((await client.post('/api/mfa/verify', { code: totp(secret, 1, t0) })).status).toBe(200);
         const { client: rejeu } = await pendingLogin(user);
-        expect((await rejeu.post('/api/mfa/verify', { code: totp(secret, 1) })).status).toBe(401);
+        expect((await rejeu.post('/api/mfa/verify', { code: totp(secret, 1, t0) })).status).toBe(401);
     });
 
     it('refuse de remplacer un TOTP déjà configuré', async () => {
