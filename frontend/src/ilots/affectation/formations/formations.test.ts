@@ -17,7 +17,9 @@ import {
     grille as miseEnGrille,
     placer,
     compter,
-    libellePopulation
+    libellePopulation,
+    blocsInscriptions,
+    inscritsEnDouble
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -329,5 +331,42 @@ describe('fil d\u2019un nouveau plan', () => {
         const e = parcoursPlan({ samu: true, pret: true, etape: 2, enregistre: true });
         expect(e.map(x => x.etat)).toEqual(['fait', 'fait', 'fait']);
         expect(e[2]!.detail).toContain('Plans de formation enregistrés');
+    });
+});
+
+describe('inscriptions : formation des relais regroupée', () => {
+    const seance = (
+        reference: string,
+        population: string,
+        inscrits: Array<{ id: number; nom: string; prenom: string }>
+    ) => ({
+        reference,
+        population,
+        date: '2030-01-07',
+        debut: '9h00',
+        fin: '12h00',
+        salle: 'Salle 1',
+        formateurs: [],
+        capacite: 4,
+        inscrits
+    });
+    const r = { id: 1, nom: 'Durand', prenom: 'Alice' };
+    const sequences = [
+        seance('F-1', 'RELAIS', [r]),
+        seance('F-2', 'RELAIS', [r]),
+        seance('F-3', 'AMU', [{ id: 2, nom: 'Martin', prenom: 'Paul' }]),
+        seance('F-4', 'RELAIS', [r])
+    ];
+
+    it('un seul bloc pour les séances relais, à la place de la première', () => {
+        const blocs = blocsInscriptions(sequences);
+        expect(blocs.map(b => b.seances.map(s => s.reference))).toEqual([['F-1', 'F-2', 'F-4'], ['F-3']]);
+        expect(blocs[0]!.inscrits).toEqual([r]);
+    });
+
+    it('un relais présent sur chaque séance n’est pas un doublon', () => {
+        expect(inscritsEnDouble(sequences)).toEqual([]);
+        const autre = seance('F-5', 'AMU', [{ id: 9, nom: 'Durand', prenom: 'Alice' }]);
+        expect(inscritsEnDouble([...sequences, autre])).toEqual(['alice durand']);
     });
 });
