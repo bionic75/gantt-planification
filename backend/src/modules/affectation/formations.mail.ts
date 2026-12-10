@@ -5,10 +5,11 @@ import { emailConfig, sendEmail } from '../../lib/mailer.ts';
 import { adressesMail } from '../rida/rida.export.ts';
 import { produire } from './formations.export.ts';
 
-const texte = (nom: string, samu: string, message: string) =>
+const texte = (nom: string, samu: string, message: string, compteur: string) =>
     '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#2c3e50;">' +
     (message ? `<p>${escapeHtmlLines(message)}</p>` : '<p>Bonjour,</p>') +
     `<p>Vous trouverez en pièce jointe le planning des formations présentielles du ${escapeHtml(samu)}.</p>` +
+    `<p style="color:#1f3a5f;font-weight:bold;">${escapeHtml(compteur)}</p>` +
     `<p>${escapeHtml(nom)}</p></div>`;
 
 export async function envoyer(corps: any, expediteur: { nom: string; email: string | null }) {
@@ -23,7 +24,7 @@ export async function envoyer(corps: any, expediteur: { nom: string; email: stri
     await sendEmail(
         destinataires.join(', '),
         sujet,
-        texte(expediteur.nom, doc.samu, message),
+        texte(expediteur.nom, doc.samu, message, doc.compteur),
         [{ filename: nom, content: contenu }],
         {
             fromName: expediteur.nom,
