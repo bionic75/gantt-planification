@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { ParametresFormation } from '@/api/formations';
-import { nombreRelais } from './formations';
+import { aFormer, nombreRelais } from './formations';
 
 const props = defineProps<{ parametres: ParametresFormation; experts: string[] }>();
 const emit = defineEmits<{ modifier: [parametres: ParametresFormation] }>();
@@ -27,6 +27,7 @@ const EFFECTIFS = [
 const e = computed(() => props.parametres.effectifs);
 const amu = computed(() => e.value.arm + e.value.mru);
 const autres = computed(() => e.value.mrl + e.value.osnp + e.value.divers);
+const formes = computed(() => aFormer(props.parametres));
 const relaisAmu = computed(() => props.parametres.relaisAmu ?? Math.ceil(amu.value / 50));
 const relaisAutres = computed(() => props.parametres.relaisAutres ?? Math.ceil(autres.value / 50));
 const nbRelais = computed(() => nombreRelais(props.parametres));
@@ -65,7 +66,8 @@ const enregistrer = () => emit('modifier', copie(brouillon.value));
                 <div>
                     <dt>Total des agents à former</dt>
                     <dd>
-                        {{ amu + autres }} <small>(AMU {{ amu }} · Autres {{ autres }})</small>
+                        {{ formes.AMU + formes.AUTRES }}
+                        <small>(AMU {{ formes.AMU }} · Autres {{ formes.AUTRES }}, hors formateurs relais)</small>
                     </dd>
                 </div>
                 <div>

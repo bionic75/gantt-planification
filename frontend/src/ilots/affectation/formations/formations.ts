@@ -53,12 +53,34 @@ export const dimensionnementDe = (p: ParametresFormation): ParametresFormation =
     experts2: [...(p.experts2 ?? p.salles.map(() => ''))]
 });
 
+type Relais = Pick<ParametresFormation, 'effectifs' | 'relaisAmu' | 'relaisAutres'>;
+
+/** Formateurs relais prévus par filière (1 pour 50 agents par défaut) */
+export function relaisPrevus(p: Relais) {
+    const e = p.effectifs;
+    return {
+        AMU: p.relaisAmu ?? Math.ceil((e.arm + e.mru) / 50),
+        AUTRES: p.relaisAutres ?? Math.ceil((e.mrl + e.osnp + e.divers) / 50)
+    };
+}
+
+/**
+ * Agents à former par filière : les formateurs relais, issus des métiers, sont formés à part (formation des relais) et
+ * retirés de leur filière (même règle que le calcul du serveur)
+ */
+export function aFormer(p: Relais) {
+    const e = p.effectifs;
+    const r = relaisPrevus(p);
+    return {
+        AMU: Math.max(0, e.arm + e.mru - r.AMU),
+        AUTRES: Math.max(0, e.mrl + e.osnp + e.divers - r.AUTRES)
+    };
+}
+
 /** Un champ par formateur relais prévu, et au moins deux par salle (1 relais pour 50 apprenants par défaut) */
 export function nombreRelais(p: ParametresFormation) {
-    const e = p.effectifs;
-    const prevus =
-        (p.relaisAmu ?? Math.ceil((e.arm + e.mru) / 50)) +
-        (p.relaisAutres ?? Math.ceil((e.mrl + e.osnp + e.divers) / 50));
+    const r = relaisPrevus(p);
+    const prevus = r.AMU + r.AUTRES;
     return Math.min(100, Math.max(prevus, 2 * p.salles.length));
 }
 
@@ -248,9 +270,9 @@ export function etatPlan(p: { debut: string | null; fin: string | null }, aujour
     return aujourdhui > (p.fin ?? p.debut) ? 'Terminé' : 'En cours';
 }
 
-/** Agents formés par jour et en cumul : places des séquences d'utilisateurs, dans la limite des effectifs */
-export function compter(sequences: SequenceFormation[], e: ParametresFormation['effectifs']) {
-    const reste = { AMU: e.arm + e.mru, AUTRES: e.mrl + e.osnp + e.divers };
+/** Agents formés par jour et en cumul : places des séquences d'utilisateurs, dans la limite des agents à former */
+export function compter(sequences: SequenceFormation[], p: Relais) {
+    const reste = aFormer(p);
     const total = reste.AMU + reste.AUTRES;
     const jours: Record<string, { jour: number; cumul: number }> = {};
     let formes = 0;

@@ -59,6 +59,19 @@ const heure = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${S
 
 export const relaisParDefaut = (effectif: number) => Math.ceil(effectif / 50);
 
+/**
+ * Agents à former par filière : les formateurs relais, issus des métiers, sont formés à part (formation des relais)
+ * et retirés de leur filière
+ */
+export function aFormer(p: Pick<Parametres, 'effectifs' | 'relaisAmu' | 'relaisAutres'>) {
+    const amu = p.effectifs.arm + p.effectifs.mru;
+    const autres = p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers;
+    return {
+        AMU: Math.max(0, amu - (p.relaisAmu ?? relaisParDefaut(amu))),
+        AUTRES: Math.max(0, autres - (p.relaisAutres ?? relaisParDefaut(autres)))
+    };
+}
+
 /** Jours fériés propres à un département (Alsace-Moselle, outre-mer) */
 const FERIES_LOCAUX: Record<string, Array<[string, string]>> = {
     '971': [['05-27', 'Abolition de l’esclavage']],
@@ -231,10 +244,7 @@ export function sansDoublons<
 
 /** @param parJour nombre maximal de séquences par salle et par jour */
 function placer(p: Parametres, variante: Variante, parJour: number, departement: string): Planning {
-    const reste = {
-        AMU: p.effectifs.arm + p.effectifs.mru,
-        AUTRES: p.effectifs.mrl + p.effectifs.osnp + p.effectifs.divers
-    };
+    const reste = aFormer(p);
     const duree = { AMU: p.dureeAmu, AUTRES: p.dureeAutres };
     const sequences: Sequence[] = [];
     const salleRelais = p.salles.findIndex(s => s.positions > 0);
