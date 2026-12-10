@@ -3,7 +3,7 @@ import { prisma } from '../../db/prisma.ts';
 import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
 import { oublier } from './formations.inscriptions.ts';
-import { relaisParDefaut, type Parametres } from './formations.calc.ts';
+import { aFormer, relaisParDefaut, type Parametres } from './formations.calc.ts';
 
 interface SequenceFigee {
     date: string;
@@ -141,7 +141,9 @@ export function resumer(parametres: Parametres, sequences: Array<Omit<SequenceFi
     const places = sequences.filter(s => s.date);
     const dates = places.map(s => s.date).sort();
     const e = parametres.effectifs;
-    const demandes = { AMU: e.arm + e.mru, AUTRES: e.mrl + e.osnp + e.divers };
+    const effectifs = { AMU: e.arm + e.mru, AUTRES: e.mrl + e.osnp + e.divers };
+    // Agents à former : formateurs relais retirés de leur filière
+    const demandes = aFormer(parametres);
     const formes = (['AMU', 'AUTRES'] as const).reduce(
         (total, population) =>
             total +
@@ -162,8 +164,8 @@ export function resumer(parametres: Parametres, sequences: Array<Omit<SequenceFi
         formes,
         jours: new Set(places.filter(s => s.population !== 'RELAIS').map(s => s.date)).size,
         relais:
-            (parametres.relaisAmu ?? relaisParDefaut(demandes.AMU)) +
-            (parametres.relaisAutres ?? relaisParDefaut(demandes.AUTRES)),
+            (parametres.relaisAmu ?? relaisParDefaut(effectifs.AMU)) +
+            (parametres.relaisAutres ?? relaisParDefaut(effectifs.AUTRES)),
         salles: parametres.salles.filter(s => s.positions > 0).length
     };
 }

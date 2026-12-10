@@ -68,7 +68,8 @@ describe('formations présentielles', () => {
                 debut: sequences[0].date,
                 fin: sequences.at(-1).date,
                 sequences: sequences.length,
-                apprenants: 36
+                // 24 AMU et 12 Autres, moins 1 formateur relais par filière
+                apprenants: 34
             })
         ]);
     });
@@ -298,7 +299,7 @@ describe('plannings enregistrés', () => {
         expect((await sauver()).status).toBe(200);
         const [recente, ancienne] = await enregistres();
         expect(recente.id).toBeGreaterThan(ancienne.id);
-        expect(recente).toMatchObject({ variante: 'court', valide: false, salles: 1, apprenants: 36, formes: 36 });
+        expect(recente).toMatchObject({ variante: 'court', valide: false, salles: 1, apprenants: 34, formes: 34 });
         expect(recente.created_at).toMatch(/^\d{4}-\d{2}-\d{2} /);
         expect(recente.auteur).not.toBe('');
         expect(recente.semaines).toBeGreaterThan(0);

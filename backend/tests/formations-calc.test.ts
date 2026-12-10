@@ -1,6 +1,7 @@
 // Formations présentielles : dimensionnement et génération des plannings (calcul pur)
 import { describe, expect, it } from 'vitest';
 import {
+    aFormer,
     calculer,
     genererPlanning,
     joursFeries,
@@ -23,9 +24,9 @@ const base: Parametres = {
 const util = (s: Sequence[]) => s.filter(x => x.population !== 'RELAIS');
 
 describe('plannings de formation', () => {
-    it('132 AMU et 74 Autres : 11 et 7 séquences, 6 AMU en semaine 1', () => {
+    it('132 AMU et 74 Autres, moins 3 et 2 relais : 11 et 6 séquences, 6 AMU en semaine 1', () => {
         const p = genererPlanning(base, 'court');
-        expect([p.nbAmu, p.nbAutres, p.semaines]).toEqual([11, 7, 2]);
+        expect([p.nbAmu, p.nbAutres, p.semaines]).toEqual([11, 6, 2]);
         expect(util(p.sequences).filter(s => s.population === 'AMU' && s.date <= '2030-01-11')).toHaveLength(6);
     });
 
@@ -46,6 +47,17 @@ describe('plannings de formation', () => {
                     ? [`ANS ${s.salle + 1}`, `Relais ${s.salle + 1}`]
                     : [`Relais ${2 * s.salle + 1}`, `Relais ${2 * s.salle + 2}`]
             );
+    });
+
+    it('formateurs relais retirés des populations à former (AMU et Autres)', () => {
+        // Relais par défaut : 3 AMU (132 / 50) et 2 Autres (74 / 50)
+        expect(aFormer(base)).toEqual({ AMU: 129, AUTRES: 72 });
+        expect(aFormer({ ...base, relaisAmu: 10, relaisAutres: 0 })).toEqual({ AMU: 122, AUTRES: 74 });
+        expect(aFormer({ ...base, relaisAmu: 500 }).AMU).toBe(0);
+        // 19 AMU de moins (un relais par séquence de 19 places évitée) : une séquence AMU en moins
+        const sans = genererPlanning({ ...base, effectifs: { ...base.effectifs, arm: 119 } }, 'court');
+        const avec = genererPlanning({ ...base, effectifs: { ...base.effectifs, arm: 119 }, relaisAmu: 18 }, 'court');
+        expect(avec.nbAmu).toBe(sans.nbAmu - 1);
     });
 
     it('effectif nul : aucune séquence de cette population', () => {

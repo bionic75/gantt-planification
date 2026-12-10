@@ -80,7 +80,7 @@ const cote = computed(() => props.plan.sequences.filter(s => !s.date));
 const alertes = computed(() =>
     anomalies(props.plan.sequences, props.plan.parametres.nomsRelais, calendrier.value?.feries)
 );
-const compteurs = computed(() => compter(props.plan.sequences, props.plan.parametres.effectifs));
+const compteurs = computed(() => compter(props.plan.sequences, props.plan.parametres));
 const choisie = ref<SequenceFormation | null>(null);
 const erreur = ref('');
 let saisie: { sequence: SequenceFormation; ecart: number } | null = null;

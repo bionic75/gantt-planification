@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ParametresFormation, SequenceFormation } from '@/api/formations';
 import {
+    aFormer,
     dimensionnementDe,
     parcoursPlan,
     nombreRelais,
@@ -169,7 +170,7 @@ describe('compteurs d’agents formés', () => {
                 seq({ date: '2030-01-08', population: 'RELAIS' }),
                 seq({ date: '' })
             ],
-            effectifs
+            { effectifs, relaisAmu: 0, relaisAutres: 0 }
         );
         expect(r.jours).toEqual({ '2030-01-09': { jour: 12, cumul: 12 }, '2030-01-10': { jour: 13, cumul: 25 } });
         expect(r).toMatchObject({ formes: 25, total: 25 });
@@ -219,7 +220,21 @@ describe('séquence au nom personnalisé', () => {
             formateurs: [],
             capacite: 12
         };
-        expect(compter([seance], { arm: 10, mru: 0, mrl: 10, osnp: 0, divers: 0 }).formes).toBe(0);
+        const effectifs = { arm: 10, mru: 0, mrl: 10, osnp: 0, divers: 0 };
+        expect(compter([seance], { effectifs, relaisAmu: null, relaisAutres: null }).formes).toBe(0);
+    });
+
+    it('les formateurs relais sont retirés des agents à former', () => {
+        const effectifs = { arm: 15, mru: 5, mrl: 0, osnp: 5, divers: 0 };
+        // Relais par défaut : 1 AMU et 1 Autres
+        expect(aFormer({ effectifs, relaisAmu: null, relaisAutres: null })).toEqual({ AMU: 19, AUTRES: 4 });
+        expect(aFormer({ effectifs, relaisAmu: 30, relaisAutres: 2 })).toEqual({ AMU: 0, AUTRES: 3 });
+        const r = compter([seq({ date: '2030-01-09' }), seq({ date: '2030-01-10' })], {
+            effectifs,
+            relaisAmu: null,
+            relaisAutres: null
+        });
+        expect(r).toMatchObject({ formes: 19, total: 23 });
     });
 });
 

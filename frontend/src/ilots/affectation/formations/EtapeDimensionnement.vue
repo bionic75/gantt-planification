@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { CalculFormation, ParametresFormation } from '@/api/formations';
-import { lundiDe, nombreRelais } from './formations';
+import { aFormer, lundiDe, nombreRelais, relaisPrevus } from './formations';
 
 const f = defineModel<ParametresFormation>({ required: true });
 const props = defineProps<{
@@ -26,6 +26,9 @@ const EFFECTIFS = [
 const entier = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 const amu = computed(() => f.value.effectifs.arm + f.value.effectifs.mru);
 const autres = computed(() => f.value.effectifs.mrl + f.value.effectifs.osnp + f.value.effectifs.divers);
+/** Agents à former, formateurs relais retirés de leur filière */
+const formes = computed(() => aFormer(f.value));
+const relais = computed(() => relaisPrevus(f.value));
 /** Un champ par formateur relais prévu, et au moins deux par salle */
 const nbRelais = computed(() => nombreRelais(f.value));
 function nommerRelais(i: number, nom: string) {
@@ -132,8 +135,9 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
             <span class="fp-egal" aria-hidden="true">=</span>
             <output class="fp-total">
                 Total des agents à former
-                <strong>{{ amu + autres }}</strong>
-                <small>AMU {{ amu }} · Autres {{ autres }}</small>
+                <strong>{{ formes.AMU + formes.AUTRES }}</strong>
+                <small>AMU {{ formes.AMU }} · Autres {{ formes.AUTRES }}</small>
+                <small>hors formateurs relais ({{ relais.AMU }} AMU · {{ relais.AUTRES }} Autres)</small>
             </output>
         </div>
         <div class="fp-champs">
@@ -240,10 +244,10 @@ function choisirExpert(cle: 'experts' | 'experts2', i: number, nom: string) {
         <template v-else>
             <ul class="fp-resultats" role="status">
                 <li>
-                    <strong>{{ court.nbAmu }}</strong> séquences AMU ({{ amu }} apprenants)
+                    <strong>{{ court.nbAmu }}</strong> séquences AMU ({{ formes.AMU }} apprenants)
                 </li>
                 <li>
-                    <strong>{{ court.nbAutres }}</strong> séquences Autres ({{ autres }} apprenants)
+                    <strong>{{ court.nbAutres }}</strong> séquences Autres ({{ formes.AUTRES }} apprenants)
                 </li>
                 <li>
                     <strong>{{ court.semaines }}</strong> semaine(s)
