@@ -92,6 +92,7 @@ router.post('/affectation/formations/calculer', requireAffectationAccess, h(form
 router.get('/affectation/formations/plan', requireAffectationAccess, h(formations.plan));
 router.get('/affectation/formations', requireAffectationAccess, h(formations.liste));
 router.get('/affectation/formations/export', requireAffectationAccess, h(formations.exporter));
+router.get('/affectation/formations/copie', requireAffectationAccess, h(formations.copie));
 router.get('/affectation/formations/modele', requireAffectationAccess, h(formations.modele));
 router.put('/affectation/formations/modele', requireAdmin, h(formations.importerModele));
 router.delete('/affectation/formations/modele', requireAdmin, h(formations.supprimerModele));

@@ -308,3 +308,14 @@ export function inscritsEnDouble(
         }
     return [...vus].filter(([, ids]) => ids.size > 1).map(([nom]) => nom);
 }
+
+/** Planning dans le presse-papiers, en image (grille de l'écran) à coller dans un mail.
+ *  L'écriture part sans attendre l'image (Safari exige qu'elle suive directement le clic) */
+export async function copierPlanning(
+    image: Promise<Blob>,
+    presse: Partial<Pick<Clipboard, 'write'>> | undefined = navigator.clipboard,
+    Element: typeof ClipboardItem | undefined = globalThis.ClipboardItem
+) {
+    if (!Element || !presse?.write) throw new Error('Ce navigateur ne sait pas copier une image');
+    await presse.write([new Element({ 'image/png': image })]);
+}

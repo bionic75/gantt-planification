@@ -708,6 +708,33 @@ ${image ? `section{width:281mm;height:${image.hauteur}mm}` : ''}
 
 export const pdf = (doc: Document) => pdfDepuisHtml(html(doc));
 
+/** Copie dans le presse-papiers : la grille de l'écran en image PNG, une semaine sous l'autre, à coller dans un mail */
+export const image = (doc: Document) =>
+    imageDepuisHtml(
+        html(doc).replace(
+            '</style>',
+            'html,body{background:#fff}body{width:297mm;padding:6mm 8mm}section{height:193mm;margin-bottom:8mm}section:last-child{margin-bottom:0}</style>'
+        )
+    );
+
+async function imageDepuisHtml(contenu: string) {
+    if (!puppeteer) throw new HttpError(503, 'Génération d’image indisponible sur ce serveur');
+    const navigateur = await puppeteer.launch({
+        executablePath: affBrowserPath(),
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
+    });
+    try {
+        const page = await navigateur.newPage();
+        await isolatePage(page);
+        // Page A4 paysage à 96 dpi, rendue en 1,5× pour rester nette une fois collée
+        await page.setViewport({ width: 1123, height: 794, deviceScaleFactor: 1.5 });
+        await page.setContent(contenu, { waitUntil: 'load' });
+        return Buffer.from(await page.screenshot({ type: 'png', fullPage: true }));
+    } finally {
+        await navigateur.close();
+    }
+}
+
 /** Semaines insérées en image dans la diapositive « Titre et contenu » du modèle */
 export async function powerpointModele(doc: Document, modele: any): Promise<Buffer> {
     const { wMm, hMm } = modele.info.zone;

@@ -19,7 +19,8 @@ import {
     compter,
     libellePopulation,
     blocsInscriptions,
-    inscritsEnDouble
+    inscritsEnDouble,
+    copierPlanning
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -368,5 +369,24 @@ describe('inscriptions : formation des relais regroupée', () => {
         expect(inscritsEnDouble(sequences)).toEqual([]);
         const autre = seance('F-5', 'AMU', [{ id: 9, nom: 'Durand', prenom: 'Alice' }]);
         expect(inscritsEnDouble([...sequences, autre])).toEqual(['alice durand']);
+    });
+});
+
+describe('copie du planning dans le presse-papiers', () => {
+    const image = Promise.resolve(new Blob(['png'], { type: 'image/png' }));
+
+    it('image PNG dans le presse-papiers', async () => {
+        const ecrits: Array<Record<string, Promise<Blob>>> = [];
+        class Element {
+            constructor(public types: Record<string, Promise<Blob>>) {}
+        }
+        const presse = { write: async (e: Element[]) => void ecrits.push(e[0]!.types) };
+        await copierPlanning(image, presse as never, Element as never);
+        expect(Object.keys(ecrits[0]!)).toEqual(['image/png']);
+        expect((await ecrits[0]!['image/png']!).type).toBe('image/png');
+    });
+
+    it('navigateur sans copie d’image : message clair', async () => {
+        await expect(copierPlanning(image, {}, undefined)).rejects.toThrow('ne sait pas copier une image');
     });
 });

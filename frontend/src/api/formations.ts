@@ -132,6 +132,14 @@ export const apiFormations = {
     supprimerVersion: (id: number) => api.delete<{ success: boolean }>(`/affectation/formations/versions/${id}`),
     urlExport: (samu: string, format: 'pdf' | 'pptx' | 'xlsx') =>
         `/api/affectation/formations/export?samu=${encodeURIComponent(samu)}&format=${format}`,
+    /** Grille du planning en image PNG */
+    copie: async (samu: string) => {
+        const r = await fetch(`/api/affectation/formations/copie?samu=${encodeURIComponent(samu)}`, {
+            credentials: 'same-origin'
+        });
+        if (!r.ok) throw new Error(r.status === 404 ? 'Aucun planning à copier' : 'Image du planning indisponible');
+        return r.blob();
+    },
     destinataires: (q: string) =>
         api.get<Array<{ nom: string; email: string }>>(
             `/affectation/formations/destinataires?q=${encodeURIComponent(q)}`

@@ -14,7 +14,7 @@ import AppModal from '@/composants/AppModal.vue';
 import AppRubrique from '@/composants/AppRubrique.vue';
 import { useConfirmation } from '@/composants/confirmation';
 import ChampDestinataires from '@/ilots/rida/ChampDestinataires.vue';
-import { LIBELLES_TYPES } from './formations';
+import { copierPlanning, LIBELLES_TYPES } from './formations';
 import DimensionnementPlan from './DimensionnementPlan.vue';
 import PlanningEditable from './PlanningEditable.vue';
 
@@ -32,6 +32,17 @@ const dimensionnementOuvert = ref(false);
 const inscrits = ref<Record<string, number>>({});
 const erreur = ref('');
 const message = ref('');
+/** Grille du planning copiée en image, comme les exports */
+async function copier() {
+    erreur.value = '';
+    message.value = '';
+    try {
+        await copierPlanning(apiFormations.copie(samu));
+        message.value = 'Planning copié en image : collez-le dans le corps du mail.';
+    } catch (e) {
+        erreur.value = e instanceof Error ? e.message : 'Copie impossible';
+    }
+}
 const modifie = computed(() => !!plan.value && !plan.value.enregistre);
 const typesPresents = computed(() => [...new Set(plan.value?.sequences.map(s => s.type) ?? [])] as TypeSequence[]);
 
@@ -163,6 +174,7 @@ async function fermer() {
                     <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'pptx')" download>PowerPoint</a>
                     <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'pdf')" download>PDF</a>
                     <a class="fp-bouton" :href="apiFormations.urlExport(samu, 'xlsx')" download>Excel</a>
+                    <button type="button" class="fp-bouton" @click="copier">Copier</button>
                     <button type="button" class="fp-bouton" :aria-expanded="courriel" @click="courriel = !courriel">
                         Envoyer par mail
                     </button>

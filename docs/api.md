@@ -26,7 +26,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-441 routes, par module (`backend/src/modules/<module>`) :
+442 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -106,6 +106,7 @@ Protections :
 | DELETE | `/api/affectation/formations/apprenants/:id` | admin |
 | POST | `/api/affectation/formations/calculer` | affectation |
 | GET | `/api/affectation/formations/calendrier` | affectation |
+| GET | `/api/affectation/formations/copie` | affectation |
 | PUT | `/api/affectation/formations/couleurs` | affectation |
 | GET | `/api/affectation/formations/destinataires` | affectation |
 | GET | `/api/affectation/formations/emargement` | affectation |

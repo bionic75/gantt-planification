@@ -132,6 +132,27 @@ describe('exports', () => {
     });
 });
 
+describe.skipIf(!BROWSER_PATH)('copie dans le presse-papiers', () => {
+    it('grille de l’écran en image PNG, toutes les semaines', async () => {
+        const r = await fetch(`${admin.baseUrl}${base}/copie?samu=SAMU%2025`, {
+            headers: { Cookie: admin.cookie }
+        });
+        expect(r.status).toBe(200);
+        expect(r.headers.get('content-type')).toBe('image/png');
+        const png = Buffer.from(await r.arrayBuffer());
+        expect(png.subarray(1, 4).toString()).toBe('PNG');
+        const largeur = png.readUInt32BE(16);
+        const hauteur = png.readUInt32BE(20);
+        // Largeur d'une page paysage en haute définition ; une semaine sous l'autre
+        expect(largeur).toBeGreaterThanOrEqual(1500);
+        expect(hauteur).toBeGreaterThan(largeur * 0.6 * (await semaines()));
+    }, 60000);
+
+    it('SAMU sans planning : 404', async () => {
+        expect((await admin.get(`${base}/copie?samu=SAMU%2099`)).status).toBe(404);
+    });
+});
+
 describe.skipIf(!BROWSER_PATH)('envoi par mail', () => {
     const envoyer = (destinataires: unknown, message = '') =>
         admin.post(`${base}/envoyer`, { samu_name: 'SAMU 25', destinataires, message });
