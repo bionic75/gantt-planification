@@ -61,14 +61,14 @@ export function createClient(baseUrl: string) {
 export type Client = ReturnType<typeof createClient>;
 
 // Code TOTP (RFC 6238, SHA-1, 6 chiffres, pas de 30 s) pour un secret base32
-export function totp(secret: string, stepOffset = 0) {
+export function totp(secret: string, stepOffset = 0, now = Date.now()) {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
     let bits = '';
     for (const c of secret) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
     const bytes = [];
     for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
     const counter = Buffer.alloc(8);
-    counter.writeBigInt64BE(BigInt(Math.floor(Date.now() / 30000) + stepOffset));
+    counter.writeBigInt64BE(BigInt(Math.floor(now / 30000) + stepOffset));
     const h = crypto.createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
     const o = h[h.length - 1] & 0xf;
     const bin = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
