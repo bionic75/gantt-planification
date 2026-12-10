@@ -68,7 +68,7 @@ describe('exports', () => {
         expect(classeur.SheetNames).toHaveLength(await semaines());
         const texte = XLSX.utils.sheet_to_csv(classeur.Sheets[classeur.SheetNames[0]!]!);
         expect(texte).toContain('Formation des relais');
-        expect(texte).toContain('Salle <A>');
+        expect(texte).toContain('SALLE <A>'); // en majuscules, comme à l'écran
         expect(classeur.Sheets[classeur.SheetNames[0]!]!['!merges']!.length).toBeGreaterThan(5);
         const zip = await JSZip.loadAsync(f.contenu);
         expect(await zip.file('xl/worksheets/sheet1.xml')!.async('string')).toContain('orientation="landscape"');
@@ -82,7 +82,7 @@ describe('exports', () => {
         expect(diapos).toHaveLength(await semaines());
         const premiere = await zip.file('ppt/slides/slide1.xml')!.async('string');
         expect(premiere).toContain('Formation des relais');
-        expect(premiere).toContain('Salle &lt;A&gt;');
+        expect(premiere).toContain('SALLE &lt;A&gt;');
         const [, cx, cy] = /<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(
             await zip.file('ppt/presentation.xml')!.async('string')
         )!;
@@ -98,6 +98,33 @@ describe('exports', () => {
         },
         60000
     );
+
+    // Même présentation qu'à l'écran : bandeau « Semaine n — du lun. jj/mm », jours abrégés, toutes les salles avec
+    // leurs positions, compteurs d'agents formés (formateurs relais déduits) et légende
+    const ECRAN = [
+        'Semaine 1 — du lun. 07/01',
+        'Lun. 07/01',
+        'Mer. 09/01',
+        '12 positions',
+        'Agents formés sur ce planning : ',
+        'Cumul : ',
+        'Filière AMU : formateur ANS et relais'
+    ];
+
+    it('Excel : présentation de l’écran', async () => {
+        const classeur = XLSX.read((await fichier('xlsx')).contenu, { type: 'buffer' });
+        const texte = XLSX.utils.sheet_to_csv(classeur.Sheets[classeur.SheetNames[0]!]!);
+        for (const attendu of ECRAN) expect(texte, attendu).toContain(attendu);
+        // 60 AMU et 22 Autres, moins 2 et 1 relais : 79 agents à former
+        expect(texte).toMatch(/Agents formés sur ce planning : \d+ \/ 79/);
+    });
+
+    it('PowerPoint : présentation de l’écran, séquences en cartes arrondies', async () => {
+        const zip = await JSZip.loadAsync((await fichier('pptx')).contenu);
+        const premiere = await zip.file('ppt/slides/slide1.xml')!.async('string');
+        for (const attendu of ECRAN) expect(premiere, attendu).toContain(attendu);
+        expect(premiere).toContain('prstGeom prst="roundRect"');
+    });
 
     it('format ou SAMU inconnu refusé', async () => {
         expect((await fichier('doc')).status).toBe(400);
@@ -128,6 +155,8 @@ describe.skipIf(!BROWSER_PATH)('envoi par mail', () => {
         expect(mail).toContain('a@exemple.fr, b@exemple.fr');
         expect(mail).toContain('Bonjour &lt;script&gt;');
         expect(mail).toMatch(/filename=.*\.pdf/);
+        // Compteur de l'écran repris dans le corps du mail
+        expect(mail).toMatch(/Agents form/);
         expect(smtp.messages).toHaveLength(1);
     }, 60000);
 });
