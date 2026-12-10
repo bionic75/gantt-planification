@@ -32,13 +32,13 @@ const dimensionnementOuvert = ref(false);
 const inscrits = ref<Record<string, number>>({});
 const erreur = ref('');
 const message = ref('');
-/** Planning copié dans le presse-papiers, tel qu'enregistré côté serveur (comme les exports) */
+/** Grille du planning copiée en image, comme les exports */
 async function copier() {
     erreur.value = '';
     message.value = '';
     try {
         await copierPlanning(apiFormations.copie(samu));
-        message.value = 'Planning copié : collez-le dans un mail, Word ou Excel.';
+        message.value = 'Planning copié en image : collez-le dans le corps du mail.';
     } catch (e) {
         erreur.value = e instanceof Error ? e.message : 'Copie impossible';
     }

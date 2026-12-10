@@ -77,7 +77,10 @@ export async function exporter(req: Request, res: Response) {
 }
 
 export async function copie(req: Request, res: Response) {
-    res.json(exports_.copie(await exports_.document(req.query.samu)));
+    const contenu = await exports_.image(await exports_.document(req.query.samu));
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(contenu);
 }
 
 export async function destinataires(req: Request, res: Response) {

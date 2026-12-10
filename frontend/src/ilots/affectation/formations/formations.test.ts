@@ -334,22 +334,20 @@ describe('fil d\u2019un nouveau plan', () => {
 });
 
 describe('copie du planning dans le presse-papiers', () => {
-    const contenu = Promise.resolve({ html: '<table><tr><td>9h00</td></tr></table>', texte: '9h00' });
+    const image = Promise.resolve(new Blob(['png'], { type: 'image/png' }));
 
-    it('tableau mis en forme et version texte dans le même élément', async () => {
+    it('image PNG dans le presse-papiers', async () => {
         const ecrits: Array<Record<string, Promise<Blob>>> = [];
         class Element {
             constructor(public types: Record<string, Promise<Blob>>) {}
         }
-        const presse = { write: async (e: Element[]) => void ecrits.push(e[0]!.types), writeText: async () => {} };
-        await copierPlanning(contenu, presse as never, Element as never);
-        expect(Object.keys(ecrits[0]!).sort()).toEqual(['text/html', 'text/plain']);
-        expect(await (await ecrits[0]!['text/plain']!).text()).toBe('9h00');
+        const presse = { write: async (e: Element[]) => void ecrits.push(e[0]!.types) };
+        await copierPlanning(image, presse as never, Element as never);
+        expect(Object.keys(ecrits[0]!)).toEqual(['image/png']);
+        expect((await ecrits[0]!['image/png']!).type).toBe('image/png');
     });
 
-    it('sans copie mise en forme : la version texte', async () => {
-        const textes: string[] = [];
-        await copierPlanning(contenu, { writeText: async (t: string) => void textes.push(t) } as never, undefined);
-        expect(textes).toEqual(['9h00']);
+    it('navigateur sans copie d’image : message clair', async () => {
+        await expect(copierPlanning(image, {}, undefined)).rejects.toThrow('ne sait pas copier une image');
     });
 });

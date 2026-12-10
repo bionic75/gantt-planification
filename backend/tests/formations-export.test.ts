@@ -132,27 +132,21 @@ describe('exports', () => {
     });
 });
 
-describe('copie dans le presse-papiers', () => {
-    it('tableau HTML aux styles en ligne et version texte', async () => {
-        const r = await admin.get(`${base}/copie?samu=SAMU%2025`);
+describe.skipIf(!BROWSER_PATH)('copie dans le presse-papiers', () => {
+    it('grille de l’écran en image PNG, toutes les semaines', async () => {
+        const r = await fetch(`${admin.baseUrl}${base}/copie?samu=SAMU%2025`, {
+            headers: { Cookie: admin.cookie }
+        });
         expect(r.status).toBe(200);
-        const { html, texte } = r.data;
-        // Collable dans Word ou Outlook : un tableau, pas de feuille de style ni de positionnement
-        expect(html).toContain('<table');
-        expect(html).not.toMatch(/<style|position:\s*absolute/);
-        // Couleurs des séquences valides
-        expect(html).not.toContain('##');
-        for (const attendu of [
-            'Formations présentielles — SAMU 25',
-            'Semaine 1 — du lun. 07/01',
-            'Lun. 07/01',
-            'Filière AMU'
-        ])
-            expect(html, attendu).toContain(attendu);
-        expect(html).toContain('Salle &lt;A&gt;');
-        expect(texte).toMatch(/Agents formés sur ce planning : \d+ \/ 79/);
-        expect(texte).toMatch(/Lun\. 07\/01\n\s+14h00 - 18h00\tSalle <A>\tFormation des relais/);
-    });
+        expect(r.headers.get('content-type')).toBe('image/png');
+        const png = Buffer.from(await r.arrayBuffer());
+        expect(png.subarray(1, 4).toString()).toBe('PNG');
+        const largeur = png.readUInt32BE(16);
+        const hauteur = png.readUInt32BE(20);
+        // Largeur d'une page paysage en haute définition ; une semaine sous l'autre
+        expect(largeur).toBeGreaterThanOrEqual(1500);
+        expect(hauteur).toBeGreaterThan(largeur * 0.6 * (await semaines()));
+    }, 60000);
 
     it('SAMU sans planning : 404', async () => {
         expect((await admin.get(`${base}/copie?samu=SAMU%2099`)).status).toBe(404);

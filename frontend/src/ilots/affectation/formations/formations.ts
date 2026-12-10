@@ -287,17 +287,13 @@ export function compter(sequences: SequenceFormation[], p: Relais) {
     return { jours, formes, total };
 }
 
-/** Planning dans le presse-papiers : tableau mis en forme (Word, Outlook…) et version texte ;
- *  le texte seul si le navigateur ne sait pas copier de contenu mis en forme.
- *  L'écriture part sans attendre le contenu (Safari exige qu'elle suive directement le clic) */
+/** Planning dans le presse-papiers, en image (grille de l'écran) à coller dans un mail.
+ *  L'écriture part sans attendre l'image (Safari exige qu'elle suive directement le clic) */
 export async function copierPlanning(
-    contenu: Promise<{ html: string; texte: string }>,
-    presse: Pick<Clipboard, 'writeText'> & Partial<Pick<Clipboard, 'write'>> = navigator.clipboard,
+    image: Promise<Blob>,
+    presse: Partial<Pick<Clipboard, 'write'>> | undefined = navigator.clipboard,
     Element: typeof ClipboardItem | undefined = globalThis.ClipboardItem
 ) {
-    if (!Element || !presse.write) return presse.writeText((await contenu).texte);
-    const blob = (cle: 'html' | 'texte', type: string) => contenu.then(c => new Blob([c[cle]], { type }));
-    await presse.write([
-        new Element({ 'text/html': blob('html', 'text/html'), 'text/plain': blob('texte', 'text/plain') })
-    ]);
+    if (!Element || !presse?.write) throw new Error('Ce navigateur ne sait pas copier une image');
+    await presse.write([new Element({ 'image/png': image })]);
 }
