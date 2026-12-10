@@ -132,6 +132,8 @@ export const apiFormations = {
     supprimerVersion: (id: number) => api.delete<{ success: boolean }>(`/affectation/formations/versions/${id}`),
     urlExport: (samu: string, format: 'pdf' | 'pptx' | 'xlsx') =>
         `/api/affectation/formations/export?samu=${encodeURIComponent(samu)}&format=${format}`,
+    copie: (samu: string) =>
+        api.get<{ html: string; texte: string }>(`/affectation/formations/copie?samu=${encodeURIComponent(samu)}`),
     destinataires: (q: string) =>
         api.get<Array<{ nom: string; email: string }>>(
             `/affectation/formations/destinataires?q=${encodeURIComponent(q)}`

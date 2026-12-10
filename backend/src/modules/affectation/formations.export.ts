@@ -708,6 +708,51 @@ ${image ? `section{width:281mm;height:${image.hauteur}mm}` : ''}
 
 export const pdf = (doc: Document) => pdfDepuisHtml(html(doc));
 
+/** Copie dans le presse-papiers : un tableau aux styles en ligne (Word et Outlook ignorent feuilles de style et
+ *  positionnement), une ligne par séquence dans l'ordre du jour, et sa version texte */
+export function copie(doc: Document) {
+    const e = escapeHtml;
+    const t = TEINTES;
+    const td = (contenu: string, style = '') =>
+        `<td style="border:1px solid #${t.cadre};padding:4px 8px;${style}">${contenu}</td>`;
+    const lignesHtml: string[] = [];
+    const lignesTexte = [`Formations présentielles — ${doc.samu}`, doc.compteur];
+    for (const semaine of doc.semaines) {
+        lignesHtml.push(
+            `<tr><td colspan="5" style="background:#${t.bandeau};color:#fff;font-weight:bold;text-align:center;padding:6px">${e(semaine.titre)}</td></tr>`
+        );
+        lignesTexte.push('', semaine.titre);
+        for (const jour of semaine.jours) {
+            const blocs = jour.colonnes
+                .flatMap(c => c.blocs.map(b => ({ salle: c.salle, b })))
+                .sort((x, y) => x.b.de - y.b.de);
+            if (!blocs.length) continue;
+            const pied = jour.pied ? ` — ${jour.pied.jour}, ${jour.pied.cumul}` : '';
+            lignesHtml.push(
+                `<tr><td colspan="5" style="background:#${t.jour};color:#${t.jourTexte};font-weight:bold;padding:4px 8px">${e(jour.titre + pied)}</td></tr>`
+            );
+            lignesTexte.push(jour.titre + pied);
+            for (const { salle, b } of blocs) {
+                lignesHtml.push(
+                    `<tr>${td(e(b.heure), 'font-weight:bold;white-space:nowrap')}${td(e(salle))}${td(e(b.population), `background:${b.couleur}`)}${td(e(b.formateurs))}${td(e(b.reference), `color:#${t.reference}`)}</tr>`
+                );
+                lignesTexte.push(`  ${[b.heure, salle, b.population, b.formateurs, b.reference].join('\t')}`);
+            }
+        }
+    }
+    const legende = doc.legende
+        .map(l => `<span style="background:${l.couleur};padding:2px 6px;margin-right:8px">${e(l.libelle)}</span>`)
+        .join('');
+    const html =
+        `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#1a1a1a">` +
+        `<p style="font-size:13pt;font-weight:bold;margin:0 0 4px">Formations présentielles — ${e(doc.samu)}</p>` +
+        `<p style="color:#${t.jourTexte};font-weight:bold;margin:0 0 8px">${e(doc.compteur)}</p>` +
+        `<table style="border-collapse:collapse">` +
+        `<tr>${['Horaire', 'Salle', 'Séquence', 'Formateurs', 'Référence'].map(h => td(h, `background:#${t.salle};color:#${t.salleTexte};font-weight:bold`)).join('')}</tr>` +
+        `${lignesHtml.join('')}</table><p style="margin-top:8px">${legende}</p></div>`;
+    return { html, texte: lignesTexte.join('\n') };
+}
+
 /** Semaines insérées en image dans la diapositive « Titre et contenu » du modèle */
 export async function powerpointModele(doc: Document, modele: any): Promise<Buffer> {
     const { wMm, hMm } = modele.info.zone;

@@ -76,6 +76,10 @@ export async function exporter(req: Request, res: Response) {
     res.send(f.contenu);
 }
 
+export async function copie(req: Request, res: Response) {
+    res.json(exports_.copie(await exports_.document(req.query.samu)));
+}
+
 export async function destinataires(req: Request, res: Response) {
     res.json(await rechercherDestinataires(req.query.q));
 }

@@ -17,7 +17,8 @@ import {
     grille as miseEnGrille,
     placer,
     compter,
-    libellePopulation
+    libellePopulation,
+    copierPlanning
 } from './formations';
 
 const s = (date: string, debut: string, fin: string, salle = 0): SequenceFormation => ({
@@ -329,5 +330,26 @@ describe('fil d\u2019un nouveau plan', () => {
         const e = parcoursPlan({ samu: true, pret: true, etape: 2, enregistre: true });
         expect(e.map(x => x.etat)).toEqual(['fait', 'fait', 'fait']);
         expect(e[2]!.detail).toContain('Plans de formation enregistrés');
+    });
+});
+
+describe('copie du planning dans le presse-papiers', () => {
+    const contenu = Promise.resolve({ html: '<table><tr><td>9h00</td></tr></table>', texte: '9h00' });
+
+    it('tableau mis en forme et version texte dans le même élément', async () => {
+        const ecrits: Array<Record<string, Promise<Blob>>> = [];
+        class Element {
+            constructor(public types: Record<string, Promise<Blob>>) {}
+        }
+        const presse = { write: async (e: Element[]) => void ecrits.push(e[0]!.types), writeText: async () => {} };
+        await copierPlanning(contenu, presse as never, Element as never);
+        expect(Object.keys(ecrits[0]!).sort()).toEqual(['text/html', 'text/plain']);
+        expect(await (await ecrits[0]!['text/plain']!).text()).toBe('9h00');
+    });
+
+    it('sans copie mise en forme : la version texte', async () => {
+        const textes: string[] = [];
+        await copierPlanning(contenu, { writeText: async (t: string) => void textes.push(t) } as never, undefined);
+        expect(textes).toEqual(['9h00']);
     });
 });
