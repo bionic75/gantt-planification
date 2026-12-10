@@ -9,7 +9,7 @@ import {
     type Inscrit,
     type SequenceInscriptions
 } from '@/api/inscriptions';
-import { libellePopulation } from './formations';
+import { blocsInscriptions, inscritsEnDouble, libellePopulation } from './formations';
 
 const props = defineProps<{
     etat: EtatInscriptions;
@@ -27,12 +27,9 @@ const saisie = ref<{ reference: string; id?: number; a: Apprenant } | null>(null
 const aRetirer = ref<number | null>(null);
 const erreur = ref('');
 
-const doublons = computed(() => {
-    const vus = new Map<string, number>();
-    const cle = (i: Inscrit) => `${i.prenom} ${i.nom}`.toLocaleLowerCase('fr');
-    for (const s of props.etat.sequences) for (const i of s.inscrits) vus.set(cle(i), (vus.get(cle(i)) ?? 0) + 1);
-    return [...vus].filter(([, n]) => n > 1).map(([nom]) => nom);
-});
+const doublons = computed(() => inscritsEnDouble(props.etat.sequences));
+/** Formation des relais : ses séances en un seul bloc */
+const blocs = computed(() => blocsInscriptions(props.etat.sequences));
 const quand = (s: SequenceInscriptions) =>
     `${new Date(`${s.date}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}, ${s.debut} - ${s.fin}`;
 
@@ -75,10 +72,10 @@ const valider = () => {
                 </li>
             </ul>
         </div>
-        <section v-for="s in etat.sequences" :key="s.reference" class="fi-sequence">
+        <section v-for="s in blocs" :key="s.reference" class="fi-sequence">
             <header>
                 <div>
-                    <strong>{{ quand(s) }}</strong>
+                    <strong v-for="x in s.seances" :key="x.reference">{{ quand(x) }}</strong>
                     <span>{{ s.salle }} · {{ libellePopulation(s.population) }} · {{ s.formateurs.join(' + ') }}</span>
                 </div>
                 <span class="fi-places" :class="{ 'fi-complet': s.inscrits.length >= s.capacite }">

@@ -286,3 +286,25 @@ export function compter(sequences: SequenceFormation[], p: Relais) {
     }
     return { jours, formes, total };
 }
+
+/** Inscriptions : les séances de la formation des relais forment un seul bloc (mêmes inscrits, une seule capacité),
+ *  placé là où apparaît la première */
+export function blocsInscriptions<S extends { population: string; inscrits: unknown[] }>(sequences: S[]) {
+    const relais = sequences.filter(s => s.population === 'RELAIS');
+    return sequences
+        .filter(s => s.population !== 'RELAIS' || s === relais[0])
+        .map(s => ({ ...s, seances: s.population === 'RELAIS' ? relais : [s] }));
+}
+
+/** Personnes inscrites sur plusieurs séquences (un relais, présent sur toutes ses séances, compte une fois) */
+export function inscritsEnDouble(
+    sequences: Array<{ population: string; inscrits: Array<{ id: number; nom: string; prenom: string }> }>
+) {
+    const vus = new Map<string, Set<number>>();
+    for (const s of sequences)
+        for (const i of s.inscrits) {
+            const cle = `${i.prenom} ${i.nom}`.toLocaleLowerCase('fr');
+            vus.set(cle, (vus.get(cle) ?? new Set()).add(i.id));
+        }
+    return [...vus].filter(([, ids]) => ids.size > 1).map(([nom]) => nom);
+}

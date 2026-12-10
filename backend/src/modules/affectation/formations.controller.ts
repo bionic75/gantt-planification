@@ -176,22 +176,22 @@ const prive = (res: Response) => res.setHeader('Cache-Control', 'no-store');
 export async function pageSamu(req: Request, res: Response) {
     const samu = await inscriptions.samuDuJeton(req.params.token);
     prive(res);
-    res.json(await inscriptions.etat(samu));
+    res.json(await inscriptions.etat(samu, true));
 }
 
 export async function pageInscrire(req: Request, res: Response) {
     const samu = await inscriptions.samuDuJeton(req.params.token);
-    res.json(await inscriptions.ajouter(samu, req.body, req.body?.saisi_par));
+    res.json(await inscriptions.ajouter(samu, req.body, req.body?.saisi_par, true));
 }
 
 export async function pageModifier(req: Request, res: Response) {
     const samu = await inscriptions.samuDuJeton(req.params.token);
-    res.json(await inscriptions.modifier(samu, req.params.id, req.body, req.body?.saisi_par));
+    res.json(await inscriptions.modifier(samu, req.params.id, req.body, req.body?.saisi_par, true));
 }
 
 export async function pageRetirer(req: Request, res: Response) {
     const samu = await inscriptions.samuDuJeton(req.params.token);
-    res.json(await inscriptions.retirer(samu, req.params.id, req.body?.saisi_par));
+    res.json(await inscriptions.retirer(samu, req.params.id, req.body?.saisi_par, true));
 }
 
 // ---------- Modèle d'export (PowerPoint) ----------

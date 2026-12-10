@@ -13,7 +13,15 @@ const POPULATIONS: Record<string, string> = {
 
 export async function emargement(samu: unknown, reference?: unknown) {
     const nom = String(samu ?? '');
-    const sequences = (await etat(nom)).sequences.filter(s => !reference || s.reference === String(reference));
+    const toutes = (await etat(nom)).sequences;
+    const visee = toutes.find(s => s.reference === String(reference));
+    // Une séance de la formation des relais : les feuilles de toutes ses séances
+    const sequences = toutes.filter(
+        s =>
+            !reference ||
+            s.reference === visee?.reference ||
+            (visee?.population === 'RELAIS' && s.population === 'RELAIS')
+    );
     if (!sequences.length) throw notFound('Aucune séquence dans le planning validé de ce SAMU');
     const pages = sequences.map(s => {
         const inscrits = s.inscrits.map(

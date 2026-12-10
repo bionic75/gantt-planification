@@ -47,14 +47,24 @@ export async function planningValide(samu: string) {
         }));
 }
 
-/** Séquences et inscrits ; « orphelins » : inscrits à une séquence qui n'est plus au planning */
-export async function etat(samu: string) {
-    const sequences = (await planningValide(samu)) ?? [];
+/** Les séances de la formation des relais forment une seule formation : un relais est inscrit une fois,
+ *  sur la première séance relais, et figure sur toutes */
+const RELAIS = 'RELAIS';
+const referencesRelais = (sequences: Array<{ reference: string; population: string }>) =>
+    sequences.filter(s => s.population === RELAIS).map(s => s.reference);
+
+/** Séquences et inscrits ; « orphelins » : inscrits à une séquence qui n'est plus au planning.
+ *  Vue publique (lien du SAMU) : sans la formation des relais */
+export async function etat(samu: string, publique = false) {
+    const toutes = (await planningValide(samu)) ?? [];
+    const relais = new Set(referencesRelais(toutes));
+    const sequences = publique ? toutes.filter(s => !relais.has(s.reference)) : toutes;
+    const groupe = (reference: string) => (relais.has(reference) ? [...relais] : [reference]);
     const inscrits = await prisma.formationInscription.findMany({
         where: { samu_name: samu },
         orderBy: [{ nom: 'asc' }, { prenom: 'asc' }]
     });
-    const vue = (i: (typeof inscrits)[number], s?: { date: string; debut: string }) => ({
+    const vue = (i: (typeof inscrits)[number], s?: { date: string; debut: string; population: string }) => ({
         id: i.id,
         reference: i.reference,
         nom: i.nom,
@@ -62,14 +72,17 @@ export async function etat(samu: string) {
         profil: i.profil,
         email: i.email ?? '',
         /** Horaire à l'inscription, s'il a changé depuis */
-        avant: !s || s.date !== i.date || s.debut !== i.debut ? `${jour(i.date)} à ${i.debut}` : null
+        avant:
+            !s || (s.population !== RELAIS && (s.date !== i.date || s.debut !== i.debut))
+                ? `${jour(i.date)} à ${i.debut}`
+                : null
     });
-    const connues = new Set(sequences.map(s => s.reference));
+    const connues = new Set(toutes.map(s => s.reference));
     return {
         samu,
         sequences: sequences.map(s => ({
             ...s,
-            inscrits: inscrits.filter(i => i.reference === s.reference).map(i => vue(i, s))
+            inscrits: inscrits.filter(i => groupe(s.reference).includes(i.reference)).map(i => vue(i, s))
         })),
         orphelins: inscrits.filter(i => !connues.has(i.reference)).map(i => vue(i))
     };
@@ -172,14 +185,20 @@ const tracer = (
         }
     });
 
-export const ajouter = (samu: string, corps: any, auteur: unknown) =>
+export const ajouter = (samu: string, corps: any, auteur: unknown, publique = false) =>
     aLaSuite(async () => {
         const par = champ(auteur, 'Votre nom');
         const data = saisie(corps);
-        const sequence = (await planningValide(samu))?.find(s => s.reference === String(corps?.reference));
-        if (!sequence) throw notFound('Séquence introuvable');
+        const sequences = (await planningValide(samu)) ?? [];
+        let sequence = sequences.find(s => s.reference === String(corps?.reference));
+        if (!sequence || (publique && sequence.population === RELAIS)) throw notFound('Séquence introuvable');
+        const relais = referencesRelais(sequences);
+        const groupe = sequence.population === RELAIS ? relais : [sequence.reference];
+        if (sequence.population === RELAIS) sequence = sequences.find(s => s.reference === relais[0])!;
         const { reference, date, debut } = sequence;
-        const pris = await prisma.formationInscription.count({ where: { samu_name: samu, reference } });
+        const pris = await prisma.formationInscription.count({
+            where: { samu_name: samu, reference: { in: groupe } }
+        });
         if (pris >= sequence.capacite) throw new HttpError(409, 'Cette séquence est complète');
         const i = await prisma.formationInscription.create({
             data: { ...data, samu_name: samu, reference, date, debut }
@@ -188,25 +207,26 @@ export const ajouter = (samu: string, corps: any, auteur: unknown) =>
         return { id: i.id };
     });
 
-async function inscription(samu: string, id: unknown) {
+async function inscription(samu: string, id: unknown, publique: boolean) {
     const i = await prisma.formationInscription.findUnique({ where: { id: idParam(id) } });
-    if (!i || i.samu_name !== samu) throw notFound('Inscription introuvable');
+    const relais = publique && referencesRelais((await planningValide(samu)) ?? []).includes(i?.reference ?? '');
+    if (!i || i.samu_name !== samu || relais) throw notFound('Inscription introuvable');
     return i;
 }
 
-export const modifier = (samu: string, id: unknown, corps: any, auteur: unknown) =>
+export const modifier = (samu: string, id: unknown, corps: any, auteur: unknown, publique = false) =>
     aLaSuite(async () => {
         const par = champ(auteur, 'Votre nom');
-        const avant = await inscription(samu, id);
+        const avant = await inscription(samu, id, publique);
         const apres = await prisma.formationInscription.update({ where: { id: avant.id }, data: saisie(corps) });
         await tracer(apres, 'modification', par, decrire(avant), decrire(apres));
         return { id: apres.id };
     });
 
-export const retirer = (samu: string, id: unknown, auteur: unknown) =>
+export const retirer = (samu: string, id: unknown, auteur: unknown, publique = false) =>
     aLaSuite(async () => {
         const par = champ(auteur, 'Votre nom');
-        const avant = await inscription(samu, id);
+        const avant = await inscription(samu, id, publique);
         await prisma.formationInscription.delete({ where: { id: avant.id } });
         await tracer(avant, 'retrait', par, decrire(avant), null);
         return { id: avant.id };

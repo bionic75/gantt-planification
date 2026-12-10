@@ -128,6 +128,53 @@ describe('inscriptions', () => {
     );
 });
 
+describe('formation des relais', () => {
+    const relais = async () => (await gestion()).sequences.filter((s: any) => s.population === 'RELAIS');
+    const inscrireRelais = (reference: string, prenom: string) =>
+        admin.post(`${base}/inscriptions`, { ...apprenant, samu_name: 'SAMU 25', reference, prenom });
+
+    it('séances relais absentes du lien public', async () => {
+        expect((await relais()).length).toBe(3);
+        expect((await page()).data.sequences.some((s: any) => s.population === 'RELAIS')).toBe(false);
+        const [r] = await relais();
+        expect((await inscrire(r.reference)).status).toBe(404);
+    });
+
+    it('un relais saisi une fois figure sur les trois séances', async () => {
+        const [, deuxieme] = await relais();
+        expect((await inscrireRelais(deuxieme.reference, 'Relais')).status).toBe(200);
+        const seances = await relais();
+        for (const s of seances) expect(s.inscrits.map((i: any) => i.prenom)).toEqual(['Relais']);
+        expect(new Set(seances.map((s: any) => s.inscrits[0].id)).size).toBe(1);
+    });
+
+    it('places comptées pour la formation entière', async () => {
+        const seances = await relais();
+        const libres = seances[0].capacite - seances[0].inscrits.length;
+        for (let i = 0; i < libres; i++)
+            expect((await inscrireRelais(seances[i % 3].reference, `R${i}`)).status).toBe(200);
+        expect((await inscrireRelais(seances[2].reference, 'Trop')).status).toBe(409);
+    });
+
+    it.skipIf(!BROWSER_PATH)(
+        'émargement d’une séance relais : les trois feuilles',
+        async () => {
+            const [s] = await relais();
+            const r = await admin.get(`${base}/emargement?samu=SAMU%2025&reference=${s.reference}`);
+            expect(r.status).toBe(200);
+            expect(String(r.data).match(/\/Type\s*\/Page\b/g)).toHaveLength(3);
+        },
+        60000
+    );
+
+    it('le lien public ne modifie ni ne retire un relais', async () => {
+        const [s] = await relais();
+        const url = `/api/inscriptions-publiques/${token}/apprenants/${s.inscrits[0].id}`;
+        expect((await anonyme.put(url, { ...apprenant, saisi_par: 'Cadre' })).status).toBe(404);
+        expect((await anonyme.delete(url, { saisi_par: 'Cadre' })).status).toBe(404);
+    });
+});
+
 describe('effacement et révocation', () => {
     it('seul un administrateur efface, noms retirés de l’historique', async () => {
         const user = await createUser(admin, { is_user: 1 });
