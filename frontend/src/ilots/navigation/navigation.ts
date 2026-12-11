@@ -87,7 +87,7 @@ export interface AccesAccueil {
     affectation: boolean;
     /** Frise des déploiements en cours de l'Accueil : accès à l'Aide à l'affectation, Expert métier et Utilisateur */
     deploiements: boolean;
-    /** « Afficher la Roadmap de déploiement » : tous les profils disposant d'un Accueil */
+    /** « Afficher la Roadmap de déploiement » : comme la lecture des déploiements (comptes de l'Aide à l'affectation, Expert métier, Utilisateur) */
     roadmap: boolean;
     /** Application RIDA */
     rida: boolean;
@@ -116,7 +116,7 @@ export function accesDe(config: ConfigOnglets | null, s: Session): AccesAccueil 
         cra: craVisible(config, s),
         affectation: applications.includes('affectation'),
         deploiements: applications.includes('affectation') || p === 'expert' || p === 'user',
-        roadmap: p === 'admin' || p === 'expert' || p === 'user' || applications.includes('affectation'),
+        roadmap: applications.includes('affectation') || p === 'expert' || p === 'user',
         rida: applications.includes('rida'),
         deplacements: applications.includes('deplacements'),
         ressource: !!s.resourceId,

@@ -75,7 +75,11 @@ describe('accès aux onglets', () => {
         expect(accesDe(null, { ...SESSION, activeProfile: 'rh' }).deploiements).toBe(false);
         // Roadmap : tous les profils qui ont un Accueil
         expect(accesDe(null, SESSION).roadmap).toBe(true);
-        expect(accesDe(null, { ...SESSION, activeProfile: 'admin' }).roadmap).toBe(true);
+        // Administrateur : seulement avec l'accès à l'Aide à l'affectation (lecture des déploiements)
+        expect(accesDe(null, { ...SESSION, activeProfile: 'admin' }).roadmap).toBe(false);
+        expect(accesDe(null, { ...SESSION, activeProfile: 'admin', availableApps: ['affectation'] }).roadmap).toBe(
+            true
+        );
         expect(accesDe(null, { ...SESSION, activeProfile: 'rh' }).roadmap).toBe(false);
     });
 
