@@ -2,7 +2,7 @@
 titre, période, échelle, largeur, mois non coupés, légende, rubriques et SAMU inclus ; aperçu page par page, impression
 du navigateur, exports PDF et PowerPoint produits par le serveur -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiAffectation, type ApercuModele, type ModeleExport } from '@/api/affectation';
 import AppModal from '@/composants/AppModal.vue';
 import { ecrireDocument, sansStyleEnLigne, vStylesEnLigne } from '@/outils/styles-en-ligne';
@@ -193,6 +193,75 @@ async function rafraichir() {
     pagesHtml.value = rendu.html;
     info.value = rendu.info;
 }
+
+// ── Plein écran : une page à la fois, ajustée à l'écran ─────────────────────
+
+const plein = ref(false);
+const page = ref(0);
+const nbPages = ref(0);
+const echelle = ref(1);
+const pleinEl = ref<HTMLElement | null>(null);
+const scene = ref<HTMLElement | null>(null);
+const feuille = ref<HTMLElement | null>(null);
+
+/** Affiche la page courante seule et l'agrandit au maximum dans l'écran */
+function cadrerPage() {
+    const pages = [...(feuille.value?.querySelectorAll<HTMLElement>(':scope > .pw') ?? [])];
+    nbPages.value = pages.length;
+    if (page.value > pages.length - 1) page.value = Math.max(0, pages.length - 1);
+    pages.forEach((p, i) => (p.style.display = i === page.value ? '' : 'none'));
+    const active = pages[page.value];
+    const w = active?.offsetWidth ?? 0;
+    const h = active?.offsetHeight ?? 0;
+    const zone = scene.value;
+    echelle.value = w && h && zone ? Math.min((zone.clientWidth - 40) / w, (zone.clientHeight - 40) / h) : 1;
+}
+
+async function ouvrirPleinEcran(debut = 0) {
+    page.value = debut;
+    plein.value = true;
+    await nextTick();
+    cadrerPage();
+    pleinEl.value?.focus();
+}
+
+function allerA(i: number) {
+    page.value = Math.min(Math.max(0, i), Math.max(0, nbPages.value - 1));
+    cadrerPage();
+}
+
+function touchePlein(e: KeyboardEvent) {
+    const actions: Record<string, () => void> = {
+        ArrowRight: () => allerA(page.value + 1),
+        ArrowDown: () => allerA(page.value + 1),
+        PageDown: () => allerA(page.value + 1),
+        ' ': () => allerA(page.value + 1),
+        ArrowLeft: () => allerA(page.value - 1),
+        ArrowUp: () => allerA(page.value - 1),
+        PageUp: () => allerA(page.value - 1),
+        Home: () => allerA(0),
+        End: () => allerA(nbPages.value - 1),
+        Escape: () => (plein.value = false)
+    };
+    const action = actions[e.key];
+    if (!action) return;
+    e.preventDefault();
+    e.stopPropagation();
+    action();
+}
+
+/** Clic sur une page de l'aperçu : plein écran sur cette page */
+function clicApercu(e: MouseEvent) {
+    const pw = (e.target as HTMLElement).closest('.pw');
+    if (!pw || !apercu.value) return;
+    void ouvrirPleinEcran([...apercu.value.querySelectorAll(':scope > .pw')].indexOf(pw));
+}
+
+const recadrer = () => plein.value && cadrerPage();
+onMounted(() => window.addEventListener('resize', recadrer));
+onBeforeUnmount(() => window.removeEventListener('resize', recadrer));
+// Aperçu refait pendant le plein écran : nouvelle page courante cadrée
+watch(pagesHtml, () => plein.value && void nextTick(cadrerPage));
 
 /** Options modifiées : aperçu refait après une courte pause (saisie au clavier) */
 watch(
@@ -520,7 +589,21 @@ onMounted(() => void ouvrir());
                 </div>
             </div>
             <div class="aff-impression__zone">
-                <div id="affPrintInfo" class="aff-muted aff-impression__info" role="status">{{ info }}</div>
+                <div class="aff-impression__entete">
+                    <div id="affPrintInfo" class="aff-muted aff-impression__info" role="status">{{ info }}</div>
+                    <button
+                        id="prPleinEcran"
+                        type="button"
+                        class="aff-btn aff-impression__plein"
+                        title="Voir les pages en plein écran (flèches pour naviguer, Échap pour quitter)"
+                        :disabled="!pagesHtml"
+                        @click="ouvrirPleinEcran()"
+                    >
+                        <svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg
+                        >Plein écran
+                    </button>
+                </div>
                 <!-- Pages produites par impression.ts (textes échappés) -->
                 <!-- eslint-disable vue/no-v-html -->
                 <div
@@ -528,11 +611,49 @@ onMounted(() => void ouvrir());
                     ref="apercu"
                     v-styles-en-ligne
                     class="aff-print-root aff-print-preview"
+                    title="Cliquer sur une page pour la voir en plein écran"
+                    @click="clicApercu"
                     v-html="sansStyleEnLigne(pagesHtml)"
                 ></div>
                 <!-- eslint-enable vue/no-v-html -->
             </div>
         </div>
+        <Teleport to="body">
+            <div
+                v-if="plein"
+                ref="pleinEl"
+                class="aff-plein"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Aperçu en plein écran"
+                tabindex="-1"
+                @keydown="touchePlein"
+            >
+                <div class="aff-plein__barre">
+                    <button type="button" class="aff-btn" :disabled="page === 0" @click="allerA(page - 1)">
+                        ‹ Précédente
+                    </button>
+                    <span class="aff-plein__num" aria-live="polite">Page {{ page + 1 }} / {{ nbPages }}</span>
+                    <button type="button" class="aff-btn" :disabled="page >= nbPages - 1" @click="allerA(page + 1)">
+                        Suivante ›
+                    </button>
+                    <button type="button" class="aff-btn aff-plein__quitter" @click="plein = false">
+                        ✕ Quitter le plein écran
+                    </button>
+                </div>
+                <div ref="scene" class="aff-plein__scene">
+                    <!-- eslint-disable vue/no-v-html -->
+                    <div
+                        ref="feuille"
+                        v-styles-en-ligne
+                        class="aff-print-root aff-plein__feuille"
+                        :style="{ transform: `scale(${echelle})` }"
+                        v-html="sansStyleEnLigne(pagesHtml)"
+                    ></div>
+                    <!-- eslint-enable vue/no-v-html -->
+                </div>
+            </div>
+        </Teleport>
         <template #footer>
             <span id="affPrintErr" class="aff-error">{{ erreur }}</span>
             <button type="button" class="aff-btn" @click="emit('fermer')">Fermer</button>
@@ -589,6 +710,62 @@ onMounted(() => void ouvrir());
     flex-direction: column;
     min-width: 0;
     background: #e9edf3;
+}
+.aff-impression__entete {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 14px;
+}
+.aff-impression__entete .aff-impression__info {
+    flex: 1;
+}
+.aff-impression__plein {
+    flex: none;
+}
+.aff-print-preview .pw {
+    cursor: zoom-in;
+}
+.aff-plein {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    background: rgba(20, 24, 31, 0.94);
+    outline: none;
+}
+.aff-plein__barre {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 10px;
+}
+.aff-plein__num {
+    color: #fff;
+    font-weight: 600;
+    min-width: 110px;
+    text-align: center;
+}
+.aff-plein__quitter {
+    position: absolute;
+    right: 14px;
+}
+.aff-plein__scene {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.aff-plein__feuille {
+    flex: none;
+    transform-origin: center center;
+}
+.aff-plein__feuille .pw {
+    box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
 }
 .aff-impression__info {
     padding: 8px 14px;

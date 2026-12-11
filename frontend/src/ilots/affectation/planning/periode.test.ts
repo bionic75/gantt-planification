@@ -131,4 +131,28 @@ describe('période du planning : SAMU affichés seulement', () => {
         expect(champ('#prTo').value).toBe(`${an + 1}-12-31`);
         expect(champ('#prTitle').value).toBe('Roadmap des déploiements des SAMU');
     });
+
+    it('plein écran : une page à la fois, navigation au clavier, Échap pour quitter', async () => {
+        const { pinia } = await preparer();
+        const fenetre = mount(FenetreImpression, { global: { plugins: [pinia], stubs }, attachTo: document.body });
+        await flushPromises();
+        // Aperçu produit après les pauses de mise en page
+        await vi.waitFor(() => expect(fenetre.findAll('#affPrintPreview .pw').length).toBeGreaterThan(0), {
+            timeout: 2000
+        });
+        const total = fenetre.findAll('#affPrintPreview .pw').length;
+        await fenetre.get('#prPleinEcran').trigger('click');
+        await flushPromises();
+        const plein = () => document.querySelector<HTMLElement>('.aff-plein');
+        expect(plein()?.textContent).toContain(`Page 1 / ${total}`);
+        const visibles = () =>
+            [...plein()!.querySelectorAll<HTMLElement>('.pw')].filter(p => p.style.display !== 'none');
+        expect(visibles()).toHaveLength(1);
+        plein()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        await flushPromises();
+        expect(plein()?.textContent).toContain(`Page ${Math.min(2, total)} / ${total}`);
+        plein()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        expect(plein()).toBeNull();
+    });
 });
