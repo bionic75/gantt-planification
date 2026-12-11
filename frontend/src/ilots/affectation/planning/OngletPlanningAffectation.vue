@@ -27,7 +27,8 @@ import {
     Trigrammes,
     typeBorne,
     valeurBorne,
-    type CleTri
+    type CleTri,
+    vignetteTypeDeploiement
 } from './grille';
 import { usePlanningAffectationStore } from './magasin';
 import { erreurPeriode, esc, ETAPES, JALONS, PHASES, type Echelle } from './outils';
@@ -171,7 +172,7 @@ const tableau = computed(() => {
         corps = tries
             .map(
                 p =>
-                    `<tr data-id="${p.id}"><th class="sam">${admin.value ? `<button type="button" class="aff-rowsync" title="Rafraîchir depuis Asana : reprend les dates nouvelles ou modifiées du projet Asana de ce SAMU" data-asana="${p.id}">${SVG_ASANA}</button>` : ''}<button type="button" class="aff-rowhide" title="Retirer cette ligne de l'affichage (rétablissable en haut du planning)" data-retirer="${p.id}">−</button><div class="n">${esc(p.samu_name)}${marqueAsana(p)}</div><div class="c">${esc(p.chef_projet_nom || 'Chef de projet non défini')}</div>${POIGNEE}</th>${cols.map(c => `<td class="${c.we ? 'we' : ''} ${c.today ? 'today' : ''}" data-k="${c.key}">${contenuCellule(ctx, tri, p, c)}</td>`).join('')}</tr>`
+                    `<tr data-id="${p.id}"><th class="sam">${admin.value ? `<button type="button" class="aff-rowsync" title="Rafraîchir depuis Asana : reprend les dates nouvelles ou modifiées du projet Asana de ce SAMU" data-asana="${p.id}">${SVG_ASANA}</button>` : ''}<button type="button" class="aff-rowhide" title="Retirer cette ligne de l'affichage (rétablissable en haut du planning)" data-retirer="${p.id}">−</button><div class="n">${esc(p.samu_name)}${vignetteTypeDeploiement(p.type_deploiement)}${marqueAsana(p)}</div><div class="c">${esc(p.chef_projet_nom || 'Chef de projet non défini')}</div>${POIGNEE}</th>${cols.map(c => `<td class="${c.we ? 'we' : ''} ${c.today ? 'today' : ''}" data-k="${c.key}">${contenuCellule(ctx, tri, p, c)}</td>`).join('')}</tr>`
             )
             .join('');
     return `<table class="aff-plan-table"><thead>${tete}</thead><tbody>${corps}</tbody></table>`;
