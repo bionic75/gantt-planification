@@ -25,12 +25,12 @@ const sens = ref<Sens>('desc');
 const lignes = computed(() => trierTableau(props.evenements, ev.localisations, colonne.value, sens.value));
 
 const COLONNES: Array<{ cle: ColonneTableau; titre: string }> = [
-    { cle: 'type', titre: 'Événement' },
+    { cle: 'type', titre: 'Type' },
     { cle: 'libelle', titre: 'Libellé' },
-    { cle: 'debut', titre: 'Dates' },
-    { cle: 'jours', titre: 'Jours' },
+    { cle: 'debut', titre: 'Date' },
+    { cle: 'participants', titre: 'Participant(s)' },
     { cle: 'lieu', titre: 'Localisation' },
-    { cle: 'participants', titre: 'Participants' },
+    { cle: 'jours', titre: 'Jours' },
     { cle: 'createur', titre: 'Créé par' }
 ];
 
@@ -78,14 +78,14 @@ const lieu = (e: Evenement) => ev.localisations.find(l => l.id === e.location_id
                     </td>
                     <td class="ev-majuscules">{{ e.label }}</td>
                     <td class="ev-tab__nowrap">{{ periodeAffichee(e).texte }}</td>
-                    <td class="ev-tab__num">{{ periodeAffichee(e).jours }}</td>
-                    <td class="ev-tab__nowrap">{{ lieu(e) }}</td>
                     <td :title="nomsParticipants(e).join(', ')">
                         <template v-if="nomsParticipants(e).length"
                             >{{ nomsParticipants(e).length }} · {{ nomsParticipants(e).slice(0, 3).join(', ')
                             }}{{ nomsParticipants(e).length > 3 ? '…' : '' }}</template
                         ><template v-else>—</template>
                     </td>
+                    <td class="ev-tab__nowrap">{{ lieu(e) }}</td>
+                    <td class="ev-tab__num">{{ periodeAffichee(e).jours }}</td>
                     <td>{{ nomCreateur(e) }}</td>
                     <td class="ev-tab__actions">
                         <button

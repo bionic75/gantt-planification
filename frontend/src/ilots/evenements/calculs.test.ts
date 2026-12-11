@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Evenement, TypeEvenement } from '@/api/evenements';
 import {
-    AUTRES,
+    SANS_TYPE,
     type ColonneTableau,
     type Sens,
     cocheGrist,
-    correspondAuModele,
     couleurs,
     exportCsv,
     exportHtml,
@@ -18,7 +17,8 @@ import {
     mentionCreation,
     periodeAffichee,
     SANS_FILTRE,
-    tableauPossible,
+    lireAffichage,
+    ecrireAffichage,
     trierTableau,
     typesAlphabetiques
 } from './calculs';
@@ -47,30 +47,7 @@ const evt = (champs: Partial<Evenement>): Evenement => ({
     external_participants: [],
     ...champs
 });
-const TYPES = new Map<number, TypeEvenement>([
-    [
-        7,
-        {
-            id: 7,
-            code: 'formation',
-            label_long: 'Formation',
-            label_short: 'FORM',
-            icon: 'graduation',
-            bg_color: '#111111',
-            text_color: '#ffffff',
-            border_color: '#000000',
-            is_other: 0
-        }
-    ]
-]);
-
 describe('modèles et GRIST', () => {
-    it('libellé du modèle reconnu (exact ou en début), ou type du modèle', () => {
-        expect(correspondAuModele(evt({ label: 'Congres AFARM' }), 'CONGRÈS', TYPES)).toBe(true);
-        expect(correspondAuModele(evt({ label: 'CONGRESSISTES' }), 'CONGRÈS', TYPES)).toBe(false);
-        expect(correspondAuModele(evt({ label: 'Divers', type_id: 7 }), 'FORMATION', TYPES)).toBe(true);
-    });
-
     it('GRIST coché pour certains libellés et types', () => {
         expect(cocheGrist('mise en service')).toBe(true);
         expect(cocheGrist('FORMATION')).toBe(false);
@@ -83,6 +60,7 @@ describe('filtres', () => {
     const a = evt({
         id: 1,
         label: 'FORMATION SAMU 25',
+        type_id: 7,
         location_id: 3,
         participants: [{ user_id: 9, nom: 'Durand', prenom: 'Léa', email: null }],
         start_date: '2031-05-12',
@@ -96,11 +74,13 @@ describe('filtres', () => {
         end_date: '2030-01-02'
     });
 
-    it('libellé (modèle ou autres), localisation, participant sans accents, dates', () => {
-        const f = (x: Partial<typeof SANS_FILTRE>) =>
-            filtrerListe([a, b], { ...SANS_FILTRE, ...x }, TYPES).map(e => e.id);
-        expect(f({ libelle: 'FORMATION' })).toEqual([1]);
-        expect(f({ libelle: AUTRES })).toEqual([2]);
+    it('type (de l’Administration ou sans type), localisation, participant sans accents, dates', () => {
+        const f = (x: Partial<typeof SANS_FILTRE>) => filtrerListe([a, b], { ...SANS_FILTRE, ...x }).map(e => e.id);
+        expect(f({ type: '7' })).toEqual([1]);
+        expect(f({ type: '8' })).toEqual([]);
+        expect(f({ type: SANS_TYPE })).toEqual([2]);
+        // Un libellé qui ressemble à un modèle ne suffit plus : seul le type compte
+        expect(filtrerListe([evt({ id: 3, label: 'FORMATION X' })], { ...SANS_FILTRE, type: '7' })).toEqual([]);
         expect(f({ localisation: '3' })).toEqual([1]);
         expect(f({ participant: 'lea' })).toEqual([1]);
         expect(f({ participant: 'invite@' })).toEqual([2]);
@@ -109,8 +89,9 @@ describe('filtres', () => {
     });
 
     it('export : le filtre de localisation s’applique comme dans la liste', () => {
-        expect(filtrerExport([a, b], { ...SANS_FILTRE, localisation: '3' }, TYPES).map(e => e.id)).toEqual([1]);
-        expect(filtrerExport([a, b], SANS_FILTRE, TYPES)).toHaveLength(2);
+        expect(filtrerExport([a, b], { ...SANS_FILTRE, localisation: '3' }).map(e => e.id)).toEqual([1]);
+        expect(filtrerExport([a, b], { ...SANS_FILTRE, type: SANS_TYPE }).map(e => e.id)).toEqual([2]);
+        expect(filtrerExport([a, b], SANS_FILTRE)).toHaveLength(2);
     });
 });
 
@@ -227,12 +208,17 @@ describe('tableau triable', () => {
     ];
     const ids = (c: ColonneTableau, sens: Sens) => trierTableau(liste, locs, c, sens).map(e => e.id);
 
-    it('proposé dès qu’un libellé, une localisation ou un participant est choisi', () => {
-        expect(tableauPossible(SANS_FILTRE)).toBe(false);
-        expect(tableauPossible({ ...SANS_FILTRE, debut: '2031-01-01' })).toBe(false);
-        expect(tableauPossible({ ...SANS_FILTRE, localisation: '1' })).toBe(true);
-        expect(tableauPossible({ ...SANS_FILTRE, participant: ' ali ' })).toBe(true);
-        expect(tableauPossible({ ...SANS_FILTRE, libelle: AUTRES })).toBe(true);
+    it('affichage retenu par le navigateur, accordéon par défaut', () => {
+        const memoire = new Map<string, string>();
+        const stockage = {
+            getItem: (k: string) => memoire.get(k) ?? null,
+            setItem: (k: string, v: string) => void memoire.set(k, v)
+        };
+        expect(lireAffichage(stockage)).toBe('accordeon');
+        ecrireAffichage('tableau', stockage);
+        expect(lireAffichage(stockage)).toBe('tableau');
+        memoire.set('evenements.affichage', 'autre');
+        expect(lireAffichage(stockage)).toBe('accordeon');
     });
     it('tri par colonne, dans les deux sens, à égalité par date puis identifiant', () => {
         expect(ids('libelle', 'asc')).toEqual([2, 1, 3]);

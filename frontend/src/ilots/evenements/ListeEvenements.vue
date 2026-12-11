@@ -5,18 +5,20 @@ import type { Evenement } from '@/api/evenements';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppIcone from '@/composants/AppIcone.vue';
 import {
-    AUTRES,
+    SANS_TYPE,
+    ecrireAffichage,
+    lireAffichage,
     exportCsv,
     exportHtml,
     filtrerExport,
     filtrerListe,
     grouperParAnnee,
-    MODELES,
     MOIS,
     nomFichierDuJour,
     SANS_FILTRE,
-    tableauPossible,
     telecharger,
+    typesAlphabetiques,
+    type Affichage,
     type Sens
 } from './calculs';
 import FicheEvenement from './FicheEvenement.vue';
@@ -29,12 +31,14 @@ const ev = useEvenementsStore();
 const filtres = ref({ ...SANS_FILTRE });
 const sens = ref<Sens>('desc');
 const message = ref('');
-/** Tableau triable au lieu de l'accordéon : proposé dès qu'un libellé, une localisation ou un participant est choisi */
-const enTableau = ref(false);
-const tableauProposable = computed(() => tableauPossible(filtres.value));
-const tableauActif = computed(() => tableauProposable.value && enTableau.value);
+/** Accordéon (année > mois) ou tableau triable ; le dernier choix est retenu */
+const affichage = ref<Affichage>(lireAffichage());
+watch(affichage, a => ecrireAffichage(a));
+const tableauActif = computed(() => affichage.value === 'tableau');
+/** Types de l'Administration proposés au filtre */
+const typesTries = computed(() => typesAlphabetiques(ev.types));
 
-const affiches = computed(() => filtrerListe(ev.evenements, filtres.value, ev.typesParId));
+const affiches = computed(() => filtrerListe(ev.evenements, filtres.value));
 const arbre = computed(() => grouperParAnnee(affiches.value, sens.value));
 
 /** Noms proposés pour le filtre « Participant » : comptes et invités externes */
@@ -77,7 +81,7 @@ const moisCourant = (a: number, m: number) => a === maintenant.getFullYear() && 
 
 function exporter(format: 'csv' | 'html') {
     message.value = '';
-    const liste = filtrerExport(ev.evenements, filtres.value, ev.typesParId);
+    const liste = filtrerExport(ev.evenements, filtres.value);
     if (!liste.length) {
         message.value = 'Aucun événement à exporter.';
         return;
@@ -98,15 +102,15 @@ function exporter(format: 'csv' | 'html') {
                     Année {{ sens === 'desc' ? '▼ (récent → ancien)' : '▲ (ancien → récent)' }}
                 </button>
                 <div class="ev-liste__filtre">
-                    <label for="myEventsLabelFilter">Libellé</label>
+                    <label for="myEventsTypeFilter">Type</label>
                     <select
-                        id="myEventsLabelFilter"
-                        v-model="filtres.libelle"
+                        id="myEventsTypeFilter"
+                        v-model="filtres.type"
                         class="ev-liste__champ ev-liste__champ--large"
                     >
                         <option value="">— Tous —</option>
-                        <option v-for="m in MODELES" :key="m.code" :value="m.label">{{ m.label }}</option>
-                        <option :value="AUTRES">— AUTRES —</option>
+                        <option v-for="t in typesTries" :key="t.id" :value="String(t.id)">{{ t.label_long }}</option>
+                        <option :value="SANS_TYPE">— Sans type —</option>
                     </select>
                 </div>
                 <div class="ev-liste__filtre">
@@ -165,12 +169,23 @@ function exporter(format: 'csv' | 'html') {
                         </button>
                     </div>
                 </div>
-                <div v-if="tableauProposable" class="ev-liste__filtre">
+                <div class="ev-liste__filtre">
                     <span class="ev-liste__espace" aria-hidden="true">_</span>
-                    <label class="ev-liste__bascule">
-                        <input v-model="enTableau" type="checkbox" data-testid="evenements-vue-tableau" />
-                        Afficher sous forme de tableau triable (sans accordéon)
-                    </label>
+                    <div class="ev-liste__affichage" role="group" aria-label="Affichage">
+                        <button
+                            v-for="[a, nom] in [
+                                ['accordeon', 'Accordéon'],
+                                ['tableau', 'Tableau']
+                            ] as const"
+                            :key="a"
+                            type="button"
+                            :aria-pressed="affichage === a"
+                            :data-testid="`evenements-affichage-${a}`"
+                            @click="affichage = a"
+                        >
+                            {{ nom }}
+                        </button>
+                    </div>
                 </div>
             </div>
             <AppAlert v-if="message" type="error" small :description="message" />
@@ -309,18 +324,27 @@ function exporter(format: 'csv' | 'html') {
 .ev-liste__export--html:hover {
     background: #1565c0;
 }
-.ev-liste__filtre .ev-liste__bascule {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+.ev-liste__affichage {
+    display: inline-flex;
+    border: 1px solid #c9d4ea;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.ev-liste__affichage button {
+    padding: 6px 12px;
+    border: 0;
+    background: #fff;
+    color: #1f3a5f;
     font-size: 12px;
-    color: #555;
-    white-space: nowrap;
     cursor: pointer;
 }
-.ev-liste__filtre .ev-liste__bascule input {
-    width: auto;
-    margin: 0;
+.ev-liste__affichage button + button {
+    border-left: 1px solid #c9d4ea;
+}
+.ev-liste__affichage button[aria-pressed='true'] {
+    background: #2f6fb8;
+    color: #fff;
+    font-weight: bold;
 }
 .ev-liste__annee {
     margin-bottom: 10px;
