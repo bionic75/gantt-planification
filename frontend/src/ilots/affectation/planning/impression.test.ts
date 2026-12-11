@@ -250,7 +250,11 @@ describe('Roadmap : impression préréglée', () => {
             bande: true,
             annees: [2026, 2027],
             from: '2026-01-01',
-            to: '2027-12-31'
+            to: '2027-12-31',
+            parAnnee: true,
+            tri: 'mes',
+            cover: false,
+            end: false
         });
         expect([...r.hidden].sort()).toEqual(['_feries', '_tri', 'vft', 'visite_ob']);
     });

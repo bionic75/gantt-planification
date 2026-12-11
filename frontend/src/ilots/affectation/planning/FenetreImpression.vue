@@ -363,8 +363,9 @@ async function ouvrir() {
         }
         // Modèle présent : utilisé par défaut, pages de garde et de fin comprises
         options.value.tpl = true;
-        options.value.cover = !!modele.value.info?.cover;
-        options.value.end = !!modele.value.info?.end;
+        // (Roadmap : sans page de garde ni de fin, case à cocher si on les veut)
+        options.value.cover = !props.roadmap && !!modele.value.info?.cover;
+        options.value.end = !props.roadmap && !!modele.value.info?.end;
     }
     ouverte.value = true;
     setTimeout(() => void rafraichir(), 50);
