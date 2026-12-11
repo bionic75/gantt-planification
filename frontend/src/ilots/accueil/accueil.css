@@ -554,3 +554,11 @@ button.ac-pourvoir__lien {
     background: #fdecea;
     color: #b71c1c;
 }
+
+.ac-raccourci--glisse {
+    opacity: 0.45;
+}
+.ac-raccourci--cible {
+    outline: 2px dashed var(--gp-bleu, #3b6fb6);
+    outline-offset: 2px;
+}

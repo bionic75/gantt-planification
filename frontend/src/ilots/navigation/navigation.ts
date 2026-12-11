@@ -89,6 +89,8 @@ export interface AccesAccueil {
     deploiements: boolean;
     /** « Afficher la Roadmap de déploiement » : tous les profils disposant d'un Accueil */
     roadmap: boolean;
+    /** Application RIDA */
+    rida: boolean;
     deplacements: boolean;
     /** Ajout d'un lieu (SAMU-SAS TripAdVisor) */
     lieux: boolean;
@@ -115,6 +117,7 @@ export function accesDe(config: ConfigOnglets | null, s: Session): AccesAccueil 
         affectation: applications.includes('affectation'),
         deploiements: applications.includes('affectation') || p === 'expert' || p === 'user',
         roadmap: p === 'admin' || p === 'expert' || p === 'user' || applications.includes('affectation'),
+        rida: applications.includes('rida'),
         deplacements: applications.includes('deplacements'),
         ressource: !!s.resourceId,
         gestionAstreintes: (p === 'admin' || p === 'expert') && peut(config, p, 'astreintesGestion'),

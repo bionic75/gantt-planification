@@ -9,6 +9,9 @@ export const ICONES = {
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     roadmap:
         '<path d="M3 17c4 0 4-10 9-10s5 10 9 10"/><circle cx="3" cy="17" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="21" cy="17" r="1.6"/><path d="M12 7V2.5l4 1.5-4 1.5"/>',
+    rida: '<rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3h6v1"/><path d="m8.5 10 1.2 1.2 2-2.2M14 10.4h2.5m-8 4.6 1.2 1.2 2-2.2M14 15.4h2.5"/>',
+    formation:
+        '<rect x="9" y="3" width="13" height="10" rx="1.5"/><path d="m12.5 10 2.5-2.5 2 1.5 2.5-3M15.5 13l-1.5 4M16 13l1.5 4"/><circle cx="5" cy="9" r="2.5"/><path d="M2 21v-4a3 3 0 0 1 3-3h1.5L10 11M8 21v-4"/>',
     repere: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     epingle: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
     telephone:
