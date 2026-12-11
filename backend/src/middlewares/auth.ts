@@ -112,13 +112,13 @@ export function requireAffectationAccess(req: Request, res: Response, next: Next
 }
 
 /**
- * Lecture des déploiements (frise de l'Accueil) : comptes autorisés sur l'Aide à l'affectation, et profils Expert
- * métier et Utilisateur (lecture seule)
+ * Lecture des déploiements (frise et Roadmap de l'Accueil) : comptes autorisés sur l'Aide à l'affectation, et profils
+ * Administrateur, Expert métier et Utilisateur (lecture seule)
  */
 export function requireDeploiementsLecture(req: Request, res: Response, next: NextFunction) {
     if (rejectUnauthenticated(req, res)) return;
     const profil = req.session.activeProfile;
-    if (profil === 'expert' || profil === 'user') {
+    if (profil === 'admin' || profil === 'expert' || profil === 'user') {
         touchSession(req.session.userId as number);
         return next();
     }

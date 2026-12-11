@@ -1,6 +1,6 @@
 <!-- Accueil : qui travaille et sur quelle mission, événements du jour et de la semaine, accès rapides -->
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppIcone from '@/composants/AppIcone.vue';
 import type { NomIcone } from '@/composants/icones';
@@ -8,6 +8,7 @@ import { surReouverture } from '@/ilots/activation';
 import { demandeAjoutLieu, demandeNouvelEvenement } from '@/ilots/demandes';
 import { ouvrirApplication, ouvrirOnglet } from '@/ilots/navigation/navigation';
 import { dateFr, dateLongue, memeMission, type JourPersonne, type Mission } from './calculs';
+import FenetreRoadmap from './FenetreRoadmap.vue';
 import FriseDeploiements from './FriseDeploiements.vue';
 import LigneEvenement from './LigneEvenement.vue';
 import RessourcesAPourvoir from './RessourcesAPourvoir.vue';
@@ -20,6 +21,9 @@ const accueil = useAccueilStore();
 onMounted(() => void accueil.charger());
 // Comme à chaque ouverture d'un onglet : données rechargées
 surReouverture(() => void accueil.charger());
+
+/** Fenêtre « Roadmap de déploiement » (la même que dans l'Aide à l'affectation) */
+const roadmap = ref(false);
 
 interface Raccourci {
     id: string;
@@ -87,6 +91,16 @@ const raccourcis = computed<Raccourci[]>(() => {
             icone: 'rocket',
             visible: a.affectation,
             action: () => ouvrirApplication('affectation')
+        },
+        {
+            id: 'roadmap',
+            libelle: 'Afficher la Roadmap de déploiement',
+            description: 'Jalons clés et congés scolaires des SAMU',
+            icone: 'roadmap',
+            visible: a.roadmap,
+            action: () => {
+                roadmap.value = true;
+            }
         },
         {
             id: 'deplacements',
@@ -160,6 +174,8 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                 </button>
             </div>
         </RubriqueAccueil>
+
+        <FenetreRoadmap v-if="roadmap" @fermer="roadmap = false" />
 
         <RessourcesAPourvoir v-if="accueil.acces?.deploiements" />
 

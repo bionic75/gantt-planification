@@ -73,6 +73,10 @@ describe('accès aux onglets', () => {
             deploiements: true
         });
         expect(accesDe(null, { ...SESSION, activeProfile: 'rh' }).deploiements).toBe(false);
+        // Roadmap : tous les profils qui ont un Accueil
+        expect(accesDe(null, SESSION).roadmap).toBe(true);
+        expect(accesDe(null, { ...SESSION, activeProfile: 'admin' }).roadmap).toBe(true);
+        expect(accesDe(null, { ...SESSION, activeProfile: 'rh' }).roadmap).toBe(false);
     });
 
     it('onglet d’arrivée : celui du profil s’il est accessible, sinon l’Accueil', () => {
