@@ -76,6 +76,12 @@ describe('connectés', () => {
         await flushPromises();
         expect(w.find('#timerMinutes').text()).toBe('02');
         expect(w.find('#inactivityTimerDisplay').classes()).toContain('gp-pastilles__minuteur--orange');
+        // Minuteur affiché : pastilles à leur place ; masqué : décalées vers la droite
+        expect(document.body.classList.contains('gp-sans-minuteur')).toBe(false);
+        inactivite.arreter();
+        expect(document.body.classList.contains('gp-sans-minuteur')).toBe(true);
+        inactivite.demarrer(2);
+        expect(document.body.classList.contains('gp-sans-minuteur')).toBe(false);
         inactivite.arreter();
         const app = mount(PastillesApplication, { props: { prefixe: 'analyse' }, global: { plugins: [pinia] } });
         expect(app.find('#analyseOnlineUsersContainer').exists()).toBe(true);
