@@ -15,6 +15,7 @@ import {
     mettreEnPage,
     NOM_EXPORT_DEFAUT,
     nomFichierExport,
+    reglagesRoadmap,
     type MiseEnPage,
     type OptionsImpression
 } from './impression';
@@ -22,6 +23,8 @@ import cssImpression from './impression.css?raw';
 import { usePlanningAffectationStore } from './magasin';
 import { erreurPeriode, type Echelle } from './outils';
 
+/** Roadmap : fenêtre ouverte avec des réglages préparés, modifiables ensuite */
+const props = defineProps<{ roadmap?: boolean }>();
 const emit = defineEmits<{ fermer: [] }>();
 const magasin = usePlanningAffectationStore();
 
@@ -80,6 +83,15 @@ const options = ref({
     annees: [] as number[],
     hidden: new Set(RUBRIQUES.map(([k]) => k).filter(k => magasin.masquees.has(k)))
 });
+
+if (props.roadmap)
+    Object.assign(
+        options.value,
+        reglagesRoadmap(
+            new Date().getFullYear(),
+            RUBRIQUES.map(([k]) => k)
+        )
+    );
 
 function basculer<T>(ensemble: Set<T>, valeur: T, oui: boolean) {
     const s = new Set(ensemble);
@@ -295,7 +307,7 @@ onMounted(() => void ouvrir());
     <AppModal
         id="affPrintModal"
         :opened="ouverte"
-        title="Imprimer / Exporter le planning"
+        :title="props.roadmap ? 'Roadmap des déploiements' : 'Imprimer / Exporter le planning'"
         class="aff-impression"
         @close="emit('fermer')"
     >

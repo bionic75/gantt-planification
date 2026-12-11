@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Deploiement } from '@/api/affectation';
 import type { ContexteGrille } from './grille';
-import { mettreEnPage, type OptionsImpression } from './impression';
+import { mettreEnPage, type OptionsImpression, reglagesRoadmap } from './impression';
 
 const dep = (id: number, nom: string, d: Partial<Deploiement>): Deploiement => ({
     id,
@@ -225,5 +225,33 @@ describe('impression : légende des jours de repos', () => {
         const l = legende(['_conges', '_feries']);
         expect(l.textContent).not.toContain('Congés scolaires');
         expect(l.textContent).not.toContain('Jours fériés');
+    });
+});
+
+describe('Roadmap : impression préréglée', () => {
+    const toutes = [
+        'cadrage',
+        'deploiement',
+        'gel',
+        'mise_en_service',
+        'mise_en_production',
+        'visite_ob',
+        'vft',
+        '_tri',
+        '_conges',
+        '_feries'
+    ];
+
+    it('année en cours et suivante, par mois, une bande par SAMU, jalons clés et congés scolaires', () => {
+        const r = reglagesRoadmap(2026, toutes);
+        expect(r).toMatchObject({
+            title: 'Roadmap des déploiements des SAMU',
+            zoom: 'month',
+            bande: true,
+            annees: [2026, 2027],
+            from: '2026-01-01',
+            to: '2027-12-31'
+        });
+        expect([...r.hidden].sort()).toEqual(['_feries', '_tri', 'vft', 'visite_ob']);
     });
 });
