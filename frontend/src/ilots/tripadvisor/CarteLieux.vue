@@ -11,6 +11,18 @@ import { useLieuxStore } from './magasin';
 
 const lieux = useLieuxStore();
 const conteneur = ref<HTMLElement | null>(null);
+
+/** Noms des SAMU-SAS masqués (pastilles réduites à un point, nom en infobulle) : choix mémorisé par navigateur */
+const CLE_SANS_NOMS = 'gp_carte_samu_sans_noms';
+const sansNoms = ref(localStorage.getItem(CLE_SANS_NOMS) === '1');
+function basculerNoms() {
+    sansNoms.value = !sansNoms.value;
+    try {
+        localStorage.setItem(CLE_SANS_NOMS, sansNoms.value ? '1' : '0');
+    } catch {
+        /* stockage indisponible : le choix n'est pas mémorisé */
+    }
+}
 let carte: L.Map | null = null;
 let calque: L.LayerGroup | null = null;
 let calqueTrajet: L.LayerGroup | null = null;
@@ -220,7 +232,21 @@ surReouverture(() => setTimeout(() => carte?.invalidateSize(), 0));
 </script>
 
 <template>
-    <div class="tr-carte-cadre">
+    <div class="tr-carte-cadre" :class="{ 'tr-carte-cadre--sans-noms': sansNoms }">
+        <button
+            type="button"
+            class="tr-carte-bascule"
+            role="switch"
+            :aria-checked="!sansNoms"
+            :title="sansNoms ? 'Afficher le nom des SAMU-SAS sur la carte' : 'Masquer le nom des SAMU-SAS sur la carte'"
+            data-testid="carte-noms-samu"
+            @click="basculerNoms"
+        >
+            <span class="tr-carte-bascule__piste" aria-hidden="true"
+                ><span class="tr-carte-bascule__curseur"></span
+            ></span>
+            Noms des SAMU-SAS
+        </button>
         <div ref="conteneur" class="tr-carte" role="region" aria-label="Carte des lieux et des SAMU-SAS"></div>
     </div>
 </template>
@@ -230,6 +256,48 @@ surReouverture(() => setTimeout(() => carte?.invalidateSize(), 0));
     position: sticky;
     top: 150px;
     z-index: 1;
+}
+.tr-carte-bascule {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--gp-bordure-carte);
+    border-radius: var(--gp-rayon-2);
+    background: #fff;
+    color: #334;
+    font-size: var(--gp-police-xs);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+}
+.tr-carte-bascule__piste {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: #b8c0cc;
+    transition: background 0.15s;
+}
+.tr-carte-bascule__curseur {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+}
+.tr-carte-bascule[aria-checked='true'] .tr-carte-bascule__piste {
+    background: var(--gp-primaire);
+}
+.tr-carte-bascule[aria-checked='true'] .tr-carte-bascule__curseur {
+    transform: translateX(12px);
 }
 .tr-carte {
     height: calc(100vh - 290px);
@@ -250,6 +318,15 @@ surReouverture(() => setTimeout(() => carte?.invalidateSize(), 0));
 
 <!-- Marqueurs et bulles : contenu créé par Leaflet hors des composants -->
 <style>
+/* Noms masqués : la pastille d'un SAMU-SAS n'est plus qu'un point (le nom reste en infobulle) */
+.tr-carte-cadre--sans-noms .tr-carte-samu {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    overflow: hidden;
+}
 .tr-carte-lieu {
     display: flex;
     align-items: center;
