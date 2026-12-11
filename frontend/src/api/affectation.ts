@@ -51,6 +51,8 @@ export interface Deploiement {
     date_debut: string;
     date_mise_en_service: string | null;
     date_mise_en_production: string | null;
+    /** MIGRATION_V1_V3, MIGRATION_V2_V3, DEPLOIEMENT_V2, DEPLOIEMENT_V3 ; null : non qualifié */
+    type_deploiement?: string | null;
     periods: Record<string, PeriodeEtape[]>;
     /** Ressources affectées par étape */
     assignments?: Record<string, number[]>;
@@ -93,6 +95,7 @@ export interface CorpsDeploiement {
     date_debut: string;
     date_mise_en_service: string | null;
     date_mise_en_production: string | null;
+    type_deploiement: string | null;
     periods: Record<string, PeriodeEtape[]>;
 }
 

@@ -92,6 +92,8 @@ model AffectationProject {
   date_debut              String
   date_mise_en_service    String?
   date_mise_en_production String?
+  /// MIGRATION_V1_V3, MIGRATION_V2_V3, DEPLOIEMENT_V2, DEPLOIEMENT_V3 ; null : non qualifié
+  type_deploiement        String?
   periods                 String    @default("{}")
   created_by              Int?
   created_at              String? @default(dbgenerated("CURRENT_TIMESTAMP"))

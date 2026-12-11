@@ -18,6 +18,7 @@ import {
     libelleCandidat,
     lignePeriode,
     resumeParties,
+    TYPES_DEPLOIEMENT,
     semaineChoisie,
     taille
 } from './administration';
@@ -164,6 +165,7 @@ describe('formulaire', () => {
             date_debut: '2031-01-06',
             date_mise_en_service: '2031-04-01',
             date_mise_en_production: null,
+            type_deploiement: null,
             periods: {
                 gel: [
                     { start: '2031-02-10', end: '2031-02-14' },
@@ -175,6 +177,16 @@ describe('formulaire', () => {
             }
         });
         expect(corpsDuFormulaire(f, []).location_id).toBeNull();
+    });
+
+    it('type de déploiement : repris du déploiement, envoyé, vide = non qualifié ; vignette courte', () => {
+        const f = formulaireDe(CONFIG, { ...DEPLOIEMENT, type_deploiement: 'MIGRATION_V1_V3' });
+        expect(f.type).toBe('MIGRATION_V1_V3');
+        expect(corpsDuFormulaire(f, []).type_deploiement).toBe('MIGRATION_V1_V3');
+        f.type = '';
+        expect(corpsDuFormulaire(f, []).type_deploiement).toBeNull();
+        expect(formulaireDe(CONFIG, null).type).toBe('');
+        expect(TYPES_DEPLOIEMENT.map(t => t.court)).toEqual(['V1 → V3', 'V2 → V3', 'V2', 'V3']);
     });
 
     it('liste les oublis dans l’ordre des champs, avec le champ à corriger', () => {

@@ -25,6 +25,7 @@ import {
     lignePeriode,
     PHASES_PROJET,
     semaineChoisie,
+    TYPES_DEPLOIEMENT,
     type LignePeriode
 } from './administration';
 import CalendrierSemaines from './CalendrierSemaines.vue';
@@ -252,6 +253,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', appuiAilleurs));
                         <option v-for="u in magasin.utilisateurs" :key="u.id" :value="String(u.id)">
                             {{ (u.nom || '').toUpperCase() }} {{ u.prenom || '' }}
                         </option>
+                    </select>
+                </div>
+                <div class="aff-field">
+                    <label class="lbl" for="affTypeDeploiement">Type de déploiement</label>
+                    <select id="affTypeDeploiement" v-model="f.type">
+                        <option value="">— Non qualifié —</option>
+                        <option v-for="t in TYPES_DEPLOIEMENT" :key="t.code" :value="t.code">{{ t.libelle }}</option>
                     </select>
                 </div>
                 <div class="aff-field">

@@ -153,6 +153,8 @@ export interface Formulaire {
     location_id: number | null;
     /** Identifiant du chef de projet, '' : aucun */
     chef: string;
+    /** Type de déploiement, '' : non qualifié */
+    type: string;
     date_debut: string;
     /** Mise en service, mise en production */
     dates: Record<string, string>;
@@ -170,12 +172,23 @@ export const lignePeriode = (x?: Partial<PeriodeEtape>): LignePeriode => ({
 });
 
 /** Formulaire d'un déploiement (null : nouveau) ; une ligne vide par étape sans période */
+/** Types de déploiement d'un SAMU (mêmes codes que le serveur) : libellé et texte court de la vignette */
+export const TYPES_DEPLOIEMENT = [
+    { code: 'MIGRATION_V1_V3', libelle: 'Migration V1 → V3', court: 'V1 → V3' },
+    { code: 'MIGRATION_V2_V3', libelle: 'Migration V2 → V3', court: 'V2 → V3' },
+    { code: 'DEPLOIEMENT_V2', libelle: 'Déploiement V2', court: 'V2' },
+    { code: 'DEPLOIEMENT_V3', libelle: 'Déploiement V3', court: 'V3' }
+] as const;
+
+export const typeDeploiement = (code: string | null | undefined) => TYPES_DEPLOIEMENT.find(t => t.code === code);
+
 export function formulaireDe(config: ConfigAffectation, p: DeploiementAdmin | null): Formulaire {
     const f: Formulaire = {
         id: p?.id ?? null,
         samu_name: p?.samu_name ?? '',
         location_id: p?.location_id ?? null,
         chef: p?.chef_projet_id ? String(p.chef_projet_id) : '',
+        type: p?.type_deploiement ?? '',
         date_debut: p?.date_debut ?? '',
         dates: {},
         jalons: {},
@@ -264,6 +277,7 @@ export function corpsDuFormulaire(f: Formulaire, entites: { id: number; libelle_
         date_debut: f.date_debut,
         date_mise_en_service: f.dates.mise_en_service || null,
         date_mise_en_production: f.dates.mise_en_production || null,
+        type_deploiement: f.type || null,
         periods
     };
 }
