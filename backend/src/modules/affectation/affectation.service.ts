@@ -108,6 +108,15 @@ export async function saveColors(body: any) {
 
 // ---------- Déploiements ----------
 
+/** Type de déploiement d'un SAMU (vignette de l'Administration) ; null : non qualifié */
+export const TYPES_DEPLOIEMENT: Record<string, string> = {
+    MIGRATION_V1_V3: 'Migration V1 → V3',
+    MIGRATION_V2_V3: 'Migration V2 → V3',
+    DEPLOIEMENT_V2: 'Déploiement V2',
+    DEPLOIEMENT_V3: 'Déploiement V3'
+};
+const libelleType = (t: string | null | undefined) => (t ? (TYPES_DEPLOIEMENT[t] ?? t) : '—');
+
 /** Validation : dates postérieures ou égales au début du projet, sauf les rubriques AFF_AVANT_DEBUT */
 export function sanitizeAffProject(b: any) {
     if (!b || typeof b !== 'object') return { error: 'Données invalides' };
@@ -126,6 +135,8 @@ export function sanitizeAffProject(b: any) {
         date_debut: string;
         date_mise_en_service: string | null;
         date_mise_en_production: string | null;
+        /** Absent de la requête (import Asana, ancien client) : valeur enregistrée conservée */
+        type_deploiement?: string | null;
         periods: Record<string, any[]>;
     } = {
         samu_name: samu,
@@ -140,6 +151,11 @@ export function sanitizeAffProject(b: any) {
         date_mise_en_production: null,
         periods: {}
     };
+    if (b.type_deploiement !== undefined) {
+        const t = b.type_deploiement === null || b.type_deploiement === '' ? null : String(b.type_deploiement);
+        if (t !== null && !(t in TYPES_DEPLOIEMENT)) return { error: 'Type de déploiement invalide' };
+        out.type_deploiement = t;
+    }
     for (const key of ['mise_en_service', 'mise_en_production']) {
         const v = b['date_' + key];
         if (v === null || v === undefined || v === '') continue;
@@ -200,6 +216,7 @@ export async function writeProject(
         date_debut: v.date_debut,
         date_mise_en_service: v.date_mise_en_service,
         date_mise_en_production: v.date_mise_en_production,
+        ...(v.type_deploiement !== undefined ? { type_deploiement: v.type_deploiement } : {}),
         periods: JSON.stringify(v.periods)
     };
     if (id) {
@@ -484,6 +501,7 @@ export function affRowToJson(
         date_debut: r.date_debut,
         date_mise_en_service: r.date_mise_en_service,
         date_mise_en_production: r.date_mise_en_production,
+        type_deploiement: r.type_deploiement ?? null,
         periods,
         assignments: (assignments && assignments[r.id]) || {},
         // Qui intervient chaque jour, étape par étape : { étape: { AAAA-MM-JJ: [ressources] } }
@@ -568,6 +586,7 @@ export function affValuesOfRow(r: any) {
         date_debut: r.date_debut,
         date_mise_en_service: r.date_mise_en_service,
         date_mise_en_production: r.date_mise_en_production,
+        type_deploiement: r.type_deploiement ?? null,
         periods: r.periodsObj || parsePeriods(r.periods)
     };
 }
@@ -585,6 +604,8 @@ export async function affDiff(before: any, after: any) {
     };
     push('Nom du SAMU', before ? before.samu_name : '—', after.samu_name);
     push('Chef de projet', await nameOf(before && before.chef_projet_id), await nameOf(after.chef_projet_id));
+    if (after.type_deploiement !== undefined)
+        push('Type de déploiement', libelleType(before?.type_deploiement), libelleType(after.type_deploiement));
     push('Début du projet', affFd(before && before.date_debut), affFd(after.date_debut));
     push('Mise en service', affFd(before && before.date_mise_en_service), affFd(after.date_mise_en_service));
     push('Mise en production', affFd(before && before.date_mise_en_production), affFd(after.date_mise_en_production));

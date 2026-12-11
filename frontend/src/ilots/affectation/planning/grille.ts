@@ -2,6 +2,7 @@
 // contenu des cellules (phases, étapes, jalons, trigrammes des experts), tri des SAMU, période affichée.
 // Le tableau est produit en HTML : la même mise en forme sert à l'écran et aux pages imprimées / exportées.
 import type { ConfigAffectation, Deploiement, PeriodeEtape, RessourceAffectable } from '@/api/affectation';
+import { typeDeploiement } from '../types-deploiement';
 import {
     ajouterJours,
     aujourdhui,
@@ -586,3 +587,9 @@ export const marqueAsana = (p: Deploiement) =>
     p.from_asana
         ? `<img src="/img/asana-logo.png" alt="Asana" title="Projet repris d'Asana" style="width:14px;height:14px;vertical-align:-2px;margin-left:5px;object-fit:contain;">`
         : '';
+
+/** Vignette du type de déploiement, accolée au nom du SAMU (écran, impression, PDF, PowerPoint) ; '' si non qualifié */
+export function vignetteTypeDeploiement(code: string | null | undefined): string {
+    const t = typeDeploiement(code);
+    return t ? `<span class="tdep tdep--${t.code.toLowerCase()}" title="${esc(t.libelle)}">${esc(t.court)}</span>` : '';
+}

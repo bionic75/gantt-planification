@@ -164,6 +164,22 @@ describe('déploiements', () => {
         expect((await admin.delete(`/api/affectation/projects/${p.id}`)).data).toMatchObject({ success: true });
         expect((await admin.get(`/api/affectation/projects/${p.id}/history`)).data.history).toEqual([]);
     });
+    it('type de déploiement : facultatif, contrôlé, historisé, conservé quand il n’est pas transmis', async () => {
+        const samu = await newSamu();
+        const corps = { samu_name: samu.name, date_debut: '2027-01-04' };
+        expect((await admin.post('/api/affectation/projects', { ...corps, type_deploiement: 'V9' })).status).toBe(400);
+        const p = (await admin.post('/api/affectation/projects', corps)).data;
+        expect(p.type_deploiement).toBeNull();
+        const url = `/api/affectation/projects/${p.id}`;
+        const qualifie = await admin.put(url, { ...corps, type_deploiement: 'MIGRATION_V2_V3' });
+        expect(qualifie.data.type_deploiement).toBe('MIGRATION_V2_V3');
+        // Écriture sans le champ (import Asana, ancien client) : le type reste
+        expect((await admin.put(url, corps)).data.type_deploiement).toBe('MIGRATION_V2_V3');
+        expect((await admin.put(url, { ...corps, type_deploiement: '' })).data.type_deploiement).toBeNull();
+        const hist = (await admin.get(`${url}/history`)).data.history;
+        expect(JSON.stringify(hist)).toContain('Migration V2 → V3');
+        await admin.delete(url);
+    });
 });
 
 describe('ressources affectées', () => {

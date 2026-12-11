@@ -322,3 +322,36 @@
     background: #2e7d32;
     bottom: 5px;
 }
+
+/* Vignette du type de déploiement à côté du nom du SAMU : migrations orangé / jaune, déploiements bleu clair / bleu */
+.tdep {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 0 5px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 0.78em;
+    font-weight: 700;
+    line-height: 1.45;
+    vertical-align: 1px;
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.tdep--migration_v1_v3 {
+    color: #9a3412;
+    background: #ffedd5;
+}
+.tdep--migration_v2_v3 {
+    color: #854d0e;
+    background: #fef9c3;
+}
+.tdep--deploiement_v2 {
+    color: #1e40af;
+    background: #dbeafe;
+}
+.tdep--deploiement_v3 {
+    color: #fff;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}

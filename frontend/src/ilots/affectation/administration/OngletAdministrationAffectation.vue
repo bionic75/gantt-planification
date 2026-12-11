@@ -12,7 +12,7 @@ import { fournirConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { ecouter, emettre } from '@/evenements';
 import { useAsanaStore } from '../asana/magasin';
-import { fondEtape, frise } from './administration';
+import { fondEtape, frise, typeDeploiement } from './administration';
 import CarteAdministration from './CarteAdministration.vue';
 import CarteConnexionAsana from './CarteConnexionAsana.vue';
 import CarteCorrespondance from './CarteCorrespondance.vue';
@@ -152,7 +152,13 @@ surReouverture(() => void magasin.charger());
                                 alt="Asana"
                                 title="Projet repris d'Asana"
                                 class="aff-logo-asana"
-                            />
+                            /><span
+                                v-if="typeDeploiement(p.type_deploiement)"
+                                :class="['aff-type-dep', `aff-type-dep--${p.type_deploiement!.toLowerCase()}`]"
+                                :title="typeDeploiement(p.type_deploiement)!.libelle"
+                                data-testid="type-deploiement"
+                                >{{ typeDeploiement(p.type_deploiement)!.court }}</span
+                            >
                         </div>
                         <div class="aff-proj-sub">
                             <IconeAff nom="user" />{{ p.chef_projet_nom || 'Chef de projet non défini' }}
@@ -271,6 +277,36 @@ surReouverture(() => void magasin.charger());
 </template>
 
 <style>
+/* Vignette du type de déploiement : migrations en orangé, déploiements en bleu, V3 plus soutenu */
+.aff-type-dep {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: 0.72em;
+    font-weight: 600;
+    line-height: 1.6;
+    vertical-align: 1px;
+    white-space: nowrap;
+    border: 1px solid currentColor;
+}
+.aff-type-dep--migration_v1_v3 {
+    color: #9a3412;
+    background: #ffedd5;
+}
+.aff-type-dep--migration_v2_v3 {
+    color: #854d0e;
+    background: #fef9c3;
+}
+.aff-type-dep--deploiement_v2 {
+    color: #1e40af;
+    background: #dbeafe;
+}
+.aff-type-dep--deploiement_v3 {
+    color: #fff;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
 .aff-logo-asana {
     width: 14px;
     height: 14px;

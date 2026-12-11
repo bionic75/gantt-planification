@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Deploiement } from '@/api/affectation';
-import type { ContexteGrille } from './grille';
+import { vignetteTypeDeploiement, type ContexteGrille } from './grille';
 import { mettreEnPage, type OptionsImpression, reglagesRoadmap } from './impression';
 
 const dep = (id: number, nom: string, d: Partial<Deploiement>): Deploiement => ({
@@ -253,5 +253,23 @@ describe('Roadmap : impression préréglée', () => {
             to: '2027-12-31'
         });
         expect([...r.hidden].sort()).toEqual(['_feries', '_tri', 'vft', 'visite_ob']);
+    });
+});
+
+describe('type de déploiement : vignette à côté du nom du SAMU', () => {
+    it('pages imprimées (et exports) : vignette du type, rien pour un SAMU non qualifié', () => {
+        const a = dep(30, 'SAMU 31', { ...visite('2031-03-03'), type_deploiement: 'MIGRATION_V1_V3' });
+        const b = dep(31, 'SAMU 32', { ...visite('2031-03-03') });
+        const page = pages([a, b], { to: '2031-06-30', zoom: 'month' })[0]!;
+        expect(page).toContain('<span class="tdep tdep--migration_v1_v3" title="Migration V1 → V3">V1 → V3</span>');
+        expect(page.match(/class="tdep /g)).toHaveLength(1);
+    });
+
+    it('vignette : code inconnu ou absent ignoré', () => {
+        expect(vignetteTypeDeploiement('DEPLOIEMENT_V3')).toBe(
+            '<span class="tdep tdep--deploiement_v3" title="Déploiement V3">V3</span>'
+        );
+        expect(vignetteTypeDeploiement('X')).toBe('');
+        expect(vignetteTypeDeploiement(null)).toBe('');
     });
 });

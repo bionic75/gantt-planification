@@ -10,7 +10,8 @@ import {
     fondEtape,
     Trigrammes,
     type ContexteGrille,
-    type TriGrille
+    type TriGrille,
+    vignetteTypeDeploiement
 } from './grille';
 import { aujourdhui, esc, JALONS, jourFr, LIBELLE_ECHELLE, type Echelle } from './outils';
 import { appliquerStyles, sansStyleEnLigne } from '@/outils/styles-en-ligne';
@@ -179,7 +180,7 @@ export function mettreEnPage(
         const corps = liste
             .map(
                 pr =>
-                    `<tr><th class="sam"><div class="n">${esc(pr.samu_name)}</div><div class="c">${esc(pr.chef_projet_nom || 'Chef de projet non défini')}</div></th>${sub.cols.map(c => `<td class="${c.we ? 'we' : ''}">${contenuCellule(ctx, trig, pr, c)}</td>`).join('')}</tr>`
+                    `<tr><th class="sam"><div class="n">${esc(pr.samu_name)}${vignetteTypeDeploiement(pr.type_deploiement)}</div><div class="c">${esc(pr.chef_projet_nom || 'Chef de projet non défini')}</div></th>${sub.cols.map(c => `<td class="${c.we ? 'we' : ''}">${contenuCellule(ctx, trig, pr, c)}</td>`).join('')}</tr>`
             )
             .join('');
         return `<table class="aff-plan-table pt" style="--pfs:${fs.toFixed(1)}px;--samw:${samW}px;width:${w.toFixed(1)}px;"><colgroup><col style="width:${samW}px">${sub.cols.map(() => `<col style="width:${colW.toFixed(2)}px">`).join('')}</colgroup><thead>${tete}</thead><tbody>${corps}</tbody></table>`;

@@ -153,6 +153,8 @@ export interface Formulaire {
     location_id: number | null;
     /** Identifiant du chef de projet, '' : aucun */
     chef: string;
+    /** Type de déploiement, '' : non qualifié */
+    type: string;
     date_debut: string;
     /** Mise en service, mise en production */
     dates: Record<string, string>;
@@ -170,12 +172,15 @@ export const lignePeriode = (x?: Partial<PeriodeEtape>): LignePeriode => ({
 });
 
 /** Formulaire d'un déploiement (null : nouveau) ; une ligne vide par étape sans période */
+export { TYPES_DEPLOIEMENT, typeDeploiement } from '../types-deploiement';
+
 export function formulaireDe(config: ConfigAffectation, p: DeploiementAdmin | null): Formulaire {
     const f: Formulaire = {
         id: p?.id ?? null,
         samu_name: p?.samu_name ?? '',
         location_id: p?.location_id ?? null,
         chef: p?.chef_projet_id ? String(p.chef_projet_id) : '',
+        type: p?.type_deploiement ?? '',
         date_debut: p?.date_debut ?? '',
         dates: {},
         jalons: {},
@@ -264,6 +269,7 @@ export function corpsDuFormulaire(f: Formulaire, entites: { id: number; libelle_
         date_debut: f.date_debut,
         date_mise_en_service: f.dates.mise_en_service || null,
         date_mise_en_production: f.dates.mise_en_production || null,
+        type_deploiement: f.type || null,
         periods
     };
 }
