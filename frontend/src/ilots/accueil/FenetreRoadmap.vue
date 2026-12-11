@@ -5,6 +5,11 @@ import { onMounted, ref } from 'vue';
 import AppAlert from '@/composants/AppAlert.vue';
 import FenetreImpression from '@/ilots/affectation/planning/FenetreImpression.vue';
 import { usePlanningAffectationStore } from '@/ilots/affectation/planning/magasin';
+// Styles de l'application (cette fenêtre en dépend : ils ne sont chargés qu'avec elle)
+import '@/ilots/affectation/affectation.css';
+import '@/ilots/affectation/planning/grille.css';
+import '@/ilots/affectation/planning/planning.css';
+import '@/ilots/affectation/planning/impression.css';
 
 const emit = defineEmits<{ fermer: [] }>();
 const magasin = usePlanningAffectationStore();
