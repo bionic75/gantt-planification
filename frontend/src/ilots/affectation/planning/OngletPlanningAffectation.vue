@@ -327,6 +327,8 @@ function redimensionner(ev: PointerEvent) {
 
 const report = ref<{ id: number; etape: string; auto: boolean } | null>(null);
 const impression = ref(false);
+/** Fenêtre d'impression ouverte avec les réglages de la Roadmap */
+const roadmap = ref(false);
 
 function annoncer(texte: string, erreur = false, duree = 6000) {
     annonce.value = { texte, erreur };
@@ -502,6 +504,22 @@ surReouverture(() => void ouvrir());
             <button
                 type="button"
                 class="aff-btn"
+                title="Roadmap : année en cours et suivante, par mois, jalons clés et congés scolaires de chaque SAMU"
+                :disabled="!magasin.charge"
+                data-testid="planning-roadmap"
+                @click="roadmap = true"
+            >
+                <svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 17c4 0 4-10 9-10s5 10 9 10" />
+                    <circle cx="3" cy="17" r="1.6" />
+                    <circle cx="12" cy="7" r="1.6" />
+                    <circle cx="21" cy="17" r="1.6" />
+                    <path d="M12 7V2.5l4 1.5-4 1.5" /></svg
+                >Roadmap
+            </button>
+            <button
+                type="button"
+                class="aff-btn"
                 title="Mettre en page, imprimer ou exporter en PDF / PowerPoint"
                 :disabled="!magasin.charge"
                 @click="impression = true"
@@ -625,6 +643,7 @@ surReouverture(() => void ouvrir());
         @message="message = $event"
     />
     <FenetreImpression v-if="impression" @fermer="impression = false" />
+    <FenetreImpression v-if="roadmap" roadmap @fermer="roadmap = false" />
     <FenetreMessage :message="message" @fermer="message = ''" />
 </template>
 

@@ -1,6 +1,6 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Deploiement } from '@/api/affectation';
 import FenetreImpression from './FenetreImpression.vue';
 import OngletPlanningAffectation from './OngletPlanningAffectation.vue';
@@ -56,6 +56,9 @@ async function preparer() {
 }
 
 const stubs = { AppModal: { template: '<div><slot /><slot name="footer" /></div>' } };
+
+// Fenêtres démontées après chaque test : aucune mise à jour différée après la fin de l'environnement
+enableAutoUnmount(afterEach);
 
 describe('période du planning : SAMU affichés seulement', () => {
     beforeEach(() => {
@@ -114,5 +117,42 @@ describe('période du planning : SAMU affichés seulement', () => {
         const fenetre = mount(FenetreImpression, { global: { plugins: [pinia], stubs } });
         await flushPromises();
         expect((fenetre.get('#prBande').element as HTMLInputElement).checked).toBe(false);
+    });
+
+    it('Roadmap : fenêtre préréglée (une bande par SAMU, par mois, deux années civiles)', async () => {
+        const { pinia } = await preparer();
+        const fenetre = mount(FenetreImpression, { props: { roadmap: true }, global: { plugins: [pinia], stubs } });
+        await flushPromises();
+        const an = new Date().getFullYear();
+        const champ = (id: string) => fenetre.get(id).element as HTMLInputElement;
+        expect(champ('#prBande').checked).toBe(true);
+        expect((fenetre.get('#prZoom').element as HTMLSelectElement).value).toBe('month');
+        expect(champ('#prFrom').value).toBe(`${an}-01-01`);
+        expect(champ('#prTo').value).toBe(`${an + 1}-12-31`);
+        expect(champ('#prTitle').value).toBe('Roadmap des déploiements des SAMU');
+    });
+
+    it('plein écran : une page à la fois, navigation au clavier, Échap pour quitter', async () => {
+        const { pinia } = await preparer();
+        const fenetre = mount(FenetreImpression, { global: { plugins: [pinia], stubs }, attachTo: document.body });
+        await flushPromises();
+        // Aperçu produit après les pauses de mise en page
+        await vi.waitFor(() => expect(fenetre.findAll('#affPrintPreview .pw').length).toBeGreaterThan(0), {
+            timeout: 2000
+        });
+        const total = fenetre.findAll('#affPrintPreview .pw').length;
+        await fenetre.get('#prPleinEcran').trigger('click');
+        await flushPromises();
+        const plein = () => document.querySelector<HTMLElement>('.aff-plein');
+        expect(plein()?.textContent).toContain(`Page 1 / ${total}`);
+        const visibles = () =>
+            [...plein()!.querySelectorAll<HTMLElement>('.pw')].filter(p => p.style.display !== 'none');
+        expect(visibles()).toHaveLength(1);
+        plein()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        await flushPromises();
+        expect(plein()?.textContent).toContain(`Page ${Math.min(2, total)} / ${total}`);
+        plein()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        expect(plein()).toBeNull();
     });
 });
