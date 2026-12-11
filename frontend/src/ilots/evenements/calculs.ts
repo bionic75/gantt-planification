@@ -21,8 +21,8 @@ export const MOIS = [
 /** Modèles d'événements (filtre « Libellé » de la liste), règle partagée avec le mobile */
 export { MODELES };
 
-/** Filtre « Libellé » : événements ne correspondant à aucun modèle */
-export const AUTRES = '__AUTRES__';
+/** Filtre « Type » : événements sans type */
+export const SANS_TYPE = '__SANS_TYPE__';
 
 /** Libellés qui cochent « GRIST » (public/js/app/realtime.js : autoCheckGristByLabel) */
 const LIBELLES_GRIST = ['MISE EN SERVICE', 'VISITE TERRAIN', 'CONGRES', 'VISITE METIER'];
@@ -35,43 +35,30 @@ export const libelleModele = (code: string | null | undefined) => MODELES.find(m
 export const normaliser = (s: string | null | undefined) =>
     (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
-/**
- * Un événement correspond au modèle choisi si son libellé est celui du modèle ou commence par lui
- * (« CONGRES AFARM » pour « CONGRÈS »), ou si son type est celui du modèle (code du type)
- */
-export function correspondAuModele(ev: Evenement, libelle: string, types: Map<number, TypeEvenement>) {
-    const t = normaliser(libelle);
-    if (!t) return true;
-    const l = normaliser(ev.label);
-    if (l === t || l.startsWith(`${t} `)) return true;
-    const code = MODELES.find(m => normaliser(m.label) === t)?.code;
-    const type = ev.type_id != null ? types.get(ev.type_id) : undefined;
-    return !!(code && type && type.code === code);
-}
-
 export interface FiltresListe {
-    libelle: string;
+    /** Identifiant du type (de l'Administration), SANS_TYPE ou vide pour tous */
+    type: string;
     localisation: string;
     participant: string;
     debut: string;
     fin: string;
 }
 
-export const SANS_FILTRE: FiltresListe = { libelle: '', localisation: '', participant: '', debut: '', fin: '' };
+export const SANS_FILTRE: FiltresListe = { type: '', localisation: '', participant: '', debut: '', fin: '' };
 
-const filtreLibelle = (ev: Evenement, f: FiltresListe, types: Map<number, TypeEvenement>) => {
-    if (!f.libelle) return true;
-    if (f.libelle === AUTRES) return !MODELES.some(m => correspondAuModele(ev, m.label, types));
-    return correspondAuModele(ev, f.libelle, types);
+const filtreType = (ev: Evenement, f: FiltresListe) => {
+    if (!f.type) return true;
+    if (f.type === SANS_TYPE) return ev.type_id == null;
+    return String(ev.type_id ?? '') === f.type;
 };
 
 const nomComplet = (p: { prenom: string | null; nom: string | null }) => `${p.prenom || ''} ${p.nom || ''}`;
 
-/** Événements affichés : libellé (modèle), localisation, participant (nom ou email), dates */
-export function filtrerListe(events: Evenement[], f: FiltresListe, types: Map<number, TypeEvenement>) {
+/** Événements affichés : type, localisation, participant (nom ou email), dates */
+export function filtrerListe(events: Evenement[], f: FiltresListe) {
     const q = normaliser(f.participant);
     return events.filter(ev => {
-        if (!filtreLibelle(ev, f, types)) return false;
+        if (!filtreType(ev, f)) return false;
         if (f.localisation && String(ev.location_id ?? '') !== f.localisation) return false;
         if (q) {
             const interne = (ev.participants || []).some(p => normaliser(nomComplet(p)).includes(q));
@@ -87,10 +74,10 @@ export function filtrerListe(events: Evenement[], f: FiltresListe, types: Map<nu
 }
 
 /** Événements exportés : mêmes filtres que la liste (localisation comprise) */
-export function filtrerExport(events: Evenement[], f: FiltresListe, types: Map<number, TypeEvenement>) {
+export function filtrerExport(events: Evenement[], f: FiltresListe) {
     const q = normaliser(f.participant);
     return events.filter(ev => {
-        if (!filtreLibelle(ev, f, types)) return false;
+        if (!filtreType(ev, f)) return false;
         if (f.localisation && String(ev.location_id ?? '') !== f.localisation) return false;
         if (f.debut && ev.start_date < f.debut) return false;
         if (f.fin && ev.end_date > f.fin) return false;
@@ -146,8 +133,13 @@ export function grouperParAnnee(events: Evenement[], sens: Sens): GroupeAnnee[] 
 
 export type ColonneTableau = 'type' | 'libelle' | 'debut' | 'jours' | 'lieu' | 'participants' | 'createur';
 
-/** Un filtre libellé, localisation ou participant est choisi : le tableau remplace alors l'accordéon au choix */
-export const tableauPossible = (f: FiltresListe) => !!(f.libelle || f.localisation || f.participant.trim());
+/** Affichage de la liste (accordéon par défaut), retenu par le navigateur */
+export type Affichage = 'accordeon' | 'tableau';
+const CLE_AFFICHAGE = 'evenements.affichage';
+type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
+export const lireAffichage = (stockage: Stockage = localStorage): Affichage =>
+    stockage.getItem(CLE_AFFICHAGE) === 'tableau' ? 'tableau' : 'accordeon';
+export const ecrireAffichage = (a: Affichage, stockage: Stockage = localStorage) => stockage.setItem(CLE_AFFICHAGE, a);
 
 /** Participants (internes puis invités externes) d'un événement, par nom */
 export const nomsParticipants = (ev: Evenement) => [
