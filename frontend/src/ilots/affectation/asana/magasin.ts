@@ -93,7 +93,10 @@ export const useAsanaStore = defineStore('affectation-asana', () => {
         try {
             const r = await apiAsana.rafraichir(id);
             if (r.unchanged) annoncer(`${r.samu_name} : déjà à jour avec Asana (${r.asana}).`);
-            else if (r.updated || r.created)
+            else if (r.linked && !r.updated && !r.created) {
+                annoncer(`${r.samu_name} : rattaché au projet Asana (${r.asana}), dates déjà identiques.`);
+                deploiementsModifies();
+            } else if (r.updated || r.created)
                 montrerChangements({
                     titre: `Changements issus d'Asana — ${r.samu_name}`,
                     items: [{ samu: r.samu_name, created: !!r.created, asana: r.asana, changes: r.changes ?? [] }]
