@@ -403,3 +403,18 @@ export function nomFichierExport(
 }
 
 export const NOM_EXPORT_DEFAUT = 'SI-SAMU_Planning_Déploiement_{AAAAMMJJ}_{HHMM}';
+
+/** Roadmap : rubriques affichées (le reste est masqué) */
+export const RUBRIQUES_ROADMAP = ['cadrage', 'deploiement', 'gel', 'mise_en_service', 'mise_en_production', '_conges'];
+
+/** Réglages de la Roadmap : année en cours et suivante, par mois, une bande par SAMU, jalons clés et congés scolaires
+ *  (le nom du chef de projet figure toujours sous le nom du SAMU) */
+export const reglagesRoadmap = (annee: number, rubriques: string[]) => ({
+    title: 'Roadmap des déploiements des SAMU',
+    zoom: 'month' as const,
+    bande: true,
+    annees: [annee, annee + 1],
+    from: `${annee}-01-01`,
+    to: `${annee + 1}-12-31`,
+    hidden: new Set(rubriques.filter(k => !RUBRIQUES_ROADMAP.includes(k)))
+});
