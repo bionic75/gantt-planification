@@ -81,6 +81,8 @@ export interface ResultatImport {
 
 export interface ResultatRafraichissement {
     unchanged?: boolean;
+    /** Premier rattachement au projet Asana : le déploiement est désormais repris d'Asana */
+    linked?: boolean;
     updated?: number;
     created?: boolean;
     samu_name: string;

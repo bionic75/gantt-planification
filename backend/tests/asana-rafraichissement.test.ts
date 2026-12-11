@@ -26,7 +26,15 @@ beforeAll(async () => {
         };
         if (/\/teams\/[^/]+\/projects/.test(url.pathname))
             return json({
-                data: [{ gid: '555', name: '[SAMU 91] SF4 - Déploiement', permalink_url: 'https://asana.test/p/555' }]
+                data: [
+                    { gid: '555', name: '[SAMU 91] SF4 - Déploiement', permalink_url: 'https://asana.test/p/555' },
+                    { gid: '556', name: '[SAMU 92] SF4 - Déploiement', permalink_url: 'https://asana.test/p/556' }
+                ]
+            });
+        if (url.pathname === '/projects/556') return json({ data: { name: '[SAMU 92] SF4 - Déploiement' } });
+        if (url.pathname === '/projects/556/tasks')
+            return json({
+                data: [{ gid: '900', name: 'Mise en service du bandeau', start_on: '', due_on: '2027-06-29' }]
             });
         if (url.pathname === '/projects/555') return json({ data: { name: '[SAMU 91] SF4 - Déploiement' } });
         if (url.pathname === '/projects/555/tasks') return json({ data: [...tasks.values()] });
@@ -153,5 +161,28 @@ describe('import, modification locale puis rafraîchissement', () => {
         expect(
             (await admin.post('/api/affectation/projects/999999/asana-conflicts', { choices: { vft: 'app' } })).status
         ).toBe(404);
+    });
+});
+
+describe('projet créé dans l’outil avant l’apparition du projet Asana', () => {
+    it('premier rafraîchissement : rattaché à Asana (repris d’Asana, valeurs identiques mémorisées) même sans changement', async () => {
+        const c = await admin.post('/api/affectation/projects', {
+            samu_name: 'SAMU 92',
+            date_debut: '2027-01-04',
+            date_mise_en_service: '2027-06-29',
+            periods: {}
+        });
+        expect(c.status, JSON.stringify(c.data)).toBe(200);
+        const id = (await projects()).find((p: any) => p.samu_name === 'SAMU 92').id;
+        expect((await projects()).find((p: any) => p.id === id).from_asana).toBe(false);
+
+        const r = await admin.post(`/api/affectation/projects/${id}/asana-refresh`);
+        expect(r.status, JSON.stringify(r.data)).toBe(200);
+        expect(r.data).toMatchObject({ linked: true, unchanged: false, conflicts: [] });
+        expect((await projects()).find((p: any) => p.id === id).from_asana).toBe(true);
+        // Dates de l'application conservées ; deuxième rafraîchissement : à jour
+        expect((await projects()).find((p: any) => p.id === id).date_mise_en_service).toBe('2027-06-29');
+        const again = await admin.post(`/api/affectation/projects/${id}/asana-refresh`);
+        expect(again.data).toMatchObject({ unchanged: true, conflicts: [] });
     });
 });

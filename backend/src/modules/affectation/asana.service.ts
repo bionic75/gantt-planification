@@ -977,17 +977,35 @@ export async function asanaRefreshDeployment(req: any, token: any, ctx: any, dep
     const pv = await asanaPreviewPayload(c, dep.id);
     const keys = pv.rows.filter(r => r.status === 'nouveau' || r.status === 'modifié').map(r => r.key);
     const conflicts = asanaConflictsOf(pv);
-    if (!keys.length)
+    // Valeurs déjà identiques à celles d'Asana, jamais mémorisées : référence pour repérer ensuite une modification
+    // faite dans l'application (projet créé dans l'outil avant l'apparition du projet Asana)
+    const identiques = pv.rows.filter(r => r.status === 'identique' && r.previous === null).map(r => r.key);
+    const r = keys.length ? await asanaApplyCore(req, c, keys, dep.id, 'api') : null;
+    if (identiques.length)
+        await asanaSaveSnapshot(dep.id, Object.fromEntries(identiques.map(k => [k, asanaValueOf(c, k)])));
+    // Rattachement : le déploiement est désormais repris d'Asana (logo sur sa ligne, suivi des modifications) même si
+    // aucune valeur n'a changé
+    const dejaRepris = await prisma.affectationHistory.findFirst({
+        where: { project_id: dep.id, action: { in: ['import_asana_csv', 'import_asana_api'] } },
+        select: { id: true }
+    });
+    const rattache = !dejaRepris && (keys.length > 0 || identiques.length > 0);
+    if (rattache)
+        await affHist(req, dep.id, dep.samu_name, 'import_asana_api', {
+            changes: [],
+            note: `Rattaché au projet Asana « ${String(projectName || '').trim()} »`
+        });
+    if (!r)
         return {
             success: true,
-            unchanged: !conflicts.length,
+            unchanged: !conflicts.length && !rattache,
+            linked: rattache,
             samu_name: dep.samu_name,
             asana: projectName,
             id: dep.id,
             conflicts
         };
-    const r = await asanaApplyCore(req, c, keys, dep.id, 'api');
-    return { ...r, updated: keys.length, asana: projectName, conflicts };
+    return { ...r, updated: keys.length, asana: projectName, conflicts, linked: rattache };
 }
 
 /** Rubriques en conflit d'un aperçu : modifiées dans l'application et dans Asana (à arbitrer par l'utilisateur) */
