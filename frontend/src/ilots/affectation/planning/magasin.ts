@@ -79,7 +79,7 @@ export const usePlanningAffectationStore = defineStore('affectation-planning', (
      * Étapes, couleurs, déploiements et ressources ; puis participants des événements repris comme ressources affectées
      * (si quelque chose a changé, les déploiements sont relus)
      */
-    async function charger() {
+    async function charger(synchroniser = true) {
         erreur.value = '';
         try {
             const [cfg, proj, res] = await Promise.all([
@@ -100,6 +100,7 @@ export const usePlanningAffectationStore = defineStore('affectation-planning', (
             erreur.value = e instanceof Error ? e.message : String(e);
             return;
         }
+        if (!synchroniser) return;
         apiAffectation
             .synchroniserDepuisEvenements()
             .then(async sy => {

@@ -7,3 +7,6 @@ export const demandeNouvelEvenement = ref(false);
 
 /** L'accueil demande l'ouverture de la fenêtre « Ajouter un lieu » de l'onglet SAMU-SAS TripAdVisor */
 export const demandeAjoutLieu = ref(false);
+
+/** L'accueil demande l'onglet à ouvrir dans l'Aide à l'affectation (à son ouverture ou réouverture) */
+export const demandeOngletAffectation = ref<string | null>(null);

@@ -168,4 +168,11 @@ defineExpose({ relire: () => connectes.charger() });
 .gp-pastilles__minuteur--rouge {
     color: #e74c3c;
 }
+/* Minuteur masqué : la pastille des connectés prend la place du minuteur, le menu Applications suit (340 → 230 px) */
+body.gp-sans-minuteur .gp-pastilles__connectes {
+    right: 10px;
+}
+body.gp-sans-minuteur .gp-menu-applications {
+    right: 230px;
+}
 </style>

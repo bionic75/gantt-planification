@@ -10,6 +10,7 @@ import AppConfirmation from '@/composants/AppConfirmation.vue';
 import { fournirConfirmation } from '@/composants/confirmation';
 import EnTeteApplication from '@/ilots/applications/EnTeteApplication.vue';
 import PastillesApplication from '@/ilots/applications/PastillesApplication.vue';
+import { demandeOngletAffectation } from '@/ilots/demandes';
 import ZoneOnglet from '@/ilots/applications/ZoneOnglet.vue';
 import { surReouverture } from '@/ilots/activation';
 import { deconnecterDepuisApplication } from '@/ilots/navigation/navigation';
@@ -59,11 +60,21 @@ async function lireSession() {
     session.value = await sessionStore.charger();
 }
 
-onMounted(() => void lireSession());
+/** Onglet demandé par l'Accueil (« Planification des formations ») : ouvert à la place du Planning */
+function ongletDemande(): Onglet {
+    const o = demandeOngletAffectation.value;
+    demandeOngletAffectation.value = null;
+    return o === 'formations' ? o : 'planning';
+}
+
+onMounted(() => {
+    void lireSession();
+    if (demandeOngletAffectation.value) ouvrirOnglet(ongletDemande());
+});
 surReouverture(() => {
     void lireSession();
     void pastilles.value?.relire();
-    ouvrirOnglet('planning');
+    ouvrirOnglet(ongletDemande());
 });
 </script>
 

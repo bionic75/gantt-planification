@@ -1,18 +1,20 @@
 <!-- Accueil : qui travaille et sur quelle mission, événements du jour et de la semaine, accès rapides -->
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppIcone from '@/composants/AppIcone.vue';
 import type { NomIcone } from '@/composants/icones';
 import { surReouverture } from '@/ilots/activation';
-import { demandeAjoutLieu, demandeNouvelEvenement } from '@/ilots/demandes';
+import { demandeAjoutLieu, demandeNouvelEvenement, demandeOngletAffectation } from '@/ilots/demandes';
 import { ouvrirApplication, ouvrirOnglet } from '@/ilots/navigation/navigation';
 import { dateFr, dateLongue, memeMission, type JourPersonne, type Mission } from './calculs';
+import FenetreRoadmap from './FenetreRoadmap.vue';
 import FriseDeploiements from './FriseDeploiements.vue';
 import LigneEvenement from './LigneEvenement.vue';
 import RessourcesAPourvoir from './RessourcesAPourvoir.vue';
 import RubriqueAccueil from './RubriqueAccueil.vue';
 import { useAccueilStore } from './magasin';
+import { deplacer, lireOrdre, memoriserOrdre, ordonner } from './raccourcis';
 import './accueil.css';
 
 const accueil = useAccueilStore();
@@ -20,6 +22,9 @@ const accueil = useAccueilStore();
 onMounted(() => void accueil.charger());
 // Comme à chaque ouverture d'un onglet : données rechargées
 surReouverture(() => void accueil.charger());
+
+/** Fenêtre « Roadmap de déploiement » (la même que dans l'Aide à l'affectation) */
+const roadmap = ref(false);
 
 interface Raccourci {
     id: string;
@@ -30,10 +35,12 @@ interface Raccourci {
     action: () => void;
 }
 
+const ordre = ref<string[]>(lireOrdre());
+
 const raccourcis = computed<Raccourci[]>(() => {
     const a = accueil.acces;
     if (!a) return [];
-    return [
+    const liste: Raccourci[] = [
         {
             id: 'affecter',
             libelle: 'Affecter à une mission',
@@ -89,6 +96,35 @@ const raccourcis = computed<Raccourci[]>(() => {
             action: () => ouvrirApplication('affectation')
         },
         {
+            id: 'roadmap',
+            libelle: 'Afficher la Roadmap de déploiement',
+            description: 'Jalons clés et congés scolaires des SAMU',
+            icone: 'roadmap',
+            visible: a.roadmap,
+            action: () => {
+                roadmap.value = true;
+            }
+        },
+        {
+            id: 'formations',
+            libelle: 'Planification des formations',
+            description: 'Formations présentielles (Aide à l’affectation)',
+            icone: 'formation',
+            visible: a.affectation,
+            action: () => {
+                demandeOngletAffectation.value = 'formations';
+                ouvrirApplication('affectation');
+            }
+        },
+        {
+            id: 'rida',
+            libelle: 'RIDA',
+            description: 'Liste et suivi des RIDA',
+            icone: 'rida',
+            visible: a.rida,
+            action: () => ouvrirApplication('rida')
+        },
+        {
             id: 'deplacements',
             libelle: 'Gérer mes déplacements',
             description: 'Suivi des déplacements',
@@ -105,7 +141,25 @@ const raccourcis = computed<Raccourci[]>(() => {
             action: () => ouvrirOnglet('cra')
         }
     ].filter(r => r.visible);
+    return ordonner(liste, ordre.value);
 });
+
+// Réagencement par glisser-déposer : l'accès déposé prend la place de la cible, l'ordre est mémorisé
+const glisse = ref<string | null>(null);
+const survole = ref<string | null>(null);
+
+function deposer(cible: string) {
+    const source = glisse.value;
+    glisse.value = survole.value = null;
+    if (!source) return;
+    const suite = deplacer(
+        raccourcis.value.map(r => r.id),
+        source,
+        cible
+    );
+    ordre.value = suite;
+    memoriserOrdre(suite);
+}
 
 const premierJour = computed(() => accueil.semaine[0]?.date ?? accueil.aujourdhui);
 const dernierJour = computed(() => accueil.semaine[accueil.semaine.length - 1]?.date ?? accueil.aujourdhui);
@@ -149,8 +203,15 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                     :key="r.id"
                     type="button"
                     class="ac-raccourci"
+                    :class="{ 'ac-raccourci--glisse': glisse === r.id, 'ac-raccourci--cible': survole === r.id }"
+                    draggable="true"
                     :data-testid="`accueil-${r.id}`"
                     @click="r.action"
+                    @dragstart="glisse = r.id"
+                    @dragover.prevent="survole = r.id"
+                    @dragleave="survole === r.id && (survole = null)"
+                    @drop.prevent="deposer(r.id)"
+                    @dragend="glisse = survole = null"
                 >
                     <span class="ac-raccourci__icone"><AppIcone :name="r.icone" :scale="1.5" /></span>
                     <span class="ac-raccourci__texte">
@@ -160,6 +221,8 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
                 </button>
             </div>
         </RubriqueAccueil>
+
+        <FenetreRoadmap v-if="roadmap" @fermer="roadmap = false" />
 
         <RessourcesAPourvoir v-if="accueil.acces?.deploiements" />
 

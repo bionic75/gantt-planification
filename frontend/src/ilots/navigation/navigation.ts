@@ -87,6 +87,10 @@ export interface AccesAccueil {
     affectation: boolean;
     /** Frise des déploiements en cours de l'Accueil : accès à l'Aide à l'affectation, Expert métier et Utilisateur */
     deploiements: boolean;
+    /** « Afficher la Roadmap de déploiement » : comme la lecture des déploiements (comptes de l'Aide à l'affectation, Expert métier, Utilisateur) */
+    roadmap: boolean;
+    /** Application RIDA */
+    rida: boolean;
     deplacements: boolean;
     /** Ajout d'un lieu (SAMU-SAS TripAdVisor) */
     lieux: boolean;
@@ -112,6 +116,8 @@ export function accesDe(config: ConfigOnglets | null, s: Session): AccesAccueil 
         cra: craVisible(config, s),
         affectation: applications.includes('affectation'),
         deploiements: applications.includes('affectation') || p === 'expert' || p === 'user',
+        roadmap: applications.includes('affectation') || p === 'expert' || p === 'user',
+        rida: applications.includes('rida'),
         deplacements: applications.includes('deplacements'),
         ressource: !!s.resourceId,
         gestionAstreintes: (p === 'admin' || p === 'expert') && peut(config, p, 'astreintesGestion'),

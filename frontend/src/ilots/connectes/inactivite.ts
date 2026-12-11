@@ -16,6 +16,8 @@ export const DECOMPTE_ECHEANCE = 15;
 /** Écart au-delà duquel le poste est considéré sorti de veille (ms) */
 const SEUIL_REVEIL = 60000;
 const BATTEMENT = 30000;
+/** Classe du <body> quand le minuteur d'inactivité n'est pas affiché */
+export const CLASSE_SANS_MINUTEUR = 'gp-sans-minuteur';
 
 /** Secondes restantes avant l'échéance, d'après la dernière activité */
 export const restantes = (minutes: number, derniereActivite: number, maintenant: number) =>
@@ -43,6 +45,8 @@ export const useInactiviteStore = defineStore('inactivite', () => {
         arreter();
         minutes.value = m;
         actif.value = true;
+        // Minuteur affiché : pastilles et menu Applications à leur place d'origine
+        document.body.classList.remove(CLASSE_SANS_MINUTEUR);
         deconnexion = false;
         derniereActivite = Date.now();
         restant.value = m * 60;
@@ -59,6 +63,8 @@ export const useInactiviteStore = defineStore('inactivite', () => {
         clearInterval(ticEcheance);
         tic = ticEcheance = undefined;
         actif.value = false;
+        // Minuteur masqué : pastilles et menu Applications décalés vers la droite (feuille de PastillesApplication)
+        document.body.classList.add(CLASSE_SANS_MINUTEUR);
         echeance.value = null;
         document.removeEventListener('mousedown', activite, true);
         document.removeEventListener('keypress', activite, true);
