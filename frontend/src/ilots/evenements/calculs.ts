@@ -131,7 +131,7 @@ export function grouperParAnnee(events: Evenement[], sens: Sens): GroupeAnnee[] 
 
 // ── Tableau triable ───────────────────────────────────────────────────────
 
-export type ColonneTableau = 'type' | 'libelle' | 'debut' | 'jours' | 'lieu' | 'participants' | 'createur';
+export type ColonneTableau = 'type' | 'nature' | 'libelle' | 'debut' | 'jours' | 'lieu' | 'participants' | 'createur';
 
 /** Affichage de la liste (accordéon par défaut), retenu par le navigateur */
 export type Affichage = 'accordeon' | 'tableau';
@@ -153,6 +153,8 @@ export function trierTableau(events: Evenement[], localisations: Localisation[],
         switch (colonne) {
             case 'type':
                 return libelleAffiche(ev, localisations);
+            case 'nature':
+                return ev.type_long || '';
             case 'libelle':
                 return ev.label || '';
             case 'debut':

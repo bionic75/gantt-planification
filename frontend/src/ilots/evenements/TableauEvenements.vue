@@ -25,7 +25,8 @@ const sens = ref<Sens>('desc');
 const lignes = computed(() => trierTableau(props.evenements, ev.localisations, colonne.value, sens.value));
 
 const COLONNES: Array<{ cle: ColonneTableau; titre: string }> = [
-    { cle: 'type', titre: 'Type' },
+    { cle: 'type', titre: 'Étiquette' },
+    { cle: 'nature', titre: 'Type' },
     { cle: 'libelle', titre: 'Libellé' },
     { cle: 'debut', titre: 'Date' },
     { cle: 'participants', titre: 'Participant(s)' },
@@ -76,6 +77,7 @@ const lieu = (e: Evenement) => ev.localisations.find(l => l.id === e.location_id
                             }}</span
                         >
                     </td>
+                    <td>{{ e.type_long || '—' }}</td>
                     <td class="ev-majuscules">{{ e.label }}</td>
                     <td class="ev-tab__nowrap">{{ periodeAffichee(e).texte }}</td>
                     <td :title="nomsParticipants(e).join(', ')">
