@@ -220,6 +220,15 @@ describe('tableau triable', () => {
         memoire.set('evenements.affichage', 'autre');
         expect(lireAffichage(stockage)).toBe('accordeon');
     });
+    it('tri sur le type d’événement, les événements sans type regroupés', () => {
+        const types = [
+            evt({ id: 1, type_long: 'Visite OB' }),
+            evt({ id: 2, type_long: null }),
+            evt({ id: 3, type_long: 'Mise en service' })
+        ];
+        expect(trierTableau(types, locs, 'nature', 'asc').map(e => e.id)).toEqual([2, 3, 1]);
+        expect(trierTableau(types, locs, 'nature', 'desc').map(e => e.id)).toEqual([1, 3, 2]);
+    });
     it('tri par colonne, dans les deux sens, à égalité par date puis identifiant', () => {
         expect(ids('libelle', 'asc')).toEqual([2, 1, 3]);
         expect(ids('libelle', 'desc')).toEqual([3, 1, 2]);
