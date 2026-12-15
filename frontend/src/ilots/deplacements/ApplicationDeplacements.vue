@@ -22,6 +22,8 @@ type Onglet = 'planification' | 'reporting' | 'admin';
 const sessionStore = useSessionStore();
 const session = ref<Session | null>(null);
 const admin = computed(() => session.value?.activeProfile === 'admin');
+/** Onglet Administration : super administrateur seulement */
+const superAdmin = computed(() => admin.value && !!session.value?.is_super_admin);
 /** Reporting : administrateur et comptes AMOA CED (comptes autorisés sur l'application) */
 const reporting = computed(() => admin.value || !!session.value?.is_amoa_ced);
 
@@ -106,7 +108,7 @@ surReouverture(() => {
                 >Reporting
             </button>
             <button
-                v-if="admin"
+                v-if="superAdmin"
                 id="deplacementsTabAdmin"
                 type="button"
                 class="tab-btn"
@@ -149,7 +151,7 @@ surReouverture(() => {
         <OngletReportingDeplacements />
     </ZoneOnglet>
     <ZoneOnglet
-        v-if="admin"
+        v-if="superAdmin"
         id="deplacementsAdminTab"
         :actif="onglet === 'admin'"
         :ouvert="ouverts.admin"

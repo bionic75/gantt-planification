@@ -13,6 +13,7 @@ export interface Utilisateur {
     trigramme: string | null;
     resource_id: number | null;
     is_admin: number;
+    is_super_admin?: number;
     is_expert: number;
     is_user: number;
     is_rh: number;
@@ -31,6 +32,7 @@ export interface DonneesCreation {
     email: string;
     telephone: string;
     is_admin: boolean;
+    is_super_admin?: boolean;
     is_expert: boolean;
     is_user: boolean;
     is_rh: boolean;
@@ -46,6 +48,7 @@ export interface DonneesModification {
     trigramme: string;
     resource_id: string | null;
     is_admin: number;
+    is_super_admin?: number;
     is_expert: number;
     is_user: number;
     is_rh: number;

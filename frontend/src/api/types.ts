@@ -17,6 +17,8 @@ export interface Session {
     /** Accès à l'application « Suivi des déplacements » (onglet Reporting de l'application) */
     is_amoa_ced?: boolean;
     is_admin: boolean;
+    /** Administrateur complet : onglets Administration de l'application principale et de « Suivi des déplacements » */
+    is_super_admin?: boolean;
     is_expert: boolean;
     is_user: boolean;
     is_rh: boolean;

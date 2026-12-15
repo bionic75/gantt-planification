@@ -106,6 +106,7 @@ export async function getSessionUserData(userId: number) {
             profile_photo: true,
             amoa_ced: true,
             is_admin: true,
+            is_super_admin: true,
             is_expert: true,
             is_user: true,
             is_rh: true,
