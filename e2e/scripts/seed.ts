@@ -134,7 +134,7 @@ await admin('POST', `/api/resources/${ressource.id}/astreinte`, { hasAccess: tru
 // ---------- Comptes de test ----------
 
 const COMPTES = {
-    admin: { is_admin: 1, nom: 'Administrateur', prenom: 'E2E' },
+    admin: { is_admin: 1, is_super_admin: 1, nom: 'Administrateur', prenom: 'E2E' },
     expert: { is_expert: 1, resource_id: ressource.id, nom: 'Expert', prenom: 'E2E' },
     user: { is_user: 1, nom: 'Utilisateur', prenom: 'E2E' },
     rh: { is_rh: 1, nom: 'Rh', prenom: 'E2E' }
