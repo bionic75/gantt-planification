@@ -1,6 +1,6 @@
 // Notifications : temps réel (SSE), notifications experts, emails d'affectation et invitations, Teams
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../../middlewares/auth.ts';
+import { requireAuth, requireSuperAdmin } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './notifications.controller.ts';
 
@@ -21,9 +21,9 @@ router.post('/request-assignment', requireAuth, h(ctrl.requestAssignment));
 router.get('/notifications/count', requireAuth, h(ctrl.unreadCount));
 router.get('/notifications/list', requireAuth, h(ctrl.unreadList));
 router.post('/notifications/mark-read', requireAuth, h(ctrl.markRead));
-router.post('/notifications/clear-all', requireAdmin, h(ctrl.clearAll));
+router.post('/notifications/clear-all', requireSuperAdmin, h(ctrl.clearAll));
 
 // Teams
-router.post('/teams/test', requireAdmin, h(ctrl.teamsTest));
+router.post('/teams/test', requireSuperAdmin, h(ctrl.teamsTest));
 
 export default router;

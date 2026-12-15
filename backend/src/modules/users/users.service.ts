@@ -161,6 +161,8 @@ export async function createUser(data: Record<string, any>): Promise<number> {
                 email: required(email),
                 telephone: optional(telephone),
                 is_admin: flag(is_admin),
+                // Super administrateur : seulement un compte administrateur
+                is_super_admin: flag(is_admin) && flag(data.is_super_admin) ? 1 : 0,
                 is_expert: flag(is_expert),
                 is_user: flag(is_user),
                 is_rh: flag(is_rh),
@@ -183,7 +185,7 @@ export async function createUser(data: Record<string, any>): Promise<number> {
 export async function sessionRights(id: string | number) {
     const user = await prisma.user.findUnique({
         where: { id: idParam(id) },
-        select: { is_admin: true, is_expert: true, is_user: true, is_rh: true, resource_id: true }
+        select: { is_admin: true, is_super_admin: true, is_expert: true, is_user: true, is_rh: true, resource_id: true }
     });
     return user ? JSON.stringify(user) : null;
 }
@@ -199,6 +201,18 @@ export async function updateUser(id: string | number, data: Record<string, any>)
     const parsed = resource_id ? parseInt(resource_id) : NaN;
     const resourceId = isNaN(parsed) ? null : parsed;
 
+    // Super administrateur : inchangé si la requête ne le transmet pas ; retiré avec le profil administrateur ; au moins
+    // un compte doit le rester
+    const avant = await prisma.user.findUnique({ where: { id: idParam(id) }, select: { is_super_admin: true } });
+    const super_ = !flag(is_admin)
+        ? 0
+        : data.is_super_admin === undefined
+          ? avant?.is_super_admin === 1
+              ? 1
+              : 0
+          : flag(data.is_super_admin);
+    if (avant?.is_super_admin === 1 && !super_) await verifierAutreSuperAdmin(idParam(id));
+
     await prisma.user.updateMany({
         where: { id: idParam(id) },
         data: {
@@ -207,6 +221,7 @@ export async function updateUser(id: string | number, data: Record<string, any>)
             email: required(email),
             trigramme: trigramme ? String(trigramme).toUpperCase().trim() : null,
             is_admin: flag(is_admin),
+            is_super_admin: super_,
             is_expert: flag(is_expert),
             is_user: flag(is_user),
             is_rh: flag(is_rh),
@@ -218,10 +233,20 @@ export async function updateUser(id: string | number, data: Record<string, any>)
     return resourceId;
 }
 
-/** Supprime un compte ; le dernier administrateur ne peut pas être supprimé */
+/** Au moins un autre compte administrateur actif doit rester super administrateur */
+async function verifierAutreSuperAdmin(userId: number) {
+    const autres = await prisma.user.count({ where: { is_admin: 1, is_super_admin: 1, id: { not: userId } } });
+    if (!autres) throw badRequest('Il faut conserver au moins un super administrateur');
+}
+
+/** Supprime un compte ; le dernier administrateur (et le dernier super administrateur) ne peut pas être supprimé */
 export async function deleteUser(id: string | number) {
     const userId = idParam(id);
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { is_admin: true } });
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { is_admin: true, is_super_admin: true }
+    });
+    if (user?.is_super_admin === 1) await verifierAutreSuperAdmin(userId);
     if (user && user.is_admin === 1 && (await prisma.user.count({ where: { is_admin: 1 } })) <= 1) {
         throw badRequest('Impossible de supprimer le dernier administrateur');
     }

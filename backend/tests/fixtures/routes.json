@@ -587,17 +587,17 @@
     {
         "method": "GET",
         "path": "/api/app-access",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/app-access/:app/users",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/app-access/:app/users/:userId",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -712,27 +712,27 @@
     {
         "method": "GET",
         "path": "/api/automation/available-months",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/cleanup-dates-execute",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/cleanup-dates-preview",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/automation/config/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/config/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
@@ -742,42 +742,42 @@
     {
         "method": "GET",
         "path": "/api/automation/diagnose-months",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/automation/download/2/:logId",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/automation/logs/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/automation/logs/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/preview/2",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/send-reminder",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/automation/send/2",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/automation/test/1",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -787,17 +787,17 @@
     {
         "method": "POST",
         "path": "/api/bons-commande",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "PUT",
         "path": "/api/bons-commande/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/bons-commande/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -1047,22 +1047,22 @@
     {
         "method": "POST",
         "path": "/api/deplacements/regularisation-technique",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/email-config",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/email-config",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/email-config/test",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -1122,17 +1122,17 @@
     {
         "method": "GET",
         "path": "/api/help/info",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/help/upload",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/help/upload",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -1217,27 +1217,27 @@
     {
         "method": "PUT",
         "path": "/api/locations/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/locations/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/locations/:id/usage",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/locations/import",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/locations/import/resolve",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
@@ -1252,7 +1252,7 @@
     {
         "method": "GET",
         "path": "/api/logs/actions",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
@@ -1262,22 +1262,22 @@
     {
         "method": "GET",
         "path": "/api/logs/planning-debug",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/logs/purge-all",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/logs/raz",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
         "path": "/api/logs/user-export",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "PUT",
@@ -1297,22 +1297,22 @@
     {
         "method": "GET",
         "path": "/api/mfa/config",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/mfa/config",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/mfa/reset-all",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/mfa/reset-totp/:userId",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
@@ -1387,7 +1387,7 @@
     {
         "method": "POST",
         "path": "/api/notifications/clear-all",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -2042,12 +2042,12 @@
     {
         "method": "POST",
         "path": "/api/settings",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "PUT",
         "path": "/api/settings",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -2077,7 +2077,7 @@
     {
         "method": "POST",
         "path": "/api/system/version",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -2087,12 +2087,12 @@
     {
         "method": "PUT",
         "path": "/api/tab-access",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/teams/test",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -2102,7 +2102,7 @@
     {
         "method": "PUT",
         "path": "/api/theme",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",
@@ -2117,32 +2117,32 @@
     {
         "method": "POST",
         "path": "/api/users",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "PUT",
         "path": "/api/users/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "DELETE",
         "path": "/api/users/:id",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/amoa-ced",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/astreinte-access",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/astreinte-ho-ans",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "PUT",
@@ -2152,27 +2152,27 @@
     {
         "method": "POST",
         "path": "/api/users/:id/force-logout",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/reporting-access",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/reset-password",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/rh-access",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "POST",
         "path": "/api/users/:id/toggle",
-        "guard": "admin"
+        "guard": "superAdmin"
     },
     {
         "method": "GET",

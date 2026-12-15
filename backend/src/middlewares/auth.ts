@@ -65,6 +65,25 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
 }
 
 /** Administrateur ou profil RH */
+/**
+ * Super administrateur : onglets Administration de l'application principale et de « Suivi des déplacements ».
+ * Profil administrateur actif et indicateur du compte (relu en base, un retrait est donc immédiat)
+ */
+export function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
+    requireAdmin(req, res, () => {
+        prisma.user
+            .findUnique({
+                where: { id: req.session.userId as number },
+                select: { is_admin: true, is_super_admin: true }
+            })
+            .then(u => {
+                if (u?.is_admin === 1 && u.is_super_admin === 1) return next();
+                res.status(403).json({ error: 'Accès réservé aux super administrateurs' });
+            })
+            .catch(() => res.status(403).json({ error: 'Accès refusé' }));
+    });
+}
+
 export function requireAdminOrRh(req: Request, res: Response, next: NextFunction) {
     if (rejectUnauthenticated(req, res)) return;
     if (req.session.activeProfile !== 'admin' && req.session.activeProfile !== 'rh') {

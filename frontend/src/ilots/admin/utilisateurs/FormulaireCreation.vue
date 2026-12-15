@@ -160,6 +160,10 @@ async function creer() {
                         />
                         <label :for="p.id">{{ p.libelle }}</label>
                     </div>
+                    <div v-if="champs.is_admin" class="checkbox-item">
+                        <input id="adminProfileSuperAdmin" v-model="champs.is_super_admin" type="checkbox" />
+                        <label for="adminProfileSuperAdmin">Super administrateur (onglets Administration)</label>
+                    </div>
                 </div>
             </fieldset>
             <div v-if="champs.is_expert" id="expertResourceGroup" class="form-group">

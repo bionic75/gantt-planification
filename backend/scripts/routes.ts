@@ -16,6 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUARDS: Record<string, string> = {
     requireAuth: 'auth',
     requireAdmin: 'admin',
+    requireSuperAdmin: 'superAdmin',
     requireAdminOrRh: 'adminOrRh',
     requireReportingAccess: 'reporting',
     requireAffectationAccess: 'affectation',
@@ -30,6 +31,7 @@ export const GUARD_LABELS = {
     public: 'Publique',
     auth: 'Utilisateur connecté',
     admin: 'Administrateur',
+    superAdmin: 'Super administrateur',
     adminOrRh: 'Administrateur ou RH',
     reporting: 'Administrateur, ou profil autorisé à l’onglet Reporting (configuration de l’accès aux onglets)',
     affectation: 'Administrateur ou accès à « Aide à l’affectation »',

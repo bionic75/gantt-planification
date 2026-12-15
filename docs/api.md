@@ -18,6 +18,7 @@ Protections :
 | `public` | Publique |
 | `auth` | Utilisateur connecté |
 | `admin` | Administrateur |
+| `superAdmin` | Super administrateur |
 | `adminOrRh` | Administrateur ou RH |
 | `reporting` | Administrateur, ou profil autorisé à l’onglet Reporting (configuration de l’accès aux onglets) |
 | `affectation` | Administrateur ou accès à « Aide à l’affectation » |
@@ -33,21 +34,21 @@ Protections :
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
 | GET | `/aide.html` | public |
-| GET | `/api/email-config` | admin |
-| POST | `/api/email-config` | admin |
-| POST | `/api/email-config/test` | admin |
-| GET | `/api/help/info` | admin |
-| POST | `/api/help/upload` | admin |
-| DELETE | `/api/help/upload` | admin |
+| GET | `/api/email-config` | superAdmin |
+| POST | `/api/email-config` | superAdmin |
+| POST | `/api/email-config/test` | superAdmin |
+| GET | `/api/help/info` | superAdmin |
+| POST | `/api/help/upload` | superAdmin |
+| DELETE | `/api/help/upload` | superAdmin |
 | GET | `/api/settings` | auth |
-| POST | `/api/settings` | admin |
-| PUT | `/api/settings` | admin |
+| POST | `/api/settings` | superAdmin |
+| PUT | `/api/settings` | superAdmin |
 | GET | `/api/system/version` | public |
-| POST | `/api/system/version` | admin |
+| POST | `/api/system/version` | superAdmin |
 | GET | `/api/tab-access` | auth |
-| PUT | `/api/tab-access` | admin |
+| PUT | `/api/tab-access` | superAdmin |
 | GET | `/api/theme` | public |
-| PUT | `/api/theme` | admin |
+| PUT | `/api/theme` | superAdmin |
 | GET | `/api/version` | public |
 | GET | `/inscriptions/:token` | public |
 | GET | `/sondage/:token` | public |
@@ -213,10 +214,10 @@ Protections :
 | POST | `/api/forgot-password` | public |
 | POST | `/api/login` | public |
 | POST | `/api/logout` | public |
-| GET | `/api/mfa/config` | admin |
-| POST | `/api/mfa/config` | admin |
-| POST | `/api/mfa/reset-all` | admin |
-| POST | `/api/mfa/reset-totp/:userId` | admin |
+| GET | `/api/mfa/config` | superAdmin |
+| POST | `/api/mfa/config` | superAdmin |
+| POST | `/api/mfa/reset-all` | superAdmin |
+| POST | `/api/mfa/reset-totp/:userId` | superAdmin |
 | POST | `/api/mfa/send-code` | mfaPending |
 | POST | `/api/mfa/totp-confirm` | mfaPending |
 | POST | `/api/mfa/totp-setup` | mfaPending |
@@ -232,19 +233,19 @@ Protections :
 
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
-| GET | `/api/automation/available-months` | admin |
-| POST | `/api/automation/cleanup-dates-execute` | admin |
-| POST | `/api/automation/cleanup-dates-preview` | admin |
-| GET | `/api/automation/config/:id` | admin |
-| POST | `/api/automation/config/:id` | admin |
-| GET | `/api/automation/diagnose-months` | admin |
-| GET | `/api/automation/download/2/:logId` | admin |
-| GET | `/api/automation/logs/:id` | admin |
-| DELETE | `/api/automation/logs/:id` | admin |
-| POST | `/api/automation/preview/2` | admin |
-| POST | `/api/automation/send-reminder` | admin |
-| POST | `/api/automation/send/2` | admin |
-| GET | `/api/automation/test/1` | admin |
+| GET | `/api/automation/available-months` | superAdmin |
+| POST | `/api/automation/cleanup-dates-execute` | superAdmin |
+| POST | `/api/automation/cleanup-dates-preview` | superAdmin |
+| GET | `/api/automation/config/:id` | superAdmin |
+| POST | `/api/automation/config/:id` | superAdmin |
+| GET | `/api/automation/diagnose-months` | superAdmin |
+| GET | `/api/automation/download/2/:logId` | superAdmin |
+| GET | `/api/automation/logs/:id` | superAdmin |
+| DELETE | `/api/automation/logs/:id` | superAdmin |
+| POST | `/api/automation/preview/2` | superAdmin |
+| POST | `/api/automation/send-reminder` | superAdmin |
+| POST | `/api/automation/send/2` | superAdmin |
+| GET | `/api/automation/test/1` | superAdmin |
 
 ## calendar
 
@@ -307,9 +308,9 @@ Protections :
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
 | GET | `/api/bons-commande` | deplacements |
-| POST | `/api/bons-commande` | admin |
-| PUT | `/api/bons-commande/:id` | admin |
-| DELETE | `/api/bons-commande/:id` | admin |
+| POST | `/api/bons-commande` | superAdmin |
+| PUT | `/api/bons-commande/:id` | superAdmin |
+| DELETE | `/api/bons-commande/:id` | superAdmin |
 | GET | `/api/deplacements` | deplacements |
 | POST | `/api/deplacements` | deplacements |
 | GET | `/api/deplacements/:id` | deplacements |
@@ -317,7 +318,7 @@ Protections :
 | DELETE | `/api/deplacements/:id` | deplacements |
 | POST | `/api/deplacements/:id/reaffecter` | deplacements |
 | POST | `/api/deplacements/:id/regularisation` | deplacements |
-| POST | `/api/deplacements/regularisation-technique` | admin |
+| POST | `/api/deplacements/regularisation-technique` | superAdmin |
 | GET | `/api/liste-samu` | deplacements |
 | GET | `/api/mes-deplacements` | deplacements |
 | GET | `/api/reporting-deplacements` | deplacements |
@@ -362,23 +363,23 @@ Protections :
 | --- | --- | --- |
 | GET | `/api/locations` | auth |
 | POST | `/api/locations` | auth |
-| PUT | `/api/locations/:id` | admin |
-| DELETE | `/api/locations/:id` | admin |
-| GET | `/api/locations/:id/usage` | admin |
-| POST | `/api/locations/import` | admin |
-| POST | `/api/locations/import/resolve` | admin |
+| PUT | `/api/locations/:id` | superAdmin |
+| DELETE | `/api/locations/:id` | superAdmin |
+| GET | `/api/locations/:id/usage` | superAdmin |
+| POST | `/api/locations/import` | superAdmin |
+| POST | `/api/locations/import/resolve` | superAdmin |
 
 ## logs
 
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
 | GET | `/api/active-sessions` | auth |
-| GET | `/api/logs/actions` | admin |
+| GET | `/api/logs/actions` | superAdmin |
 | POST | `/api/logs/add-modification` | auth |
-| GET | `/api/logs/planning-debug` | admin |
-| DELETE | `/api/logs/purge-all` | admin |
-| DELETE | `/api/logs/raz` | admin |
-| GET | `/api/logs/user-export` | admin |
+| GET | `/api/logs/planning-debug` | superAdmin |
+| DELETE | `/api/logs/purge-all` | superAdmin |
+| DELETE | `/api/logs/raz` | superAdmin |
+| GET | `/api/logs/user-export` | superAdmin |
 | GET | `/api/reporting/connections` | admin |
 
 ## notifications
@@ -386,7 +387,7 @@ Protections :
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
 | GET | `/api/email-queue/status/:batchId` | auth |
-| POST | `/api/notifications/clear-all` | admin |
+| POST | `/api/notifications/clear-all` | superAdmin |
 | GET | `/api/notifications/count` | auth |
 | GET | `/api/notifications/list` | auth |
 | POST | `/api/notifications/mark-read` | auth |
@@ -396,7 +397,7 @@ Protections :
 | POST | `/api/send-assignment-emails` | auth |
 | POST | `/api/send-calendar-email` | auth |
 | GET | `/api/sse` | auth |
-| POST | `/api/teams/test` | admin |
+| POST | `/api/teams/test` | superAdmin |
 
 ## poi
 
@@ -551,26 +552,26 @@ Protections :
 
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
-| GET | `/api/app-access` | admin |
-| POST | `/api/app-access/:app/users` | admin |
-| DELETE | `/api/app-access/:app/users/:userId` | admin |
+| GET | `/api/app-access` | superAdmin |
+| POST | `/api/app-access/:app/users` | superAdmin |
+| DELETE | `/api/app-access/:app/users/:userId` | superAdmin |
 | POST | `/api/profile/change-password` | auth |
 | GET | `/api/profile/photo` | auth |
 | POST | `/api/profile/photo` | auth |
 | GET | `/api/user/email-by-resource/:resourceId` | auth |
 | GET | `/api/users` | admin |
-| POST | `/api/users` | admin |
-| PUT | `/api/users/:id` | admin |
-| DELETE | `/api/users/:id` | admin |
-| POST | `/api/users/:id/amoa-ced` | admin |
-| POST | `/api/users/:id/astreinte-access` | admin |
-| POST | `/api/users/:id/astreinte-ho-ans` | admin |
+| POST | `/api/users` | superAdmin |
+| PUT | `/api/users/:id` | superAdmin |
+| DELETE | `/api/users/:id` | superAdmin |
+| POST | `/api/users/:id/amoa-ced` | superAdmin |
+| POST | `/api/users/:id/astreinte-access` | superAdmin |
+| POST | `/api/users/:id/astreinte-ho-ans` | superAdmin |
 | PUT | `/api/users/:id/default-tab` | auth |
-| POST | `/api/users/:id/force-logout` | admin |
-| POST | `/api/users/:id/reporting-access` | admin |
-| POST | `/api/users/:id/reset-password` | admin |
-| POST | `/api/users/:id/rh-access` | admin |
-| POST | `/api/users/:id/toggle` | admin |
+| POST | `/api/users/:id/force-logout` | superAdmin |
+| POST | `/api/users/:id/reporting-access` | superAdmin |
+| POST | `/api/users/:id/reset-password` | superAdmin |
+| POST | `/api/users/:id/rh-access` | superAdmin |
+| POST | `/api/users/:id/toggle` | superAdmin |
 | GET | `/api/users/amoa-ced` | deplacements |
 | GET | `/api/users/public` | auth |
 | GET | `/api/users/search` | admin |

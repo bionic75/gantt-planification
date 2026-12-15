@@ -40,6 +40,7 @@ export interface ChampsCreation {
     telephone: string;
     password: string;
     is_admin: boolean;
+    is_super_admin: boolean;
     is_expert: boolean;
     is_user: boolean;
     is_rh: boolean;
@@ -54,6 +55,7 @@ export const champsCreationVides = (): ChampsCreation => ({
     telephone: '',
     password: '',
     is_admin: false,
+    is_super_admin: false,
     is_expert: false,
     is_user: false,
     is_rh: false,
@@ -114,7 +116,7 @@ export interface Badge {
 
 export function badges(u: Utilisateur): Badge[] {
     const b: Badge[] = [];
-    if (u.is_admin === 1) b.push({ libelle: 'Admin', profil: 'admin' });
+    if (u.is_admin === 1) b.push({ libelle: u.is_super_admin === 1 ? 'Super admin' : 'Admin', profil: 'admin' });
     if (u.is_expert === 1) b.push({ libelle: 'Expert Métier', profil: 'expert' });
     if (u.is_user === 1) b.push({ libelle: 'Utilisateur', profil: 'user' });
     if (u.is_rh === 1) b.push({ libelle: 'RH', profil: 'rh' });
@@ -176,7 +178,7 @@ export function trier(liste: Utilisateur[], c: ColonneTri, croissant: boolean): 
 /** Rôles affichés dans les détails */
 export const roles = (u: Utilisateur) =>
     [
-        u.is_admin === 1 && 'Administrateur',
+        u.is_admin === 1 && (u.is_super_admin === 1 ? 'Super administrateur' : 'Administrateur'),
         u.is_expert === 1 && 'Expert',
         u.is_user === 1 && 'Utilisateur',
         u.is_rh === 1 && 'RH'

@@ -8,7 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { ONGLETS } from '@/ilots/onglets';
 import { useSessionStore } from '@/stores/session';
 import { ordreMemorise, memoriserOrdre, reordonner } from './ordre';
-import { craVisible, navigation, ONGLETS_CONFIGURABLES, ouvrirOnglet, peut } from './navigation';
+import { navigation, ONGLETS_CONFIGURABLES, ongletPermis, ouvrirOnglet } from './navigation';
 
 /** Identifiants de l'ancienne barre (repères des tests et de l'aide) */
 const IDENTIFIANTS: Record<string, string> = {
@@ -39,7 +39,7 @@ const survole = ref<string | null>(null);
 const visible = (cle: string) => {
     const s = navigation.session;
     if (!s) return false;
-    return cle === 'cra' ? craVisible(navigation.config, s) : peut(navigation.config, s.activeProfile, cle);
+    return ongletPermis(navigation.config, s, cle);
 };
 const onglets = computed(() => ordre.value.filter(c => (ONGLETS_CONFIGURABLES as readonly string[]).includes(c)));
 

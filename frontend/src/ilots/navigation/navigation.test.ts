@@ -4,6 +4,7 @@ import type { Session } from '@/api/types';
 import { creerRouteur } from '@/cadre/routes';
 import { emettre } from '@/evenements';
 import {
+    ongletPermis,
     accesDe,
     ACCES_PAR_DEFAUT,
     craDuLien,
@@ -81,6 +82,13 @@ describe('accès aux onglets', () => {
             true
         );
         expect(accesDe(null, { ...SESSION, activeProfile: 'rh' }).roadmap).toBe(false);
+    });
+
+    it('onglet Administration : réservé au super administrateur, les autres onglets selon la configuration', () => {
+        const admin = { ...SESSION, activeProfile: 'admin' as const, is_admin: true };
+        expect(ongletPermis(null, admin, 'admin')).toBe(false);
+        expect(ongletPermis(null, { ...admin, is_super_admin: true }, 'admin')).toBe(true);
+        expect(ongletPermis(null, admin, 'planning')).toBe(true);
     });
 
     it('onglet d’arrivée : celui du profil s’il est accessible, sinon l’Accueil', () => {

@@ -44,7 +44,8 @@ async function seedAdmin() {
             nom: 'Admin',
             prenom: 'Système',
             email: 'admin@example.com',
-            is_admin: 1
+            is_admin: 1,
+            is_super_admin: 1
         }
     });
     console.log(`👤 Compte administrateur initial créé : ${username} (mot de passe à changer à la première connexion)`);

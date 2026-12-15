@@ -1,6 +1,6 @@
 // Authentification : connexion, session, profils, mot de passe oublié, double authentification
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../../middlewares/auth.ts';
+import { requireAuth, requireSuperAdmin } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import { loginLimiters, passwordResetRequestLimiter, tokenCheckLimiter } from '../../middlewares/rate-limit.ts';
 import * as ctrl from './auth.controller.ts';
@@ -20,10 +20,10 @@ router.get('/check-session', h(ctrl.checkSession));
 router.post('/switch-profile', requireAuth, h(ctrl.switchProfile));
 
 // Double authentification : administration
-router.get('/mfa/config', requireAdmin, h(ctrl.getMfaConfig));
-router.post('/mfa/config', requireAdmin, h(ctrl.saveMfaConfig));
-router.post('/mfa/reset-totp/:userId', requireAdmin, h(ctrl.resetUserTotp));
-router.post('/mfa/reset-all', requireAdmin, h(ctrl.resetAllMfa));
+router.get('/mfa/config', requireSuperAdmin, h(ctrl.getMfaConfig));
+router.post('/mfa/config', requireSuperAdmin, h(ctrl.saveMfaConfig));
+router.post('/mfa/reset-totp/:userId', requireSuperAdmin, h(ctrl.resetUserTotp));
+router.post('/mfa/reset-all', requireSuperAdmin, h(ctrl.resetAllMfa));
 
 // Double authentification : vérification d'une connexion en attente
 router.post('/mfa/send-code', requireMfaPending, h(ctrl.sendMfaCode));

@@ -19,6 +19,7 @@ const champs = ref({
     email: '',
     resource_id: '',
     is_admin: false,
+    is_super_admin: false,
     is_expert: false,
     is_user: false,
     is_rh: false,
@@ -40,6 +41,7 @@ watch(
             email: u.email,
             resource_id: u.resource_id ? String(u.resource_id) : '',
             is_admin: u.is_admin === 1,
+            is_super_admin: u.is_super_admin === 1,
             is_expert: u.is_expert === 1,
             is_user: u.is_user === 1,
             is_rh: u.is_rh === 1,
@@ -68,6 +70,7 @@ async function enregistrer() {
         trigramme: c.trigramme.trim().toUpperCase(),
         resource_id: c.resource_id || null,
         is_admin: c.is_admin ? 1 : 0,
+        is_super_admin: c.is_admin && c.is_super_admin ? 1 : 0,
         is_expert: c.is_expert ? 1 : 0,
         is_user: c.is_user ? 1 : 0,
         is_rh: c.is_rh ? 1 : 0,
@@ -142,6 +145,10 @@ async function enregistrer() {
                 <div v-for="p in PROFILS" :key="p.id" class="checkbox-item">
                     <input :id="p.id" v-model="champs[p.cle]" type="checkbox" />
                     <label :for="p.id">{{ p.libelle }}</label>
+                </div>
+                <div v-if="champs.is_admin" class="checkbox-item">
+                    <input id="editUserIsSuperAdmin" v-model="champs.is_super_admin" type="checkbox" />
+                    <label for="editUserIsSuperAdmin">Super administrateur (onglets Administration)</label>
                 </div>
             </div>
         </fieldset>

@@ -69,12 +69,23 @@ export function peut(config: ConfigOnglets | null, profil: string, onglet: strin
 export const ongletsDisponibles = (config: ConfigOnglets | null, profil: string): string[] =>
     ONGLETS_CONFIGURABLES.filter(o => peut(config, profil, o));
 
-type SessionAcces = Pick<Session, 'activeProfile' | 'astreinte_volontaire' | 'is_admin' | 'is_rh'>;
+type SessionAcces = Pick<Session, 'activeProfile' | 'astreinte_volontaire' | 'is_admin' | 'is_rh'> &
+    Partial<Pick<Session, 'is_super_admin'>>;
 
 /** Onglet CRA : réservé, pour le profil Expert, aux experts volontaires aux astreintes */
 export function craVisible(config: ConfigOnglets | null, s: SessionAcces | null): boolean {
     if (!s || !peut(config, s.activeProfile, 'cra')) return false;
     return s.activeProfile !== 'expert' || !!(s.astreinte_volontaire || s.is_admin || s.is_rh);
+}
+
+/**
+ * Onglet de la Planification permis à la session : CRA selon ses règles, Administration réservée au super
+ * administrateur, les autres d'après la configuration des profils
+ */
+export function ongletPermis(config: ConfigOnglets | null, s: SessionAcces, onglet: string): boolean {
+    if (onglet === 'cra') return craVisible(config, s);
+    if (onglet === 'admin' && s.activeProfile === 'admin' && !s.is_super_admin) return false;
+    return peut(config, s.activeProfile, onglet);
 }
 
 /** Fonctions de l'accueil et de la planification accessibles à l'utilisateur */
@@ -206,9 +217,7 @@ export function destination(
     }
     const { onglet, application } = cible.meta;
     if (onglet) {
-        const permis =
-            (onglet === 'accueil' && s.activeProfile !== 'rh') ||
-            (onglet === 'cra' ? craVisible(config, s) : peut(config, s.activeProfile, onglet));
+        const permis = (onglet === 'accueil' && s.activeProfile !== 'rh') || ongletPermis(config, s, onglet);
         return permis ? null : cheminArrivee(config, s);
     }
     if (application) return (s.availableApps ?? []).includes(application) ? null : cheminArrivee(config, s);
@@ -252,8 +261,7 @@ ecouter('onglets-modifies', d => {
     navigation.config = d.config;
     const s = navigation.session;
     if (!s || !navigation.onglet || navigation.onglet === 'accueil') return;
-    const visible =
-        navigation.onglet === 'cra' ? craVisible(d.config, s) : peut(d.config, s.activeProfile, navigation.onglet);
+    const visible = ongletPermis(d.config, s, navigation.onglet);
     if (visible) return;
     if (navigation.application === 'planification') aller(cheminArrivee(d.config, s));
     else navigation.onglet = '';

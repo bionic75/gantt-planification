@@ -1019,6 +1019,8 @@ model User {
   email                String
   telephone            String?
   is_admin             Int?      @default(0)
+  /// Administrateur complet : onglets Administration de l'application principale et de « Suivi des déplacements »
+  is_super_admin       Int?      @default(0)
   is_expert            Int?      @default(0)
   is_user              Int?      @default(0)
   resource_id          Int?
