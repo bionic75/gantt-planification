@@ -157,11 +157,27 @@ describe('exports', () => {
         location_libelle_court: 'SAMU 44'
     });
 
+    it('CSV : « ; » entre colonnes (Excel français), tous les participants dans une même cellule', () => {
+        const csv = exportCsv([
+            evt({
+                participants: [
+                    { user_id: 1, nom: 'Durand', prenom: 'Léa', email: null },
+                    { user_id: 2, nom: 'Martin', prenom: 'Paul', email: null }
+                ],
+                external_participants: [
+                    { nom: '', prenom: '', email: 'a@exemple.fr' },
+                    { nom: '', prenom: '', email: 'b@exemple.fr' }
+                ]
+            })
+        ]);
+        expect(csv.split('\n')[1]).toContain(';"Léa Durand, Paul Martin";"a@exemple.fr, b@exemple.fr"');
+    });
+
     it('CSV : en-têtes (sans Description), localisation, valeurs entre guillemets, BOM', () => {
         const csv = exportCsv([e]);
-        expect(csv.startsWith('\uFEFFType,Libellé,Date début')).toBe(true);
+        expect(csv.startsWith('\uFEFFType;Libellé;Date début')).toBe(true);
         expect(csv.split('\n')[0]).not.toContain('Description');
-        expect(csv).toContain('"FORMATION ""A""","2031-05-12","2031-05-12","SAMU 44","Léa Durand","x@y.fr"');
+        expect(csv).toContain('"FORMATION ""A""";"2031-05-12";"2031-05-12";"SAMU 44";"Léa Durand";"x@y.fr"');
     });
 
     it('CSV : formule d’un participant externe neutralisée', () => {
