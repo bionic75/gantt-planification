@@ -291,11 +291,11 @@ const ENTETES = [
 /** Localisation de l'événement (libellé court fourni par l'API) */
 const localisationDe = (ev: Evenement) => ev.location_libelle_court || '';
 
-/** CSV (séparateur « , », valeurs entre guillemets, BOM pour Excel) */
+/** CSV (séparateur « ; » attendu par Excel en français, valeurs entre guillemets, BOM) */
 export function exportCsv(events: Evenement[]) {
     const lignes = events.map(ev => {
-        const internes = (ev.participants || []).map(p => nomComplet(p).trim()).join('; ');
-        const externes = (ev.external_participants || []).map(p => p.email || nomComplet(p).trim()).join('; ');
+        const internes = (ev.participants || []).map(p => nomComplet(p).trim()).join(', ');
+        const externes = (ev.external_participants || []).map(p => p.email || nomComplet(p).trim()).join(', ');
         return [
             ev.type_long || '',
             ev.label || '',
@@ -306,9 +306,9 @@ export function exportCsv(events: Evenement[]) {
             externes
         ]
             .map(celluleCsv)
-            .join(',');
+            .join(';');
     });
-    return `\uFEFF${[ENTETES.join(','), ...lignes].join('\n')}`;
+    return `\uFEFF${[ENTETES.join(';'), ...lignes].join('\n')}`;
 }
 
 /** Couleur d'un type d'événement insérée dans un attribut style : code hexadécimal seulement, sinon la valeur par défaut */
