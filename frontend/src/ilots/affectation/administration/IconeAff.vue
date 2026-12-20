@@ -23,6 +23,9 @@ export const ICONES = {
     trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
     user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    /** Route sinueuse jalonnée, drapeau à l'arrivée : la Roadmap */
+    roadmap:
+        '<path d="M4 20c0-5 5-3 8-6s0-6 4-8"/><circle cx="4" cy="20" r="1.6"/><circle cx="12" cy="14" r="1.2"/><path d="M16 6V2l4 1.5L16 5"/>',
     /** Sans tracé (icône absente de l'ancien écran) : place réservée */
     vide: ''
 };

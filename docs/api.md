@@ -27,7 +27,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-442 routes, par module (`backend/src/modules/<module>`) :
+446 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -156,6 +156,10 @@ Protections :
 | GET | `/api/affectation/projects/:id/sync/:stage` | affectation |
 | POST | `/api/affectation/projects/:id/sync/:stage` | affectation |
 | GET | `/api/affectation/resources` | affectation |
+| GET | `/api/affectation/roadmaps` | affectation |
+| POST | `/api/affectation/roadmaps` | affectation |
+| DELETE | `/api/affectation/roadmaps/:id` | admin |
+| GET | `/api/affectation/roadmaps/:id/:type` | affectation |
 | GET | `/api/affectation/stage-event-types` | admin |
 | PUT | `/api/affectation/stage-event-types` | admin |
 | POST | `/api/affectation/sync-from-events` | affectation |

@@ -243,6 +243,17 @@ export interface ResultatReport {
 }
 
 /** Modèle PowerPoint d'export : présence, zone du planning, pages de garde et de fin */
+/** Roadmap sauvegardée (historique de l'Administration) */
+export interface RoadmapSauvegardee {
+    id: number;
+    /** Nom des fichiers, sans extension */
+    nom_fichier: string;
+    /** Horodatage de la génération (ISO 8601) */
+    generated_at: string;
+    /** Nom de la personne qui l'a générée */
+    auteur: string;
+}
+
 export interface ModeleExport {
     exists: boolean;
     name?: string;
@@ -329,6 +340,9 @@ export const apiAffectation = {
     modele: () => api.get<ModeleExport>('/affectation/template'),
     apercuModele: () => api.get<ApercuModele>('/affectation/template/preview'),
     nomExport: () => api.get<{ pattern?: string; defaultPattern?: string }>('/affectation/export-config'),
+    roadmaps: () => api.get<{ roadmaps: RoadmapSauvegardee[] }>('/affectation/roadmaps'),
+    sauvegarderRoadmap: (corps: unknown) => api.post<RoadmapSauvegardee>('/affectation/roadmaps', json(corps)),
+    supprimerRoadmap: (id: number) => api.delete<{ success: boolean }>(`/affectation/roadmaps/${id}`),
 
     // ── Administration (administrateur) ──
     deploiementsAdmin: () => api.get<{ projects: DeploiementAdmin[] }>('/affectation/projects'),

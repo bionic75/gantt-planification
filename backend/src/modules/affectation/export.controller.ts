@@ -76,28 +76,39 @@ export async function exportPdf(req: Request, res: Response) {
     res.send(Buffer.from(pdf as any));
 }
 
+/** PowerPoint d'après les pages rendues en images (une diapositive par page), sans modèle */
+async function pptxDepuisImages(x: ReturnType<typeof affExportParams>) {
+    const shots = (await affRenderPages(x.html, x.wPx, x.hPx, 'pptx', x.wMm, x.hMm)) as string[];
+    // Export par défaut : la classe (types du paquet lus comme un module CommonJS)
+    const { default: PptxGenJS } = (await import('pptxgenjs')) as any;
+    const pptx = new PptxGenJS();
+    pptx.defineLayout({ name: 'PAGE', width: x.wMm / 25.4, height: x.hMm / 25.4 });
+    pptx.layout = 'PAGE';
+    pptx.title = 'Planning des déploiements';
+    for (const b64 of shots) {
+        pptx.addSlide().addImage({ data: 'image/png;base64,' + b64, x: 0, y: 0, w: x.wMm / 25.4, h: x.hMm / 25.4 });
+    }
+    return { buf: (await pptx.write({ outputType: 'nodebuffer' })) as Buffer, pages: shots.length };
+}
+
 /** PowerPoint : pages insérées dans le modèle, ou une diapositive (image) par page */
 export async function exportPptx(req: Request, res: Response) {
     const x = affExportParams(req);
-    let buf;
-    let pages;
-    if (useTemplate(req)) ({ buf, pages } = await affExportWithTemplate(req, x));
-    else {
-        const shots = (await affRenderPages(x.html, x.wPx, x.hPx, 'pptx', x.wMm, x.hMm)) as string[];
-        // Export par défaut : la classe (types du paquet lus comme un module CommonJS)
-        const { default: PptxGenJS } = (await import('pptxgenjs')) as any;
-        const pptx = new PptxGenJS();
-        pptx.defineLayout({ name: 'PAGE', width: x.wMm / 25.4, height: x.hMm / 25.4 });
-        pptx.layout = 'PAGE';
-        pptx.title = 'Planning des déploiements';
-        for (const b64 of shots) {
-            pptx.addSlide().addImage({ data: 'image/png;base64,' + b64, x: 0, y: 0, w: x.wMm / 25.4, h: x.hMm / 25.4 });
-        }
-        buf = await pptx.write({ outputType: 'nodebuffer' });
-        pages = shots.length;
-    }
+    const { buf, pages } = useTemplate(req) ? await affExportWithTemplate(req, x) : await pptxDepuisImages(x);
     logUserAction(req, 'Export PowerPoint du planning des déploiements', { pages, modele: useTemplate(req) });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
     res.setHeader('Content-Disposition', `attachment; filename="${x.name}.pptx"`);
     res.send(Buffer.from(buf as any));
+}
+
+/** Les deux fichiers d'une même mise en page (sauvegarde de la Roadmap) : le PDF du modèle vient du PowerPoint produit */
+export async function produireExports(req: Request) {
+    const x = affExportParams(req);
+    if (useTemplate(req)) {
+        const { buf, pages } = await affExportWithTemplate(req, x);
+        return { pdf: Buffer.from((await affPptxToPdf(buf)) as any), pptx: Buffer.from(buf as any), pages };
+    }
+    const pdf = (await affRenderPages(x.html, x.wPx, x.hPx, 'pdf', x.wMm, x.hMm)) as any;
+    const { buf, pages } = await pptxDepuisImages(x);
+    return { pdf: Buffer.from(pdf), pptx: Buffer.from(buf as any), pages };
 }

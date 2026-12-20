@@ -18,6 +18,7 @@ import CarteConnexionAsana from './CarteConnexionAsana.vue';
 import CarteCorrespondance from './CarteCorrespondance.vue';
 import CarteCouleurs from './CarteCouleurs.vue';
 import CarteModele from './CarteModele.vue';
+import CarteRoadmaps from './CarteRoadmaps.vue';
 import FenetreDeploiement from './FenetreDeploiement.vue';
 import FenetreHistorique from './FenetreHistorique.vue';
 import FenetreSuppression from './FenetreSuppression.vue';
@@ -246,6 +247,7 @@ surReouverture(() => void magasin.charger());
 
     <CarteCorrespondance />
     <CarteModele />
+    <CarteRoadmaps />
     <CarteCouleurs />
 
     <FenetreDeploiement

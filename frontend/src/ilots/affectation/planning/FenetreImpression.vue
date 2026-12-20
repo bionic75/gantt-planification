@@ -24,7 +24,8 @@ import { usePlanningAffectationStore } from './magasin';
 import { erreurPeriode, type Echelle } from './outils';
 
 /** Roadmap : fenêtre ouverte avec des réglages préparés, modifiables ensuite */
-const props = defineProps<{ roadmap?: boolean }>();
+/** sauvegarde : bouton « Sauvegarde de la roadmap », seulement depuis l'application Aide à l'affectation (pas depuis l'Accueil) */
+const props = defineProps<{ roadmap?: boolean; sauvegarde?: boolean }>();
 const emit = defineEmits<{ fermer: [] }>();
 const magasin = usePlanningAffectationStore();
 
@@ -146,6 +147,8 @@ const apercu = ref<HTMLElement | null>(null);
 const pagesHtml = ref('');
 const info = ref('');
 const erreur = ref('');
+/** Message de réussite (sauvegarde de la Roadmap) */
+const succes = ref('');
 const enCours = ref(false);
 let miseEnPage: MiseEnPage | null = null;
 let optionsMisesEnPage: OptionsImpression | null = null;
@@ -293,11 +296,53 @@ function imprimer() {
     }, 500);
 }
 
+/** Mise en page envoyée au serveur pour produire les fichiers (page, modèle PowerPoint éventuel) */
+function corpsExport(lay: MiseEnPage, o: OptionsImpression | null) {
+    return {
+        html: htmlExport(lay, css),
+        wMm: lay.mmW,
+        hMm: lay.mmH,
+        name: 'planning-deploiements',
+        tpl: lay.tpl
+            ? {
+                  use: true,
+                  title: o?.title || 'Planning des déploiements des SAMU',
+                  subtitles: lay.subtitles,
+                  cover: !!o?.cover,
+                  end: !!o?.end
+              }
+            : undefined
+    };
+}
+
+/** Sauvegarde de la Roadmap sur le serveur : PDF et PowerPoint, sous le nom horodaté du modèle de nom des fichiers */
+async function sauvegarder() {
+    const lay = miseEnPage;
+    const o = optionsMisesEnPage;
+    if (!lay) return;
+    enCours.value = true;
+    succes.value = '';
+    erreur.value = 'Sauvegarde de la roadmap en cours (PDF et PowerPoint)…';
+    try {
+        const r = await apiAffectation.sauvegarderRoadmap({
+            ...corpsExport(lay, o),
+            fileName: nomFichierExport(nomExport.value, o)
+        });
+        erreur.value = '';
+        succes.value = `Roadmap sauvegardée : ${r.nom_fichier} (PDF et PowerPoint). Historique : Administration.`;
+    } catch (e) {
+        erreur.value = e instanceof Error ? e.message : String(e);
+    } finally {
+        enCours.value = false;
+    }
+}
+
 async function exporter(type: 'pdf' | 'pptx') {
     const lay = miseEnPage;
     const o = optionsMisesEnPage;
     if (!lay) return;
     enCours.value = true;
+    succes.value = '';
     const generation = 'Génération du fichier…';
     erreur.value = generation;
     try {
@@ -305,21 +350,7 @@ async function exporter(type: 'pdf' | 'pptx') {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                html: htmlExport(lay, css),
-                wMm: lay.mmW,
-                hMm: lay.mmH,
-                name: 'planning-deploiements',
-                tpl: lay.tpl
-                    ? {
-                          use: true,
-                          title: o?.title || 'Planning des déploiements des SAMU',
-                          subtitles: lay.subtitles,
-                          cover: !!o?.cover,
-                          end: !!o?.end
-                      }
-                    : undefined
-            })
+            body: JSON.stringify(corpsExport(lay, o))
         });
         if (!r.ok) {
             const d = (await r.json().catch(() => ({}))) as { error?: string };
@@ -657,6 +688,7 @@ onMounted(() => void ouvrir());
         </Teleport>
         <template #footer>
             <span id="affPrintErr" class="aff-error">{{ erreur }}</span>
+            <span v-if="succes" id="affPrintOk" class="aff-succes" role="status">{{ succes }}</span>
             <button type="button" class="aff-btn" @click="emit('fermer')">Fermer</button>
             <button
                 type="button"
@@ -675,11 +707,31 @@ onMounted(() => void ouvrir());
             <button type="button" class="aff-btn aff-btn-primary" :disabled="enCours" @click="exporter('pptx')">
                 Exporter en PowerPoint
             </button>
+            <button
+                v-if="props.roadmap && props.sauvegarde"
+                id="affRoadmapSave"
+                type="button"
+                class="aff-btn aff-btn-primary"
+                :disabled="enCours"
+                title="Enregistrer la Roadmap (PDF et PowerPoint) sur le serveur ; consultable dans Administration › Historique des Roadmap"
+                @click="sauvegarder"
+            >
+                <svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <path d="M17 21v-8H7v8M7 3v5h8" /></svg
+                >Sauvegarde de la roadmap
+            </button>
         </template>
     </AppModal>
 </template>
 
 <style>
+/* Sauvegarde de la Roadmap réussie */
+.aff-succes {
+    color: #2e7d32;
+    font-weight: 600;
+    margin-right: auto;
+}
 /* Cadre invisible de l'impression */
 .aff-cadre-impression {
     position: fixed;
