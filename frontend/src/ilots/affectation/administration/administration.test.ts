@@ -20,7 +20,8 @@ import {
     resumeParties,
     TYPES_DEPLOIEMENT,
     semaineChoisie,
-    taille
+    taille,
+    trierRoadmaps
 } from './administration';
 
 const CONFIG: ConfigAffectation = {
@@ -296,5 +297,35 @@ describe('début du projet', () => {
         debutProjetModifie(libre, '2031-01-13', false);
         expect(libre.periodes.cadrage![0]!.start).toBe('2031-01-20');
         expect(cadrageLie(formulaireDe(CONFIG, null))).toBe(false);
+    });
+});
+
+describe('Historique des Roadmap : tri', () => {
+    const r = (id: number, nom_fichier: string, generated_at: string, auteur: string) => ({
+        id,
+        nom_fichier,
+        generated_at,
+        auteur
+    });
+    const LIGNES = [
+        r(1, 'Planning_10', '2026-12-18T09:00:00.000Z', 'Zoé Martin'),
+        r(2, 'planning_9', '2026-12-20T09:00:00.000Z', 'Arnaud Auget'),
+        r(3, 'Planning_9', '2026-12-19T09:00:00.000Z', 'Arnaud Auget')
+    ];
+    const ids = (c: Parameters<typeof trierRoadmaps>[1], s: 'asc' | 'desc') =>
+        trierRoadmaps(LIGNES, c, s).map(l => l.id);
+
+    it('nom : sans casse, nombres dans l’ordre ; date ; propriétaire (ex æquo : plus récent d’abord)', () => {
+        expect(ids('nom', 'asc')).toEqual([2, 3, 1]);
+        expect(ids('nom', 'desc')).toEqual([1, 2, 3]);
+        expect(ids('date', 'desc')).toEqual([2, 3, 1]);
+        expect(ids('date', 'asc')).toEqual([1, 3, 2]);
+        expect(ids('auteur', 'asc')).toEqual([2, 3, 1]);
+    });
+
+    it('ne modifie pas la liste d’origine', () => {
+        const avant = LIGNES.map(l => l.id);
+        trierRoadmaps(LIGNES, 'date', 'asc');
+        expect(LIGNES.map(l => l.id)).toEqual(avant);
     });
 });

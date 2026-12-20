@@ -8,7 +8,8 @@ import type {
     DeploiementAdmin,
     EtapeAffectation,
     EvenementCandidat,
-    PeriodeEtape
+    PeriodeEtape,
+    RoadmapSauvegardee
 } from '@/api/affectation';
 import { ajouterJours, jourFr, lundiDe, normaliser, styleFond } from '../planning/outils';
 
@@ -368,4 +369,25 @@ export const taille = (n: number) =>
 export function choixRegle(regle: string, connues: { value: string }[]) {
     if (!regle) return '';
     return connues.some(x => x.value === regle) ? regle : '__custom';
+}
+
+// ── Historique des Roadmap ───────────────────────────────────────────────────
+
+export type ColonneRoadmap = 'nom' | 'date' | 'auteur';
+
+/** Horodatage de la génération (ISO), à l'heure locale */
+export const dateRoadmap = (iso: string) =>
+    new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' });
+
+/** Lignes triées sur une colonne (noms comparés sans casse, avec les nombres dans l'ordre) ; ex æquo : plus récent d'abord */
+export function trierRoadmaps(lignes: RoadmapSauvegardee[], colonne: ColonneRoadmap, sens: 'asc' | 'desc') {
+    const valeur = (l: RoadmapSauvegardee) =>
+        colonne === 'nom' ? l.nom_fichier : colonne === 'auteur' ? l.auteur : l.generated_at;
+    const dir = sens === 'asc' ? 1 : -1;
+    return [...lignes].sort(
+        (a, b) =>
+            dir * valeur(a).localeCompare(valeur(b), 'fr', { numeric: true, sensitivity: 'base' }) ||
+            b.generated_at.localeCompare(a.generated_at) ||
+            b.id - a.id
+    );
 }

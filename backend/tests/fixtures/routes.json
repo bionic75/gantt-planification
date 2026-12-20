@@ -541,6 +541,26 @@
     },
     {
         "method": "GET",
+        "path": "/api/affectation/roadmaps",
+        "guard": "affectation"
+    },
+    {
+        "method": "POST",
+        "path": "/api/affectation/roadmaps",
+        "guard": "affectation"
+    },
+    {
+        "method": "DELETE",
+        "path": "/api/affectation/roadmaps/:id",
+        "guard": "admin"
+    },
+    {
+        "method": "GET",
+        "path": "/api/affectation/roadmaps/:id/:type",
+        "guard": "affectation"
+    },
+    {
+        "method": "GET",
         "path": "/api/affectation/stage-event-types",
         "guard": "admin"
     },

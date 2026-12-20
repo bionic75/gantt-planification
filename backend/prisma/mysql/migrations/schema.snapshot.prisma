@@ -1185,3 +1185,17 @@ model FormationHistorique {
   @@index([samu_name], map: "idx_formation_historiques_samu")
   @@map("formation_historiques")
 }
+
+/// Roadmap des déploiements sauvegardée (PDF et PowerPoint dans DB_PATH/roadmaps, sous le nom du fichier)
+model RoadmapSauvegarde {
+  id           Int    @id @default(autoincrement())
+  /// Nom des fichiers, sans extension (horodatage compris)
+  nom_fichier  String @db.VarChar(191) @unique
+  /// Horodatage de la génération (ISO 8601, UTC)
+  generated_at String @db.LongText
+  /// Nom de la personne qui l'a générée (conservé si le compte disparaît)
+  auteur       String @db.LongText
+  user_id      Int?
+
+  @@map("roadmap_sauvegardes")
+}

@@ -809,3 +809,90 @@
 .aff-hist-note {
     font-size: 12px;
 }
+
+/* Historique des Roadmap */
+.aff-rm th {
+    white-space: nowrap;
+}
+.aff-rm__tri,
+.aff-rm__nom,
+.aff-rm__poubelle {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    color: inherit;
+}
+.aff-rm__tri {
+    font-weight: 700;
+    color: #6b7a8d;
+}
+.aff-rm__nom {
+    color: #1a56db;
+    text-align: left;
+    text-decoration: underline;
+}
+.aff-rm__nom:hover {
+    color: #0f3a99;
+}
+.aff-rm__actions {
+    white-space: nowrap;
+    text-align: right;
+}
+.aff-rm__actions > * {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: 8px;
+}
+.aff-rm__fichier svg,
+.aff-rm__poubelle svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.aff-rm__fichier svg text {
+    fill: currentColor;
+    stroke: none;
+    font-size: 6.5px;
+    font-weight: 800;
+    font-family: Arial, sans-serif;
+}
+.aff-rm__fichier--pdf {
+    color: #d32f2f;
+}
+.aff-rm__fichier--ppt {
+    color: #e65100;
+}
+.aff-rm__fichier:hover {
+    filter: brightness(0.8);
+}
+.aff-rm__poubelle {
+    color: #6b7a8d;
+}
+.aff-rm__poubelle:hover {
+    color: #c62828;
+}
+.aff-rm__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+.gp-modale.aff-rm-fenetre .gp-modale__boite {
+    width: min(1320px, 98vw);
+    height: 94vh;
+    display: flex;
+    flex-direction: column;
+}
+.aff-rm-fenetre__pdf {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+}

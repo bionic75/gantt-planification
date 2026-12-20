@@ -15,6 +15,7 @@ import * as formations from './formations.controller.ts';
 import * as sondages from './sondages.controller.ts';
 import * as statuts from './statuts.controller.ts';
 import * as exp from './export.controller.ts';
+import * as roadmaps from './roadmaps.controller.ts';
 
 const router = Router();
 
@@ -162,5 +163,11 @@ router.get('/affectation/export-config', requireAffectationAccess, h(exp.getName
 router.put('/affectation/export-config', requireAdmin, h(exp.saveNameConfig));
 router.post('/affectation/export/pdf', requireAffectationAccess, h(exp.exportPdf));
 router.post('/affectation/export/pptx', requireAffectationAccess, h(exp.exportPptx));
+
+// Roadmap sauvegardée (PDF et PowerPoint) : sauvegarde depuis la fenêtre Roadmap, historique dans l'Administration
+router.get('/affectation/roadmaps', requireAffectationAccess, h(roadmaps.lister));
+router.post('/affectation/roadmaps', requireAffectationAccess, h(roadmaps.sauvegarder));
+router.get('/affectation/roadmaps/:id/:type', requireAffectationAccess, h(roadmaps.fichier));
+router.delete('/affectation/roadmaps/:id', requireAdmin, h(roadmaps.supprimer));
 
 export default router;
