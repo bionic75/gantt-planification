@@ -24,7 +24,8 @@ import { usePlanningAffectationStore } from './magasin';
 import { erreurPeriode, type Echelle } from './outils';
 
 /** Roadmap : fenêtre ouverte avec des réglages préparés, modifiables ensuite */
-const props = defineProps<{ roadmap?: boolean }>();
+/** sauvegarde : bouton « Sauvegarde de la roadmap », seulement depuis l'application Aide à l'affectation (pas depuis l'Accueil) */
+const props = defineProps<{ roadmap?: boolean; sauvegarde?: boolean }>();
 const emit = defineEmits<{ fermer: [] }>();
 const magasin = usePlanningAffectationStore();
 
@@ -707,7 +708,7 @@ onMounted(() => void ouvrir());
                 Exporter en PowerPoint
             </button>
             <button
-                v-if="props.roadmap"
+                v-if="props.roadmap && props.sauvegarde"
                 id="affRoadmapSave"
                 type="button"
                 class="aff-btn aff-btn-primary"

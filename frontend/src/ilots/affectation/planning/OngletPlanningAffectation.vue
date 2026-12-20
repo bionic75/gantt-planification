@@ -643,7 +643,7 @@ surReouverture(() => void ouvrir());
         @message="message = $event"
     />
     <FenetreImpression v-if="impression" @fermer="impression = false" />
-    <FenetreImpression v-if="roadmap" roadmap @fermer="roadmap = false" />
+    <FenetreImpression v-if="roadmap" roadmap sauvegarde @fermer="roadmap = false" />
     <FenetreMessage :message="message" @fermer="message = ''" />
 </template>
 
