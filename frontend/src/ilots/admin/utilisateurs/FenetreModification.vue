@@ -22,6 +22,7 @@ const champs = ref({
     is_super_admin: false,
     is_expert: false,
     is_user: false,
+    is_chef_projet: false,
     is_rh: false,
     actif: false
 });
@@ -44,6 +45,7 @@ watch(
             is_super_admin: u.is_super_admin === 1,
             is_expert: u.is_expert === 1,
             is_user: u.is_user === 1,
+            is_chef_projet: u.is_chef_projet === 1,
             is_rh: u.is_rh === 1,
             actif: u.actif === 1
         };
@@ -55,6 +57,7 @@ const PROFILS = [
     { cle: 'is_admin', id: 'editUserIsAdmin', libelle: 'Administrateur' },
     { cle: 'is_expert', id: 'editUserIsExpert', libelle: 'Expert' },
     { cle: 'is_user', id: 'editUserIsUser', libelle: 'Utilisateur' },
+    { cle: 'is_chef_projet', id: 'editUserIsChefProjet', libelle: 'Chef de projet' },
     { cle: 'is_rh', id: 'editProfileRh', libelle: 'RH' }
 ] as const;
 
@@ -73,6 +76,7 @@ async function enregistrer() {
         is_super_admin: c.is_admin && c.is_super_admin ? 1 : 0,
         is_expert: c.is_expert ? 1 : 0,
         is_user: c.is_user ? 1 : 0,
+        is_chef_projet: c.is_chef_projet ? 1 : 0,
         is_rh: c.is_rh ? 1 : 0,
         actif: c.actif ? 1 : 0
     };

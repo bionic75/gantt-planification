@@ -30,6 +30,7 @@ const LOGO = '/img/logo-ans.webp';
 const LIBELLES_PROFILS: Record<string, string> = {
     admin: 'Administrateur',
     expert: 'Expert Métier',
+    chef_projet: 'Chef de projet',
     rh: 'Ressources Humaines'
 };
 

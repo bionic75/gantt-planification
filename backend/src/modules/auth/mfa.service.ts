@@ -34,7 +34,7 @@ export function profileRequiresMfa(config: any, profile: string) {
     return (
         (profile === 'admin' && !!config.profileAdmin) ||
         (profile === 'expert' && !!config.profileExpert) ||
-        (profile === 'user' && !!config.profileUser)
+        ((profile === 'user' || profile === 'chef_projet') && !!config.profileUser)
     );
 }
 

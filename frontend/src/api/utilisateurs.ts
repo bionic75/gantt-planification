@@ -16,6 +16,7 @@ export interface Utilisateur {
     is_super_admin?: number;
     is_expert: number;
     is_user: number;
+    is_chef_projet?: number;
     is_rh: number;
     has_reporting_access: number;
     /** Peut être désigné sur le planning des astreintes HO ANS */
@@ -35,6 +36,7 @@ export interface DonneesCreation {
     is_super_admin?: boolean;
     is_expert: boolean;
     is_user: boolean;
+    is_chef_projet?: boolean;
     is_rh: boolean;
     resource_id: string | null;
     sendEmail: boolean;
@@ -51,6 +53,7 @@ export interface DonneesModification {
     is_super_admin?: number;
     is_expert: number;
     is_user: number;
+    is_chef_projet?: number;
     is_rh: number;
     actif: number;
 }

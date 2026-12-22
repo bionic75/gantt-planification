@@ -307,6 +307,9 @@ async function supprimer(u: Utilisateur) {
 .liste__badge--user {
     background-color: #3498db;
 }
+.liste__badge--chef_projet {
+    background-color: #16a085;
+}
 .liste__badge--rh {
     background-color: #8e44ad;
 }

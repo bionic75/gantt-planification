@@ -137,11 +137,46 @@ export function requireAffectationAccess(req: Request, res: Response, next: Next
 export function requireDeploiementsLecture(req: Request, res: Response, next: NextFunction) {
     if (rejectUnauthenticated(req, res)) return;
     const profil = req.session.activeProfile;
-    if (profil === 'expert' || profil === 'user') {
+    if (profil === 'expert' || profil === 'user' || profil === 'chef_projet') {
         touchSession(req.session.userId as number);
         return next();
     }
     return requireAffectationAccess(req, res, next);
+}
+
+/**
+ * Profil « Chef de projet » : planification et événements de l'application principale en lecture seule. À placer sur
+ * les routes qui modifient le planning ou les événements.
+ */
+export function rejectChefDeProjet(req: Request, res: Response, next: NextFunction) {
+    if (req.session.activeProfile === 'chef_projet') {
+        res.status(403).json({ error: 'Profil chef de projet : planification et événements en lecture seule' });
+        return;
+    }
+    next();
+}
+
+/**
+ * Déploiement géré par l'administrateur, ou par son chef de projet (profil « Chef de projet » actif, compte autorisé sur
+ * l'Aide à l'affectation). Identifiant du déploiement : paramètre « id » de la route.
+ */
+export function requireAdminOrChefDeProjetDuDeploiement(req: Request, res: Response, next: NextFunction) {
+    requireAffectationAccess(req, res, () => {
+        if (req.session.activeProfile === 'admin') return next();
+        if (req.session.activeProfile !== 'chef_projet') {
+            res.status(403).json({ error: 'Accès réservé aux administrateurs et aux chefs de projet du déploiement' });
+            return;
+        }
+        const id = Number(req.params.id);
+        const where = Number.isInteger(id) ? { id } : { id: -1 };
+        prisma.affectationProject
+            .findFirst({ where: { ...where, chef_projet_id: req.session.userId as number }, select: { id: true } })
+            .then(projet => {
+                if (projet) return next();
+                res.status(403).json({ error: "Vous n'êtes pas chef de projet de ce déploiement" });
+            })
+            .catch(() => res.status(403).json({ error: 'Accès refusé' }));
+    });
 }
 
 /**

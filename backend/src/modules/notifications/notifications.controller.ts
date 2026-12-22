@@ -218,7 +218,8 @@ export async function sendAssignmentEmails(req: Request, res: Response) {
 /** Demande d'affectation par email aux experts choisis (réponse immédiate, envoi en arrière-plan) */
 export async function requestAssignment(req: Request, res: Response) {
     // Même règle que l'interface : demande d'affectation réservée aux profils administrateur et utilisateur
-    if (req.session.activeProfile !== 'admin' && req.session.activeProfile !== 'user') {
+    const profil = req.session.activeProfile;
+    if (profil !== 'admin' && profil !== 'user' && profil !== 'chef_projet') {
         throw forbidden("Demande d'affectation non autorisée pour ce profil");
     }
     const { expertIds, subject, startDate, startPeriod, endDate, endPeriod, message } = req.body;

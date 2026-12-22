@@ -91,6 +91,7 @@ const lieu = (e: Evenement) => ev.localisations.find(l => l.id === e.location_id
                     <td>{{ nomCreateur(e) }}</td>
                     <td class="ev-tab__actions">
                         <button
+                            v-if="!ev.lectureSeule"
                             type="button"
                             class="ev-tab__bouton ev-tab__bouton--modifier"
                             title="Modifier l'événement"

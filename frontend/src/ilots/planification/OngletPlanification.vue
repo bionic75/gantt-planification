@@ -239,6 +239,10 @@ async function executerAffectation(c: Cellule) {
 
 async function clic(ligne: LigneCellule, ressource: Ressource, jour: JourGrille, periode: Periode) {
     const ctx = await contexte();
+    if (ctx.profil === 'chef_projet') {
+        message.value = MESSAGES.lectureSeule;
+        return;
+    }
     const c: Cellule = { ressource, date: jour.date, periode };
     const historique = p.historiqueMad[ressource.id];
     if (ligne === 'disponibilite') {

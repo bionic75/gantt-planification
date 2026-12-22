@@ -38,6 +38,16 @@ export const ACCES_PAR_DEFAUT: ConfigOnglets = {
         astreintesGestion: true,
         tripadvisor: true
     },
+    chef_projet: {
+        resources: false,
+        evenements: true,
+        planning: true,
+        cra: false,
+        reporting: false,
+        admin: false,
+        astreintesGestion: true,
+        tripadvisor: true
+    },
     rh: {
         resources: true,
         evenements: false,
@@ -96,7 +106,7 @@ export interface AccesAccueil {
     evenements: boolean;
     cra: boolean;
     affectation: boolean;
-    /** Frise des déploiements en cours de l'Accueil : accès à l'Aide à l'affectation, Expert métier et Utilisateur */
+    /** Frise des déploiements en cours de l'Accueil : accès à l'Aide à l'affectation, Expert métier, Utilisateur et Chef de projet */
     deploiements: boolean;
     /** « Afficher la Roadmap de déploiement » : comme la lecture des déploiements (comptes de l'Aide à l'affectation, Expert métier, Utilisateur) */
     roadmap: boolean;
@@ -126,13 +136,13 @@ export function accesDe(config: ConfigOnglets | null, s: Session): AccesAccueil 
         astreintes: p === 'expert' && peut(config, p, 'astreintesGestion'),
         cra: craVisible(config, s),
         affectation: applications.includes('affectation'),
-        deploiements: applications.includes('affectation') || p === 'expert' || p === 'user',
-        roadmap: applications.includes('affectation') || p === 'expert' || p === 'user',
+        deploiements: applications.includes('affectation') || p === 'expert' || p === 'user' || p === 'chef_projet',
+        roadmap: applications.includes('affectation') || p === 'expert' || p === 'user' || p === 'chef_projet',
         rida: applications.includes('rida'),
         deplacements: applications.includes('deplacements'),
         ressource: !!s.resourceId,
         gestionAstreintes: (p === 'admin' || p === 'expert') && peut(config, p, 'astreintesGestion'),
-        demandeAffectation: p === 'admin' || p === 'user'
+        demandeAffectation: p === 'admin' || p === 'user' || p === 'chef_projet'
     };
 }
 

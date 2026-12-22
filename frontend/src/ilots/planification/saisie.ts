@@ -35,6 +35,7 @@ export type Resultat =
     { ignore: true } | { erreur: string } | { changements: Changements; suivi: Suivi | null };
 
 export const MESSAGES = {
+    lectureSeule: 'Profil Chef de projet : le planning est en lecture seule.',
     dispoInterdite:
         "Vous n'avez pas les droits pour modifier la disponibilité. Seuls Admin et Expert peuvent le faire.",
     horsMad: 'Cette date est hors de la période de MAD de cette ressource',

@@ -14,7 +14,7 @@ const isOtherResource = (req: Request, resourceId: unknown) =>
 
 /** Profil « utilisateur » : pas de remise à zéro d'un mois */
 export function rejectReadOnlyProfile(req: Request, res: Response, next: import('express').NextFunction) {
-    if (req.session.activeProfile === 'user') {
+    if (req.session.activeProfile === 'user' || req.session.activeProfile === 'chef_projet') {
         return res.status(403).json({ error: 'Profil utilisateur : remise à zéro non autorisée' });
     }
     next();

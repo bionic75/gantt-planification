@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import {
     requireAdmin,
+    requireAdminOrChefDeProjetDuDeploiement,
     requireAffectationAccess,
     requireAuth,
     requireDeploiementsLecture
@@ -42,6 +43,8 @@ router.get('/affectation/projects', requireDeploiementsLecture, h(ctrl.listProje
 router.post('/affectation/projects', requireAdmin, h(ctrl.createProject));
 router.put('/affectation/projects/:id', requireAdmin, h(ctrl.updateProject));
 router.delete('/affectation/projects/:id', requireAdmin, h(ctrl.deleteProject));
+// Ressources nécessaires par activité : administrateur, ou chef de projet de ce déploiement
+router.put('/affectation/projects/:id/needed', requireAdminOrChefDeProjetDuDeploiement, h(ctrl.setNeeded));
 // Historique et correspondance : onglet Administration de l'application (administrateur)
 router.get('/affectation/projects/:id/history', requireAffectationAccess, requireAdmin, h(ctrl.history));
 
@@ -149,8 +152,13 @@ router.put('/affectation/asana/links', requireAdmin, h(asana.setLink));
 router.post('/affectation/asana/preview', requireAdmin, h(asana.preview));
 router.post('/affectation/asana/apply', requireAdmin, h(asana.apply));
 router.post('/affectation/asana/refresh-all', requireAdmin, h(asana.refreshAll));
-router.post('/affectation/projects/:id/asana-refresh', requireAdmin, h(asana.refreshOne));
-router.post('/affectation/projects/:id/asana-conflicts', requireAdmin, h(asana.resolveConflicts));
+// Rafraîchissement d'un déploiement : administrateur, ou chef de projet de ce déploiement
+router.post('/affectation/projects/:id/asana-refresh', requireAdminOrChefDeProjetDuDeploiement, h(asana.refreshOne));
+router.post(
+    '/affectation/projects/:id/asana-conflicts',
+    requireAdminOrChefDeProjetDuDeploiement,
+    h(asana.resolveConflicts)
+);
 router.get('/affectation/projects/:id/asana-tasks', requireAdmin, h(asana.tasks));
 router.put('/affectation/projects/:id/asana-overrides', requireAdmin, h(asana.saveOverrides));
 

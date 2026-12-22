@@ -53,6 +53,7 @@ export const ONGLETS: Array<[string, string]> = (
 export const PROFILS: Array<[string, string]> = [
     ['admin', 'Administrateur'],
     ['user', 'Utilisateur'],
+    ['chef_projet', 'Chef de projet'],
     ['rh', 'RH'],
     ['expert', 'Expert métier']
 ];

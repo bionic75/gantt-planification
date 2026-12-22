@@ -391,3 +391,38 @@ export function trierRoadmaps(lignes: RoadmapSauvegardee[], colonne: ColonneRoad
             b.id - a.id
     );
 }
+
+/** Critères de tri des déploiements (Administration) */
+export type CritereTriDeploiement = 'defaut' | 'projet' | 'chef' | 'mise_en_service';
+export const CRITERES_TRI_DEPLOIEMENTS: ReadonlyArray<[CritereTriDeploiement, string]> = [
+    ['defaut', 'Ordre d’origine'],
+    ['projet', 'Nom du projet'],
+    ['chef', 'Chef de projet'],
+    ['mise_en_service', 'Date de mise en service']
+];
+
+/**
+ * Déploiements triés selon un critère, croissant ou décroissant. Les valeurs absentes (chef de projet non défini, pas
+ * de date de mise en service) restent en fin de liste dans les deux sens ; à valeur égale, l'ordre d'origine est gardé.
+ */
+export function trierDeploiements<T extends Deploiement>(
+    liste: readonly T[],
+    critere: CritereTriDeploiement,
+    sens: 'asc' | 'desc'
+): T[] {
+    if (critere === 'defaut') return [...liste];
+    const cle = (p: T): string => {
+        if (critere === 'projet') return p.samu_name ?? '';
+        if (critere === 'chef') return p.chef_projet_nom ?? '';
+        return p.date_mise_en_service ?? '';
+    };
+    const facteur = sens === 'asc' ? 1 : -1;
+    return liste
+        .map((p, i) => ({ p, i, k: cle(p).trim() }))
+        .sort((a, b) => {
+            if (!a.k !== !b.k) return a.k ? -1 : 1;
+            const c = a.k.localeCompare(b.k, 'fr', { sensitivity: 'base', numeric: true });
+            return c ? c * facteur : a.i - b.i;
+        })
+        .map(x => x.p);
+}

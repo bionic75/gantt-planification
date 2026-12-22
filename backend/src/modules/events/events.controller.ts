@@ -1,3 +1,4 @@
+import { badRequest } from '../../lib/http-error.ts';
 import { formatDateFR } from '../../lib/utils.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { samuNumber } from '../../lib/samu.ts';
@@ -13,8 +14,29 @@ const userId = (req: Request) => req.session.userId as number;
 
 // ---------- Types d'événements ----------
 
+/**
+ * Types réservés à l'Aide à l'affectation opérationnelle : ceux des activités des déploiements (mise en service, mise en
+ * production, réunion de lancement, visites, test des prérequis, VFT, formation, accompagnement), d'après la
+ * correspondance activités / types ; jamais le type « Autre(s) ». Leurs événements ne se créent pas depuis
+ * l'application principale.
+ */
+async function typesReserves(): Promise<Set<number>> {
+    const ids = Object.values(await affectation.affStageTypeMap()).filter((id): id is number => !!id);
+    const autres = (await service.listTypes()).filter(t => t.is_other).map(t => t.id);
+    return new Set(ids.filter(id => !autres.includes(id)));
+}
+
+/** Création refusée pour un type réservé à l'Aide à l'affectation */
+async function refuserTypeReserve(typeId: unknown) {
+    if (!(Number(typeId) > 0) || !(await typesReserves()).has(Number(typeId))) return;
+    throw badRequest(
+        "Ce type d'événement ne peut être créé que depuis l'application « Aide à l'affectation opérationnelle »"
+    );
+}
+
 export async function listTypes(req: Request, res: Response) {
-    res.json({ types: await service.listTypes() });
+    const reserves = await typesReserves();
+    res.json({ types: (await service.listTypes()).map(t => ({ ...t, reserve_affectation: reserves.has(t.id) })) });
 }
 
 export async function createType(req: Request, res: Response) {
@@ -89,6 +111,7 @@ export async function adminCreate(req: Request, res: Response) {
 
 /** Création depuis la planification : participants et personnes sollicitées prévenus, notification Teams */
 export async function create(req: Request, res: Response) {
+    await refuserTypeReserve(req.body?.type_id);
     const { id, period } = await service.createEvent(req.body, userId(req), { withResourceRequest: true });
     const { startDate, endDate, label, participants } = req.body;
     await notifyEventCreated(req.body, userId(req));

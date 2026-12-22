@@ -1,6 +1,6 @@
 // Types des réponses de l'API utilisées par l'interface Vue
 
-export type Profil = 'admin' | 'expert' | 'user' | 'rh';
+export type Profil = 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
 
 /** GET /api/check-session (backend/src/modules/auth/auth.controller.ts, checkSession) */
 export interface Session {
@@ -21,6 +21,8 @@ export interface Session {
     is_super_admin?: boolean;
     is_expert: boolean;
     is_user: boolean;
+    /** Profil « Chef de projet » détenu par le compte */
+    is_chef_projet?: boolean;
     is_rh: boolean;
     astreinte_volontaire: boolean;
     astreinte_date_activation: string | null;

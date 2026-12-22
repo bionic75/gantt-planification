@@ -139,6 +139,7 @@ const styleEtiquette = computed(() => ({
                     <AppIcone name="hand" :scale="0.85" class="ev-fiche__icone" />Me retirer
                 </button>
                 <button
+                    v-if="!ev.lectureSeule"
                     type="button"
                     class="ev-fiche__bouton ev-fiche__bouton--modifier"
                     title="Modifier l'événement"

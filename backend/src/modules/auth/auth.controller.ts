@@ -62,6 +62,7 @@ const PROFILE_LABELS: Record<string, string> = {
     admin: 'Administrateur',
     expert: 'Expert métier',
     user: 'Utilisateur',
+    chef_projet: 'Chef de projet',
     rh: 'RH'
 };
 
@@ -120,6 +121,7 @@ async function completeLogin(req: Request, res: Response, user: any, profile: Pr
             is_super_admin: user.is_admin === 1 && user.is_super_admin === 1,
             is_expert: user.is_expert === 1,
             is_user: user.is_user === 1,
+            is_chef_projet: user.is_chef_projet === 1,
             is_rh: user.is_rh === 1,
             astreinte_volontaire: user.astreinte_volontaire === 1,
             astreinte_date_activation: user.astreinte_date_activation || null,
@@ -243,6 +245,7 @@ export async function checkSession(req: Request, res: Response) {
         is_super_admin: userData?.is_admin === 1 && userData?.is_super_admin === 1,
         is_expert: userData?.is_expert === 1,
         is_user: userData?.is_user === 1,
+        is_chef_projet: userData?.is_chef_projet === 1,
         is_rh: userData?.is_rh === 1,
         astreinte_volontaire: userData?.astreinte_volontaire === 1,
         astreinte_date_activation: userData?.astreinte_date_activation || null,

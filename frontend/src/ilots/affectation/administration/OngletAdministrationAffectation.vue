@@ -12,7 +12,14 @@ import { fournirConfirmation } from '@/composants/confirmation';
 import { surReouverture } from '@/ilots/activation';
 import { ecouter, emettre } from '@/evenements';
 import { useAsanaStore } from '../asana/magasin';
-import { fondEtape, frise, typeDeploiement } from './administration';
+import {
+    CRITERES_TRI_DEPLOIEMENTS,
+    fondEtape,
+    frise,
+    trierDeploiements,
+    typeDeploiement,
+    type CritereTriDeploiement
+} from './administration';
 import CarteAdministration from './CarteAdministration.vue';
 import CarteConnexionAsana from './CarteConnexionAsana.vue';
 import CarteCorrespondance from './CarteCorrespondance.vue';
@@ -42,6 +49,9 @@ function annoncer(texte: string, erreur = false, duree = 4000) {
 }
 
 const etapes = computed(() => magasin.config?.stages ?? []);
+const critereTri = ref<CritereTriDeploiement>('defaut');
+const sensTri = ref<'asc' | 'desc'>('asc');
+const deploiementsTries = computed(() => trierDeploiements(magasin.deploiements, critereTri.value, sensTri.value));
 const fond = (k: string) => fondEtape(magasin.couleurs, magasin.motifs, k);
 const frises = computed(() => {
     const cfg = magasin.config;
@@ -136,6 +146,24 @@ surReouverture(() => void magasin.charger());
         <div id="affLegend" class="aff-legend">
             <span v-for="st in etapes" :key="st.key"><i :style="fond(st.key)"></i>{{ st.label }}</span>
         </div>
+        <div class="aff-tri-deploiements">
+            <label for="affTriCritere">Trier par</label>
+            <select id="affTriCritere" v-model="critereTri" data-testid="tri-critere">
+                <option v-for="[valeur, libelle] in CRITERES_TRI_DEPLOIEMENTS" :key="valeur" :value="valeur">
+                    {{ libelle }}
+                </option>
+            </select>
+            <select
+                id="affTriSens"
+                v-model="sensTri"
+                :disabled="critereTri === 'defaut'"
+                aria-label="Sens du tri"
+                data-testid="tri-sens"
+            >
+                <option value="asc">Croissant ↑</option>
+                <option value="desc">Décroissant ↓</option>
+            </select>
+        </div>
         <div id="affProjects">
             <p v-if="magasin.erreur" class="aff-error aff-proj-erreur">Chargement impossible : {{ magasin.erreur }}</p>
             <p v-else-if="!magasin.charge" class="aff-muted aff-proj-vide">Chargement…</p>
@@ -143,7 +171,7 @@ surReouverture(() => void magasin.charger());
                 Aucun déploiement pour le moment. Cliquez sur « Nouveau déploiement » pour commencer.
             </p>
             <template v-else>
-                <div v-for="p in magasin.deploiements" :key="p.id" class="aff-proj">
+                <div v-for="p in deploiementsTries" :key="p.id" class="aff-proj">
                     <div>
                         <div class="aff-proj-name">
                             {{ p.samu_name

@@ -693,3 +693,41 @@ body.aff-resizing * {
     opacity: 0.45;
     cursor: not-allowed;
 }
+.aff-rowneeded {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #b7d3ee;
+    background: #fff;
+    color: #1d70b7;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.7;
+    transition:
+        opacity 0.15s,
+        background 0.15s;
+}
+.aff-rowneeded svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.aff-rowneeded:hover,
+.aff-rowneeded:focus,
+#affectationContainer table.aff-plan-table tbody th.sam:hover .aff-rowneeded {
+    opacity: 1;
+}
+.aff-rowneeded:hover {
+    background: #e8f2fb;
+    border-color: #1d70b7;
+}

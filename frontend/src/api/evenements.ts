@@ -13,6 +13,8 @@ export interface TypeEvenement {
     text_color: string;
     border_color: string;
     is_other: number | boolean;
+    /** Type d'une activité de déploiement : événements créés depuis l'Aide à l'affectation seulement */
+    reserve_affectation?: boolean;
 }
 
 export interface ParticipantInterne {

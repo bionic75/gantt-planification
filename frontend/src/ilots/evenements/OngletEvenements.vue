@@ -45,10 +45,13 @@ onBeforeUnmount(arreter);
 
 <template>
     <h2>Événements / Cartographie</h2>
-    <p class="ev-onglet__intro">Créez des événements qui s'afficheront sur le planning</p>
+    <p v-if="!ev.lectureSeule" class="ev-onglet__intro">Créez des événements qui s'afficheront sur le planning</p>
+    <p v-else class="ev-onglet__intro" data-testid="evenements-lecture-seule">
+        Profil Chef de projet : les événements sont en lecture seule
+    </p>
     <AppAlert v-if="ev.message" :type="ev.message.type" class="ev-onglet__message" :description="ev.message.texte" />
     <AppAlert v-if="erreur" type="error" :description="erreur" />
-    <FormulaireEvenement />
+    <FormulaireEvenement v-if="!ev.lectureSeule" />
     <ParametrageDeploiements v-if="ev.estAdmin" />
     <div class="ev-onglet__carte">
         <button type="button" class="ev-onglet__bouton-carte" @click="carte = true">

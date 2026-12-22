@@ -28,6 +28,7 @@ const PROFILS = [
     { cle: 'is_admin', id: 'adminProfileAdmin', libelle: 'Administrateur' },
     { cle: 'is_expert', id: 'adminProfileExpert', libelle: 'Expert Métier' },
     { cle: 'is_user', id: 'adminProfileUser', libelle: 'Utilisateur' },
+    { cle: 'is_chef_projet', id: 'adminProfileChefProjet', libelle: 'Chef de projet' },
     { cle: 'is_rh', id: 'adminProfileRh', libelle: 'RH' }
 ] as const;
 
