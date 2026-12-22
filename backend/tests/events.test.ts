@@ -1,7 +1,7 @@
 // Événements personnalisés : types, création, participants, inscription, recherche, reprise des données
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, startServer } from './helpers/server.ts';
-import { createExpert, createUser, loginAs } from './helpers/fixtures.ts';
+import { createExpert, createUser, loginAs, rendreDisponible } from './helpers/fixtures.ts';
 import { startSmtpSink } from './helpers/smtp-sink.ts';
 import type { TestServer } from './helpers/server.ts';
 import type { Client } from './helpers/client.ts';
@@ -122,7 +122,7 @@ describe('événements', () => {
         expect(event).toMatchObject({
             start_date: '2025-07-02',
             end_date: '2025-07-03',
-            period: 'FULL', // demi-journée seulement pour un événement d'un jour
+            period: 'AM', // matin ou après-midi sur chaque jour de la période
             type_id: type.id,
             type_long: type.label_long,
             creator_prenom: 'Système',
@@ -249,21 +249,28 @@ describe('événements', () => {
         expect(r.data.events[0].participants.map((p: any) => p.user_id).sort()).toEqual([a.id, b.id].sort());
     });
 
-    it("inscription d'un expert : participant ajouté et planification mise à jour", async () => {
+    it("inscription d'un expert : participant ajouté, demi-journées en « 2 / 9 - Événement » (2 - 2 exigé)", async () => {
         const { user, resource } = await createExpert(admin);
         const expert = await loginAs(server, user, 'expert');
         const key = (type: any, date: string, period: any) => `${resource.id}_${type}_${date}_${period}`;
-        // Demi-journée déjà affectée : conservée
-        await admin.post('/api/schedule', { [key('activity', '2025-08-05', 'PM')]: '5' });
         const eventId = await adminCreate({ startDate: '2025-08-04', endDate: '2025-08-05' });
+        // Planification non renseignée : inscription refusée, aucun participant
+        const refus = await expert.post(`/api/my-custom-events/${eventId}/join`);
+        expect(refus.status).toBe(400);
+        expect((await findEvent(eventId)).participants).toEqual([]);
+        // Demi-journée déjà affectée : refus aussi
+        await rendreDisponible(admin, resource.id, '2025-08-04', '2025-08-05');
+        await admin.post('/api/schedule', { [key('activity', '2025-08-05', 'PM')]: '5' });
+        expect((await expert.post(`/api/my-custom-events/${eventId}/join`)).status).toBe(400);
+        await admin.post('/api/schedule', { [key('activity', '2025-08-05', 'PM')]: '2' });
 
         const r = await expert.post(`/api/my-custom-events/${eventId}/join`);
         expect(r.data).toMatchObject({ success: true, planningUpdated: true, isExpert: true });
         expect(r.data.planningUpdates).toHaveLength(4);
         const schedule = (await admin.get('/api/schedule')).data;
         expect(schedule[key('available', '2025-08-04', 'AM')]).toBe('2');
-        expect(schedule[key('activity', '2025-08-04', 'AM')]).toBe('8');
-        expect(schedule[key('activity', '2025-08-05', 'PM')]).toBe('5');
+        expect(schedule[key('activity', '2025-08-04', 'AM')]).toBe('9');
+        expect(schedule[key('activity', '2025-08-05', 'PM')]).toBe('9');
 
         const again = await expert.post(`/api/my-custom-events/${eventId}/join`);
         expect(again.data.planningUpdated).toBe(false);
@@ -318,8 +325,9 @@ describe('événements', () => {
     });
 
     it('« Me retirer » : l’utilisateur quitte les participants', async () => {
-        const { user } = await createExpert(admin);
+        const { user, resource } = await createExpert(admin);
         const expert = await loginAs(server, user, 'expert');
+        await rendreDisponible(admin, resource.id, '2025-09-01', '2025-09-01');
         const eventId = await adminCreate({ startDate: '2025-09-01', endDate: '2025-09-01' });
         await expert.post(`/api/my-custom-events/${eventId}/join`);
         expect((await findEvent(eventId)).participants.map((p: any) => p.user_id)).toEqual([user.id]);

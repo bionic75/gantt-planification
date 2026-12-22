@@ -235,6 +235,9 @@ export async function allSpecialDates() {
             .sort((a, b) => cmp(a.nom, b.nom) || cmp(a.prenom, b.prenom) || a.id - b.id)
             .map(u => `${u.prenom || ''} ${(u.nom || '').toUpperCase()}`.trim());
         if (names.length) config.participants = names;
+        // Comptes participants : la planification y relie les demi-journées « 9 - Événement » à l'événement
+        const comptes = participations.filter(p => p.event_id === e.id).map(p => p.user_id);
+        if (comptes.length) config.participantIds = comptes;
         result.push({ date: e.start_date, endDate: e.end_date, summary: e.label, period: e.period || 'FULL', config });
     }
     console.log(`📅 Dates particulières chargées: ${result.length} (ICS + personnalisés)`);

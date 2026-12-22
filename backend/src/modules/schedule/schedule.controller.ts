@@ -1,4 +1,4 @@
-import { badRequest, forbidden } from '../../lib/http-error.ts';
+import { badRequest, conflict, forbidden } from '../../lib/http-error.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { notifierAffectations } from '../notifications/notifications.service.ts';
 import * as service from './schedule.service.ts';
@@ -53,6 +53,11 @@ async function notifierExperts(cells: Array<{ key: string; value: unknown }>, re
     );
 }
 
+/** Les demi-journées liées à un événement ne se modifient que depuis l'événement */
+async function refuserCellulesLiees(updates: Array<{ key: string; value: unknown }>) {
+    if ((await service.modificationsVerrouillees(updates)).length) throw conflict(service.MESSAGE_CELLULE_EVENEMENT);
+}
+
 /**
  * Enregistre des cellules { clé: valeur }. Les cellules d'une autre ressource sont ignorées pour un expert.
  */
@@ -67,6 +72,7 @@ export async function save(req: Request, res: Response) {
         const retenues = await service.cellulesUtilisateur(allowed.map(([key, value]) => ({ key, value })));
         allowed = retenues.map(({ key, value }) => [key, value]);
     }
+    await refuserCellulesLiees(allowed.map(([key, value]) => ({ key, value })));
     // Une modification faite par l'expert sur sa ligne ne lui est pas notifiée
     await Promise.all(
         allowed.map(([key, value]) => service.upsertCellWithNotification(key, value, profile !== 'expert'))
@@ -95,6 +101,7 @@ export async function saveBatch(req: Request, res: Response) {
 
     updates = updates.filter(({ key }) => !isOtherResource(req, service.parseKey(key).resourceId));
     if (req.session.activeProfile === 'user') updates = await service.cellulesUtilisateur(updates);
+    await refuserCellulesLiees(updates);
     const deletions = updates.filter(({ value }) => value === null).map(({ key }) => key);
     // Seules les cellules modifiées sont écrites et journalisées (l'ancien écran envoyait le planning complet)
     const changed = await service.changedCells(updates.filter(({ value }) => value !== null));

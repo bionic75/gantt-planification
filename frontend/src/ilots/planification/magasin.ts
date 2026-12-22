@@ -173,9 +173,13 @@ export const usePlanificationStore = defineStore('planification', () => {
         if (chargement) fn();
     };
     const arrets = [
+        // Un événement écrit (ou libère) les demi-journées « 9 - Événement » de ses participants experts
         ecouter(
             'evenements-modifies',
-            siCharge(() => void chargerDates())
+            siCharge(() => {
+                void chargerDates();
+                void chargerPlanning();
+            })
         ),
         ecouter(
             'dates-particulieres-modifiees',

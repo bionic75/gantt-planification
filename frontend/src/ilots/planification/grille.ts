@@ -140,7 +140,8 @@ export const LIBELLES_AFFECTATION: Record<string, string> = {
     5: '📄 ANS (Déploiement)',
     6: '👨‍🏫 ANS (Dev. usages)',
     7: '☑️ Qualification',
-    8: '📖 Divers'
+    8: '📖 Divers',
+    9: '🔗 Événement'
 };
 
 const COULEURS_AFFECTATION: Record<string, string> = {
@@ -151,7 +152,8 @@ const COULEURS_AFFECTATION: Record<string, string> = {
     5: '#3498db',
     6: '#2980b9',
     7: '#e74c3c',
-    8: '#16a085'
+    8: '#16a085',
+    9: '#5c6bc0'
 };
 
 export const couleurDispo = (dispo: string) => (dispo === '1' ? '#95a5a6' : dispo === '3' ? '#00bcd4' : '#27ae60');
@@ -430,4 +432,25 @@ export function couleurMadVolante(restants: number, max: number): string {
     if (restants <= max * 0.2) return '#e53935';
     if (restants <= max * 0.5) return '#fb8c00';
     return '#6a1b9a';
+}
+
+/**
+ * Événement auquel est liée une demi-journée « 9 - Événement » : celui dont l'expert (compte) est participant, qui couvre
+ * la date et la demi-journée
+ */
+export function evenementLieDe(
+    dates: DateParticuliere[],
+    compteId: number | undefined,
+    date: string,
+    periode: Periode
+): { id: number; libelle: string } | null {
+    if (compteId == null) return null;
+    for (const d of dates) {
+        const c = d.config;
+        if (!c?.eventId || !c.participantIds?.includes(compteId)) continue;
+        if (date < d.date || date > (d.endDate || d.date)) continue;
+        if ((d.period || 'FULL') !== 'FULL' && d.period !== periode) continue;
+        return { id: c.eventId, libelle: c.label || d.summary || 'Événement' };
+    }
+    return null;
 }

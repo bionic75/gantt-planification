@@ -19,6 +19,7 @@ import {
     pastilleAstreinte,
     ressourcesAffichees,
     ressourcesDispoAns,
+    evenementLieDe,
     semainesDuMois
 } from './grille';
 
@@ -266,5 +267,25 @@ describe('disponibles pour l’ANS (2 / 2)', () => {
 
     it('sans donnée : cellule par défaut (1 / 1), donc aucune ressource', () => {
         expect(ressourcesDispoAns([a, b], {}, jours, {})).toEqual([]);
+    });
+});
+
+describe('événement lié à une demi-journée « 9 »', () => {
+    const date = (extra: Record<string, unknown>) =>
+        ({
+            date: '2027-05-10',
+            endDate: '2027-05-11',
+            period: 'FULL',
+            summary: 'Congrès',
+            config: { eventId: 7, label: 'Congrès SFMU', participantIds: [3, 4] },
+            ...extra
+        }) as never;
+    it('trouve l’événement du participant couvrant la date et la demi-journée', () => {
+        expect(evenementLieDe([date({})], 3, '2027-05-11', 'PM')).toEqual({ id: 7, libelle: 'Congrès SFMU' });
+        expect(evenementLieDe([date({})], 9, '2027-05-11', 'PM')).toBeNull();
+        expect(evenementLieDe([date({})], 3, '2027-05-12', 'AM')).toBeNull();
+        expect(evenementLieDe([date({ period: 'AM' })], 3, '2027-05-10', 'PM')).toBeNull();
+        expect(evenementLieDe([date({ period: 'AM' })], 3, '2027-05-10', 'AM')?.id).toBe(7);
+        expect(evenementLieDe([date({})], undefined, '2027-05-10', 'AM')).toBeNull();
     });
 });

@@ -1,6 +1,14 @@
 // Onglet Événements : formulaire (création, modification), liste par année et mois, droits, exports, localisation
 import { expect } from '@playwright/test';
-import { adminApi, creerEvenement, lireEvenement, nettoyerMoisExpert } from '../support/donnees.ts';
+import {
+    adminApi,
+    cle,
+    creerEvenement,
+    jours,
+    lireEvenement,
+    nettoyerMoisExpert,
+    ressourceExpert
+} from '../support/donnees.ts';
 import { Given, Then, When } from '../support/fixtures.ts';
 import { action, confirmer, telecharger } from '../support/interface.ts';
 
@@ -104,8 +112,8 @@ Then(
     }
 );
 
-Then("le choix de la demi-journée n'est pas proposé", async ({ monde }) => {
-    await expect(monde.page.locator('#myEventPeriodAM')).toBeHidden();
+Then('le choix de la demi-journée est proposé', async ({ monde }) => {
+    await expect(monde.page.locator('#myEventPeriodSection')).toBeVisible();
 });
 
 When('je choisis la demi-journée {string}', async ({ monde }, choix) => {
@@ -241,6 +249,23 @@ When("je me retire de l'événement de test", async ({ monde }) => {
         .getByRole('button', { name: /Me retirer/ })
         .click();
 });
+
+/** Seul un expert en « 2 - 2 » sur la période est proposé comme participant ; le mois est remis à zéro en fin de scénario */
+Given(
+    "l'expert de test est disponible (2 - 2) du {string} au {string}",
+    async ({ monde }, debut: string, fin: string) => {
+        const { resourceId } = await ressourceExpert(monde);
+        const cellules: Record<string, string> = {};
+        for (const j of jours(debut, fin))
+            for (const p of ['AM', 'PM'] as const) {
+                cellules[cle(resourceId, 'available', j, p)] = '2';
+                cellules[cle(resourceId, 'activity', j, p)] = '2';
+            }
+        await (await adminApi(monde)).ok('POST', '/api/schedule', cellules);
+        const [annee, mois] = debut.split('-').map(Number);
+        await nettoyerMoisExpert(monde, annee as number, (mois as number) - 1);
+    }
+);
 
 Given("la planification de l'expert de mai 2031 sera remise à zéro", async ({ monde }) => {
     await nettoyerMoisExpert(monde, 2031, 4);

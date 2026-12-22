@@ -45,8 +45,17 @@ export const MESSAGES = {
     localisationConges: 'La ressource est en congés ce jour. Aucune modification de localisation possible.',
     localisationDispo: 'Vous devez d\'abord indiquer "Disponible pour l\'ANS" (choix 2) dans la ligne Disponibilité',
     localisationIndispo: 'Vous ne pouvez pas définir une localisation pour une activité "Indisponible"',
-    samuObligatoire: 'Veuillez sélectionner un SAMU'
+    samuObligatoire: 'Veuillez sélectionner un SAMU',
+    evenementLie:
+        "🔗 Cette demi-journée est liée à un événement : elle ne se modifie plus ici. Passez par l'événement, dans l'onglet « Événements / Cartographie »."
 };
+
+/** Demi-journée posée par un événement (activité « 9 - Événement ») : verrouillée dans la grille */
+export const estLieeEvenement = (
+    planning: Record<string, string>,
+    ressourceId: number,
+    c: { date: string; periode: Periode }
+) => planning[cleCellule(ressourceId, 'activity', c.date, c.periode)] === '9';
 
 const quotaAtteint = (joursMax: number) =>
     `Quota MAD volante atteint : ${joursMax} jour(s) maximum déjà consommés sur la période de MAD volante.`;
