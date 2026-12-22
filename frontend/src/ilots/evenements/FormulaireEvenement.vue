@@ -359,15 +359,16 @@ const styleType = computed(() =>
                     detaille
                     :couleurs="COULEURS_PARTICIPANTS"
                 />
-                <p v-if="participantsIndisponibles.length" class="ev-form__alerte-dispo" role="alert">
-                    Non disponible(s) (2 - 2) sur cette période :
-                    {{ participantsIndisponibles.map(nomParticipant).join(', ') }}.
-                </p>
-                <p v-else-if="datesSaisies" class="ev-form__aide">
-                    Les experts proposés sont ceux en « 2 - En attente d'affectation » sur toute la période ; leurs
-                    demi-journées passent à « 9 - Événement ».
-                </p>
             </div>
+
+            <p v-if="participantsIndisponibles.length" class="ev-form__alerte-dispo" role="alert">
+                Non disponible(s) (2 - 2) sur cette période :
+                {{ participantsIndisponibles.map(nomParticipant).join(', ') }}.
+            </p>
+            <p v-else-if="datesSaisies" class="ev-form__aide">
+                Les experts proposés sont ceux en « 2 - En attente d'affectation » sur toute la période ; leurs
+                demi-journées passent à « 9 - Événement ».
+            </p>
 
             <div class="ev-form__localisation">
                 <label for="myEventLocationId" class="ev-form__libelle">📍 Localisation</label>

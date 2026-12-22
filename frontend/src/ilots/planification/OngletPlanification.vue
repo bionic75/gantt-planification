@@ -616,7 +616,7 @@ surReouverture(() => {
                     </div>
                 </div>
                 <div class="legend-section">
-                    <div class="legend-section-title">AFFECTATION (5-8)</div>
+                    <div class="legend-section-title">Affectation (5-9)</div>
                     <div class="legend-items gp-planif__legende-items">
                         <div
                             class="legend-item gp-planif__legende-item"
