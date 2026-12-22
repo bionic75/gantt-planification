@@ -269,7 +269,7 @@ describe('paramètres et configuration', () => {
         expect(tab.data.config.admin.admin).toBe(true); // jamais retiré à l'administrateur
         expect((await admin.get('/api/tab-access')).data).toMatchObject({
             config: { user: { cra: true } },
-            profiles: ['admin', 'user', 'rh', 'expert']
+            profiles: ['admin', 'user', 'chef_projet', 'rh', 'expert']
         });
         expect((await admin.put('/api/tab-access', {})).status).toBe(400);
 

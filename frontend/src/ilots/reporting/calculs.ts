@@ -208,7 +208,15 @@ export function couleursEvenement(e: EvenementTrouve) {
 // ── Connexions ────────────────────────────────────────────────────────────
 
 export const libelleProfil = (p: string) =>
-    p === 'admin' ? 'Administrateur' : p === 'expert' ? 'Expert Métier' : p === 'rh' ? 'RH' : 'Utilisateur';
+    p === 'admin'
+        ? 'Administrateur'
+        : p === 'expert'
+          ? 'Expert Métier'
+          : p === 'rh'
+            ? 'RH'
+            : p === 'chef_projet'
+              ? 'Chef de projet'
+              : 'Utilisateur';
 
 /** Horodatage UTC du serveur → « JJ/MM/AAAA HH:MM » à Paris */
 export function dateConnexion(brut: string | null) {

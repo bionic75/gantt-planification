@@ -59,6 +59,19 @@ describe('ZoneUtilisateur', () => {
         expect(w.find('#analyseProfileSwitcher').exists()).toBe(false);
     });
 
+    it('compte Utilisateur et Chef de projet : les deux profils proposés, libellé du profil actif', () => {
+        const s: Session = {
+            ...SESSION,
+            activeProfile: 'chef_projet',
+            is_user: true,
+            is_chef_projet: true,
+            is_rh: false
+        };
+        const w = mount(ZoneUtilisateur, { props: { session: s, prefixe: 'rida', changementProfil: true } });
+        expect(w.find('#ridaProfileSwitcherLabel').text()).toBe('Chef de projet');
+        expect(w.findAll('#ridaProfileDropdown > div').map(d => d.text())).toEqual(['Utilisateur', 'Chef de projet✓']);
+    });
+
     it('pastille des nouvelles affectations : affichée si non nulle, clic signalé', async () => {
         const w = mount(ZoneUtilisateur, { props: { session: SESSION, nouvellesAffectations: 3 } });
         expect(w.find('#notificationCount').text()).toBe('3');

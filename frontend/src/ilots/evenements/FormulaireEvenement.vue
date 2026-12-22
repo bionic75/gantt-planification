@@ -37,7 +37,10 @@ const nouvelleLocalisation = ref(false);
 
 const enEdition = computed(() => !!ev.edition);
 const unSeulJour = computed(() => !!debut.value && (!fin.value || fin.value === debut.value));
-const typesTries = computed(() => typesAlphabetiques(ev.types));
+// Types des activités de déploiement : réservés à l'Aide à l'affectation (conservé : celui de l'événement modifié)
+const typesTries = computed(() =>
+    typesAlphabetiques(ev.types.filter(t => !t.reserve_affectation || String(t.id) === typeId.value))
+);
 const typeChoisi = computed(() => (typeId.value ? ev.typesParId.get(Number(typeId.value)) : undefined));
 const comptesTries = computed(() =>
     [...ev.comptes].sort((a, b) =>

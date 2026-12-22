@@ -40,6 +40,8 @@ export const useEvenementsStore = defineStore('evenements', () => {
     /** Incrémenté à chaque rechargement de la liste : dépliage de l'arbre remis à l'état initial */
     const version = ref(0);
 
+    /** Profil « Chef de projet » : événements en lecture seule */
+    const lectureSeule = computed(() => profil.value === 'chef_projet');
     const typesParId = computed(() => new Map(types.value.map(t => [t.id, t])));
 
     async function chargerListe() {
@@ -180,6 +182,7 @@ export const useEvenementsStore = defineStore('evenements', () => {
         estAdmin,
         userId,
         profil,
+        lectureSeule,
         types,
         typesParId,
         localisations,

@@ -33,10 +33,11 @@ const LIBELLES: Record<Profil, string> = {
     admin: 'Administrateur',
     expert: 'Expert Métier',
     user: 'Utilisateur',
+    chef_projet: 'Chef de projet',
     rh: 'RH'
 };
 /** Profils d'un compte, dans l'ordre de l'ancien sélecteur */
-const ORDRE: Profil[] = ['admin', 'expert', 'rh', 'user'];
+const ORDRE: Profil[] = ['admin', 'expert', 'rh', 'user', 'chef_projet'];
 
 const nom = computed(() => {
     const s = props.session;
@@ -53,7 +54,13 @@ const libelleProfil = computed(() => (props.session ? LIBELLES[props.session.act
 const profils = computed(() => {
     const s = props.session;
     if (!s) return [];
-    const drapeaux: Record<Profil, boolean> = { admin: s.is_admin, expert: s.is_expert, rh: s.is_rh, user: s.is_user };
+    const drapeaux: Record<Profil, boolean> = {
+        admin: s.is_admin,
+        expert: s.is_expert,
+        rh: s.is_rh,
+        user: s.is_user,
+        chef_projet: !!s.is_chef_projet
+    };
     return ORDRE.filter(p => drapeaux[p]);
 });
 const selecteur = computed(() => props.changementProfil && profils.value.length > 1);
@@ -278,6 +285,9 @@ onBeforeUnmount(fermer);
 }
 .gp-zone-utilisateur__point--user {
     background: #2980b9;
+}
+.gp-zone-utilisateur__point--chef_projet {
+    background: #16a085;
 }
 .gp-zone-utilisateur__point--rh {
     background: #8e44ad;

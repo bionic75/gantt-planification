@@ -15,7 +15,7 @@ const emit = defineEmits<{ deconnexion: [] }>();
     <div class="fixed-header">
         <div :id="`${prefixe}UserInfo`" class="user-info">
             <span class="app-title-center">{{ titre }}</span>
-            <ZoneUtilisateur :session="session" :prefixe="prefixe" />
+            <ZoneUtilisateur :session="session" :prefixe="prefixe" changement-profil />
         </div>
         <div class="tabs">
             <slot name="onglets" />

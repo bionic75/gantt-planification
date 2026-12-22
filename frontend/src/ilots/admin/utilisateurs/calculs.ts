@@ -43,6 +43,7 @@ export interface ChampsCreation {
     is_super_admin: boolean;
     is_expert: boolean;
     is_user: boolean;
+    is_chef_projet: boolean;
     is_rh: boolean;
     resource_id: string;
 }
@@ -58,6 +59,7 @@ export const champsCreationVides = (): ChampsCreation => ({
     is_super_admin: false,
     is_expert: false,
     is_user: false,
+    is_chef_projet: false,
     is_rh: false,
     resource_id: ''
 });
@@ -72,12 +74,14 @@ export function erreurSaisie(c: {
     is_admin: boolean | number;
     is_expert: boolean | number;
     is_user: boolean | number;
+    is_chef_projet?: boolean | number;
     is_rh: boolean | number;
     resource_id: string | null;
 }): string | null {
     const requis = [c.username, c.nom, c.prenom, c.email, ...(c.password === undefined ? [] : [c.password])];
     if (requis.some(v => !v)) return 'Veuillez remplir tous les champs requis';
-    if (!c.is_admin && !c.is_expert && !c.is_user && !c.is_rh) return 'Veuillez sélectionner au moins un profil';
+    if (!c.is_admin && !c.is_expert && !c.is_user && !c.is_chef_projet && !c.is_rh)
+        return 'Veuillez sélectionner au moins un profil';
     if (c.is_expert && !c.resource_id) return 'Veuillez sélectionner une ressource pour le profil Expert Métier';
     return null;
 }
@@ -111,7 +115,7 @@ export function trigramme(u: Pick<Utilisateur, 'trigramme' | 'nom' | 'prenom'>):
 
 export interface Badge {
     libelle: string;
-    profil: 'admin' | 'expert' | 'user' | 'rh';
+    profil: 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
 }
 
 export function badges(u: Utilisateur): Badge[] {
@@ -119,12 +123,14 @@ export function badges(u: Utilisateur): Badge[] {
     if (u.is_admin === 1) b.push({ libelle: u.is_super_admin === 1 ? 'Super admin' : 'Admin', profil: 'admin' });
     if (u.is_expert === 1) b.push({ libelle: 'Expert Métier', profil: 'expert' });
     if (u.is_user === 1) b.push({ libelle: 'Utilisateur', profil: 'user' });
+    if (u.is_chef_projet === 1) b.push({ libelle: 'Chef de projet', profil: 'chef_projet' });
     if (u.is_rh === 1) b.push({ libelle: 'RH', profil: 'rh' });
     return b;
 }
 
 /** Validation RH : réservée aux profils Admin, Utilisateur et RH */
-export const peutValidationRh = (u: Utilisateur) => u.is_admin === 1 || u.is_user === 1 || u.is_rh === 1;
+export const peutValidationRh = (u: Utilisateur) =>
+    u.is_admin === 1 || u.is_user === 1 || u.is_chef_projet === 1 || u.is_rh === 1;
 
 const deux = (n: number) => String(n).padStart(2, '0');
 
@@ -181,6 +187,7 @@ export const roles = (u: Utilisateur) =>
         u.is_admin === 1 && (u.is_super_admin === 1 ? 'Super administrateur' : 'Administrateur'),
         u.is_expert === 1 && 'Expert',
         u.is_user === 1 && 'Utilisateur',
+        u.is_chef_projet === 1 && 'Chef de projet',
         u.is_rh === 1 && 'RH'
     ]
         .filter(Boolean)
@@ -301,7 +308,7 @@ export function demandesAffectation(
     ressources: RessourceCompte[]
 ): string[] | null {
     const expertPur = u.is_expert === 1 && !!u.resource_id && u.is_admin === 0 && u.is_user === 0;
-    if (expertPur || (u.is_admin !== 1 && u.is_user !== 1)) return null;
+    if (expertPur || (u.is_admin !== 1 && u.is_user !== 1 && u.is_chef_projet !== 1)) return null;
     return actions
         .filter(a => a.action_type === 'email_request' && a.details)
         .slice(0, 10)

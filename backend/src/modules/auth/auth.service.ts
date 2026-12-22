@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '../../db/prisma.ts';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../../lib/password.ts';
 
-export type Profile = 'admin' | 'expert' | 'user' | 'rh';
+export type Profile = 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
 
 /**
  * Compte avec le trigramme et le volontariat aux astreintes de sa ressource
@@ -31,6 +31,7 @@ export function profilesOf(user: any) {
     if (user.is_admin === 1) profiles.push('admin');
     if (user.is_expert === 1) profiles.push('expert');
     if (user.is_user === 1) profiles.push('user');
+    if (user.is_chef_projet === 1) profiles.push('chef_projet');
     if (user.is_rh === 1) profiles.push('rh');
     return profiles;
 }
@@ -109,6 +110,7 @@ export async function getSessionUserData(userId: number) {
             is_super_admin: true,
             is_expert: true,
             is_user: true,
+            is_chef_projet: true,
             is_rh: true,
             default_tab: true,
             resource_id: true
@@ -131,7 +133,7 @@ export async function getSessionUserData(userId: number) {
     };
 }
 
-const PROFILE_FLAGS = { is_admin: true, is_expert: true, is_user: true, is_rh: true };
+const PROFILE_FLAGS = { is_admin: true, is_expert: true, is_user: true, is_chef_projet: true, is_rh: true };
 
 export async function getUserProfiles(userId: number) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: PROFILE_FLAGS });

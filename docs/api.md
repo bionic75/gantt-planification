@@ -22,12 +22,13 @@ Protections :
 | `adminOrRh` | Administrateur ou RH |
 | `reporting` | Administrateur, ou profil autorisé à l’onglet Reporting (configuration de l’accès aux onglets) |
 | `affectation` | Administrateur ou accès à « Aide à l’affectation » |
-| `deploiements` | Accès à « Aide à l’affectation », ou profil Expert métier / Utilisateur (lecture des déploiements) |
+| `deploiements` | Accès à « Aide à l’affectation », ou profil Expert métier / Utilisateur / Chef de projet (lecture des déploiements) |
+| `chefProjet` | Accès à « Aide à l’affectation » : administrateur, ou chef de projet du déploiement (profil Chef de projet) |
 | `deplacements` | Accès à « Suivi des déplacements » |
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-446 routes, par module (`backend/src/modules/<module>`) :
+447 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -141,9 +142,9 @@ Protections :
 | POST | `/api/affectation/projects` | admin |
 | PUT | `/api/affectation/projects/:id` | admin |
 | DELETE | `/api/affectation/projects/:id` | admin |
-| POST | `/api/affectation/projects/:id/asana-conflicts` | admin |
+| POST | `/api/affectation/projects/:id/asana-conflicts` | chefProjet |
 | PUT | `/api/affectation/projects/:id/asana-overrides` | admin |
-| POST | `/api/affectation/projects/:id/asana-refresh` | admin |
+| POST | `/api/affectation/projects/:id/asana-refresh` | chefProjet |
 | GET | `/api/affectation/projects/:id/asana-tasks` | admin |
 | PUT | `/api/affectation/projects/:id/assignment-days/:stage` | affectation |
 | PUT | `/api/affectation/projects/:id/assignments/:stage` | affectation |
@@ -153,6 +154,7 @@ Protections :
 | PUT | `/api/affectation/projects/:id/event-link` | admin |
 | GET | `/api/affectation/projects/:id/events-candidates` | admin |
 | GET | `/api/affectation/projects/:id/history` | admin |
+| PUT | `/api/affectation/projects/:id/needed` | chefProjet |
 | GET | `/api/affectation/projects/:id/sync/:stage` | affectation |
 | POST | `/api/affectation/projects/:id/sync/:stage` | affectation |
 | GET | `/api/affectation/resources` | affectation |

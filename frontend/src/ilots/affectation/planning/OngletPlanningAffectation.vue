@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { sansStyleEnLigne, vStylesEnLigne } from '@/outils/styles-en-ligne';
+import type { Deploiement } from '@/api/affectation';
 import { surReouverture } from '@/ilots/activation';
 import FenetreMessage from '@/ilots/saisie/FenetreMessage.vue';
 import { ecouter } from '@/evenements';
@@ -13,6 +14,7 @@ import { useAsanaStore } from '../asana/magasin';
 import FenetreAffectation from './FenetreAffectation.vue';
 import FenetreImpression from './FenetreImpression.vue';
 import FenetreReport from './FenetreReport.vue';
+import FenetreRessourcesNecessaires from './FenetreRessourcesNecessaires.vue';
 import {
     construireColonnes,
     contenuCellule,
@@ -40,6 +42,11 @@ const magasin = usePlanningAffectationStore();
 const asana = useAsanaStore();
 const sessionStore = useSessionStore();
 const admin = computed(() => sessionStore.estAdmin);
+/** Profil « Chef de projet » : ses déploiements seulement (rafraîchissement Asana, ressources nécessaires) */
+const estChef = (p: { chef_projet_id?: number | null }) =>
+    sessionStore.profil === 'chef_projet' &&
+    p.chef_projet_id != null &&
+    p.chef_projet_id === sessionStore.session?.userId;
 const message = ref('');
 const annonce = ref<{ texte: string; erreur: boolean } | null>(null);
 
@@ -148,6 +155,9 @@ const grille = ref<HTMLElement | null>(null);
 
 const SVG_ASANA =
     '<svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14 4.5L20 16"/><path d="M20 20v-4h-4"/><circle cx="12" cy="9.4" r="1.35" fill="currentColor" stroke="none"/><circle cx="9.9" cy="13.1" r="1.35" fill="currentColor" stroke="none"/><circle cx="14.1" cy="13.1" r="1.35" fill="currentColor" stroke="none"/></svg>';
+/** Icône « ressources nécessaires » : deux personnes et un curseur de réglage */
+const SVG_RESSOURCES =
+    '<svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2.5 19v-1.5A4.5 4.5 0 0 1 7 13h2a4.5 4.5 0 0 1 4.5 4.5V19"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.5 13.2h1.6A3.9 3.9 0 0 1 21 17.1V19"/><path d="M3 22h18"/><circle cx="14" cy="22" r="1.4" fill="currentColor" stroke="none"/></svg>';
 const POIGNEE = '<span class="aff-rs" title="Glisser pour ajuster la largeur de la colonne"></span>';
 
 /** Tableau de la grille (HTML commun avec les pages imprimées) */
@@ -172,7 +182,7 @@ const tableau = computed(() => {
         corps = tries
             .map(
                 p =>
-                    `<tr data-id="${p.id}"><th class="sam">${admin.value ? `<button type="button" class="aff-rowsync" title="Rafraîchir depuis Asana : reprend les dates nouvelles ou modifiées du projet Asana de ce SAMU" data-asana="${p.id}">${SVG_ASANA}</button>` : ''}<button type="button" class="aff-rowhide" title="Retirer cette ligne de l'affichage (rétablissable en haut du planning)" data-retirer="${p.id}">−</button><div class="n">${esc(p.samu_name)}${vignetteTypeDeploiement(p.type_deploiement)}${marqueAsana(p)}</div><div class="c">${esc(p.chef_projet_nom || 'Chef de projet non défini')}</div>${POIGNEE}</th>${cols.map(c => `<td class="${c.we ? 'we' : ''} ${c.today ? 'today' : ''}" data-k="${c.key}">${contenuCellule(ctx, tri, p, c)}</td>`).join('')}</tr>`
+                    `<tr data-id="${p.id}"><th class="sam">${admin.value || estChef(p) ? `<button type="button" class="aff-rowsync" title="Rafraîchir depuis Asana : reprend les dates nouvelles ou modifiées du projet Asana de ce SAMU" data-asana="${p.id}">${SVG_ASANA}</button>` : ''}<button type="button" class="aff-rowhide" title="Retirer cette ligne de l'affichage (rétablissable en haut du planning)" data-retirer="${p.id}">−</button><div class="n">${esc(p.samu_name)}${vignetteTypeDeploiement(p.type_deploiement)}${marqueAsana(p)}</div><div class="c">${esc(p.chef_projet_nom || 'Chef de projet non défini')}</div>${estChef(p) ? `<button type="button" class="aff-rowneeded" title="Ressources nécessaires : modifier le nombre de ressources par activité (VFT, test des prérequis, formation, accompagnement, visite métier)" aria-label="Ressources nécessaires" data-needed="${p.id}">${SVG_RESSOURCES}</button>` : ''}${POIGNEE}</th>${cols.map(c => `<td class="${c.we ? 'we' : ''} ${c.today ? 'today' : ''}" data-k="${c.key}">${contenuCellule(ctx, tri, p, c)}</td>`).join('')}</tr>`
             )
             .join('');
     return `<table class="aff-plan-table"><thead>${tete}</thead><tbody>${corps}</tbody></table>`;
@@ -268,6 +278,8 @@ onBeforeUnmount(() => {
 
 // Clics dans la grille : affectation (étape), retrait d'une ligne, rafraîchissement depuis Asana
 const affectation = ref<{ id: number; etape: string } | null>(null);
+/** Déploiement dont le chef de projet règle les ressources nécessaires */
+const ressources = ref<Deploiement | null>(null);
 
 function actionGrille(e: Event) {
     const cible = e.target as HTMLElement;
@@ -280,6 +292,12 @@ function actionGrille(e: Event) {
     const retrait = cible.closest<HTMLElement>('[data-retirer]');
     if (retrait) {
         magasin.retirer(Number(retrait.dataset.retirer));
+        return;
+    }
+    const boutonRessources = cible.closest<HTMLElement>('[data-needed]');
+    if (boutonRessources) {
+        const dep = magasin.deploiements.find(d => d.id === Number(boutonRessources.dataset.needed));
+        if (dep) ressources.value = dep;
         return;
     }
     const boutonAsana = cible.closest<HTMLButtonElement>('[data-asana]');
@@ -641,6 +659,12 @@ surReouverture(() => void ouvrir());
         :admin="admin"
         @fermer="report = null"
         @message="message = $event"
+    />
+    <FenetreRessourcesNecessaires
+        v-if="ressources"
+        :deploiement="ressources"
+        @fermer="ressources = null"
+        @enregistre="annoncer($event)"
     />
     <FenetreImpression v-if="impression" @fermer="impression = false" />
     <FenetreImpression v-if="roadmap" roadmap sauvegarde @fermer="roadmap = false" />

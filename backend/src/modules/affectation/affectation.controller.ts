@@ -1,3 +1,5 @@
+import { prisma } from '../../db/prisma.ts';
+import { sqlTimestamp } from '../../db/values.ts';
 import { badRequest, notFound } from '../../lib/http-error.ts';
 import { samuNumber as affSamuNumber } from '../../lib/samu.ts';
 import { logUserAction } from '../../services/action-log.ts';
@@ -79,6 +81,45 @@ async function saveProject(req: Request, res: Response, id: number | null) {
     const changes = await svc.affDiff(before, v);
     if (!id || changes.length)
         await svc.affHist(req, savedId, v.samu_name, id ? 'modification' : 'creation', { changes });
+    res.json(json);
+}
+
+/**
+ * Nombre de ressources nécessaires par activité (VFT, test des prérequis, formation « utilisateurs », accompagnement,
+ * visite métier) : corps { needed: { vft: 2, … } }. Réservé à l'administrateur et au chef de projet du déploiement ;
+ * seul ce nombre change (les dates, elles, restent celles du déploiement), les affectations en surnombre sont retirées.
+ */
+export async function setNeeded(req: Request, res: Response) {
+    const old = await svc.getProject(req.params.id);
+    if (!old) throw notFound('Projet introuvable');
+    const demandes = req.body && typeof req.body.needed === 'object' && req.body.needed ? req.body.needed : null;
+    if (!demandes || !Object.keys(demandes).length) throw badRequest('Aucun nombre de ressources à enregistrer');
+    const before = svc.affValuesOfRow(old);
+    const periods = svc.parsePeriods(old.periods) as Record<string, Array<{ needed?: number }>>;
+    for (const [key, valeur] of Object.entries(demandes)) {
+        const def = svc.AFF_STAGES.find(st => st.key === key);
+        if (!def || !('resources' in def) || !def.resources) throw badRequest(`Activité « ${key} » sans ressources`);
+        const n = Number(valeur);
+        if (!Number.isInteger(n) || n < 1 || n > 10) {
+            throw badRequest(`${def.label} : indiquez le nombre de ressources nécessaires (1 à 10)`);
+        }
+        const periode = periods[key] && periods[key][0];
+        if (!periode) throw badRequest(`${def.label} : aucune période n'est définie pour ce déploiement`);
+        periode.needed = n;
+    }
+    await prisma.affectationProject.update({
+        where: { id: old.id },
+        data: { periods: JSON.stringify(periods), updated_at: sqlTimestamp() }
+    });
+    await svc.affReconcileAssignments(old.id, periods);
+    const json = await svc.projectJson(old.id);
+    logUserAction(req, 'Modification des ressources nécessaires d’un déploiement', {
+        id: old.id,
+        samu: old.samu_name,
+        ressources: demandes
+    });
+    const changes = await svc.affDiff(before, { ...before, periods });
+    if (changes.length) await svc.affHist(req, old.id, old.samu_name, 'modification', { changes });
     res.json(json);
 }
 

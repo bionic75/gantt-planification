@@ -11,7 +11,7 @@ export const TAB_KEYS = [
     'tripadvisor'
 ];
 
-export const TAB_PROFILES = ['admin', 'user', 'rh', 'expert'];
+export const TAB_PROFILES = ['admin', 'user', 'chef_projet', 'rh', 'expert'];
 
 // Valeurs par défaut = comportement historique codé en dur
 /** Accès aux onglets d'un profil : onglet → autorisé */
@@ -29,6 +29,16 @@ export const TAB_ACCESS_DEFAULTS: Record<string, AccesOnglets> = {
         tripadvisor: true
     },
     user: {
+        resources: false,
+        evenements: true,
+        planning: true,
+        cra: false,
+        reporting: false,
+        admin: false,
+        astreintesGestion: true,
+        tripadvisor: true
+    },
+    chef_projet: {
         resources: false,
         evenements: true,
         planning: true,

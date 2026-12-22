@@ -2,7 +2,7 @@
 // session en cours (backend/src/modules/auth)
 import { api } from './client';
 
-export type ProfilConnexion = 'admin' | 'expert' | 'user' | 'rh';
+export type ProfilConnexion = 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
 
 /** Utilisateur connecté, tel que le renvoie le serveur à l'ouverture de la session */
 export interface UtilisateurConnecte {

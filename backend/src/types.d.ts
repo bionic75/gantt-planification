@@ -8,7 +8,7 @@ declare module 'express-session' {
         nom: string;
         prenom: string;
         email: string;
-        activeProfile: 'admin' | 'expert' | 'user' | 'rh';
+        activeProfile: 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
         resourceId: number | null;
         logId: number;
         /** Horodatage de la connexion */
@@ -24,7 +24,7 @@ declare module 'express-session' {
         mfaValidated: boolean;
         mfaPending: {
             userId: number;
-            profile: 'admin' | 'expert' | 'user' | 'rh';
+            profile: 'admin' | 'expert' | 'user' | 'chef_projet' | 'rh';
             expiresAt: number;
             attempts: number;
             codeSends: number;

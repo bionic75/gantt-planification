@@ -896,3 +896,20 @@
     min-height: 0;
     border: 0;
 }
+
+.aff-tri-deploiements {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 13px;
+}
+.aff-tri-deploiements label {
+    white-space: nowrap;
+    margin: 0;
+}
+#affectationContainer .aff-tri-deploiements select {
+    width: auto;
+    flex: none;
+    padding: 4px 6px;
+}

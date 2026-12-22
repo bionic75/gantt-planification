@@ -29,9 +29,19 @@ export async function createResource(admin: Client, overrides: Record<string, un
     return { id: r.data.id as number, ...body };
 }
 
-/** Premier profil d'un compte (connexion), d'après ses indicateurs is_admin, is_expert, is_user, is_rh */
+/** Premier profil d'un compte (connexion), d'après ses indicateurs is_admin, is_expert, is_user, is_chef_projet, is_rh */
 const firstProfile = (u: Record<string, unknown>) =>
-    u.is_admin ? 'admin' : u.is_expert ? 'expert' : u.is_user ? 'user' : u.is_rh ? 'rh' : null;
+    u.is_admin
+        ? 'admin'
+        : u.is_expert
+          ? 'expert'
+          : u.is_user
+            ? 'user'
+            : u.is_chef_projet
+              ? 'chef_projet'
+              : u.is_rh
+                ? 'rh'
+                : null;
 
 /**
  * Compte créé par l'administrateur. Le mot de passe donné par l'administrateur est à changer à la première

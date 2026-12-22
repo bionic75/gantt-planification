@@ -165,6 +165,7 @@ export async function createUser(data: Record<string, any>): Promise<number> {
                 is_super_admin: flag(is_admin) && flag(data.is_super_admin) ? 1 : 0,
                 is_expert: flag(is_expert),
                 is_user: flag(is_user),
+                is_chef_projet: flag(data.is_chef_projet),
                 is_rh: flag(is_rh),
                 resource_id: toInt(resource_id),
                 has_reporting_access: flag(has_reporting_access),
@@ -185,7 +186,15 @@ export async function createUser(data: Record<string, any>): Promise<number> {
 export async function sessionRights(id: string | number) {
     const user = await prisma.user.findUnique({
         where: { id: idParam(id) },
-        select: { is_admin: true, is_super_admin: true, is_expert: true, is_user: true, is_rh: true, resource_id: true }
+        select: {
+            is_admin: true,
+            is_super_admin: true,
+            is_expert: true,
+            is_user: true,
+            is_chef_projet: true,
+            is_rh: true,
+            resource_id: true
+        }
     });
     return user ? JSON.stringify(user) : null;
 }
@@ -224,6 +233,7 @@ export async function updateUser(id: string | number, data: Record<string, any>)
             is_super_admin: super_,
             is_expert: flag(is_expert),
             is_user: flag(is_user),
+            is_chef_projet: flag(data.is_chef_projet),
             is_rh: flag(is_rh),
             resource_id: resourceId,
             has_reporting_access: flag(has_reporting_access),

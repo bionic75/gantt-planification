@@ -467,7 +467,7 @@
     {
         "method": "POST",
         "path": "/api/affectation/projects/:id/asana-conflicts",
-        "guard": "admin"
+        "guard": "chefProjet"
     },
     {
         "method": "PUT",
@@ -477,7 +477,7 @@
     {
         "method": "POST",
         "path": "/api/affectation/projects/:id/asana-refresh",
-        "guard": "admin"
+        "guard": "chefProjet"
     },
     {
         "method": "GET",
@@ -523,6 +523,11 @@
         "method": "GET",
         "path": "/api/affectation/projects/:id/history",
         "guard": "admin"
+    },
+    {
+        "method": "PUT",
+        "path": "/api/affectation/projects/:id/needed",
+        "guard": "chefProjet"
     },
     {
         "method": "GET",

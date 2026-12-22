@@ -1,6 +1,6 @@
 // Événements personnalisés et types d'événements
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../../middlewares/auth.ts';
+import { rejectChefDeProjet, requireAdmin, requireAuth } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './events.controller.ts';
 
@@ -28,10 +28,11 @@ router.delete('/custom-events/:id', requireAdmin, h(ctrl.remove));
 // Événements : planification et application mobile
 router.get('/mobile-events', requireAuth, h(ctrl.mobileList));
 router.get('/my-custom-events', requireAuth, h(ctrl.myList));
-router.post('/my-custom-events', requireAuth, h(ctrl.create));
-router.post('/my-custom-events/:id/join', requireAuth, h(ctrl.join));
-router.delete('/my-custom-events/:id/join', requireAuth, h(ctrl.leave));
-router.put('/my-custom-events/:id', requireAuth, h(ctrl.update));
+// Profil « chef de projet » : événements en lecture seule
+router.post('/my-custom-events', requireAuth, rejectChefDeProjet, h(ctrl.create));
+router.post('/my-custom-events/:id/join', requireAuth, rejectChefDeProjet, h(ctrl.join));
+router.delete('/my-custom-events/:id/join', requireAuth, rejectChefDeProjet, h(ctrl.leave));
+router.put('/my-custom-events/:id', requireAuth, rejectChefDeProjet, h(ctrl.update));
 // Suppression réservée aux administrateurs
 router.delete('/my-custom-events/:id', requireAdmin, h(ctrl.remove));
 

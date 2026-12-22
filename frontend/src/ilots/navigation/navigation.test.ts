@@ -224,3 +224,17 @@ describe('ancien lien d’une notification', () => {
         emettre('session-terminee');
     });
 });
+
+describe('profil Chef de projet', () => {
+    const chef: Session = { ...SESSION, activeProfile: 'chef_projet', is_expert: false, is_chef_projet: true };
+
+    it('onglets : mêmes droits que l’Utilisateur par défaut', () => {
+        expect(ACCES_PAR_DEFAUT.chef_projet).toEqual(ACCES_PAR_DEFAUT.user);
+    });
+
+    it('accès de l’Accueil : déploiements, Roadmap et demande d’affectation comme l’Utilisateur', () => {
+        const a = accesDe(null, { ...chef, availableApps: [] });
+        expect(a).toMatchObject({ deploiements: true, roadmap: true, demandeAffectation: true, affecter: true });
+        expect(a.astreintes).toBe(false);
+    });
+});

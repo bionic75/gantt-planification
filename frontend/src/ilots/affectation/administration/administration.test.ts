@@ -18,6 +18,7 @@ import {
     libelleCandidat,
     lignePeriode,
     resumeParties,
+    trierDeploiements,
     TYPES_DEPLOIEMENT,
     semaineChoisie,
     taille,
@@ -327,5 +328,33 @@ describe('Historique des Roadmap : tri', () => {
         const avant = LIGNES.map(l => l.id);
         trierRoadmaps(LIGNES, 'date', 'asc');
         expect(LIGNES.map(l => l.id)).toEqual(avant);
+    });
+});
+
+describe('Déploiements de SAMU : tri', () => {
+    const dep = (id: number, samu_name: string, chef: string | null, mes: string | null) =>
+        ({ id, samu_name, chef_projet_nom: chef, date_mise_en_service: mes }) as unknown as DeploiementAdmin;
+    const liste = [
+        dep(1, 'SAMU 31', 'Martin Zoé', '2027-03-01'),
+        dep(2, 'SAMU 06', null, null),
+        dep(3, 'SAMU 13', 'Durand Alice', '2026-11-15'),
+        dep(4, 'SAMU 02', 'Martin Zoé', '2027-03-01')
+    ];
+    const ids = (l: DeploiementAdmin[]) => l.map(p => p.id);
+
+    it('ordre d’origine : liste inchangée', () => {
+        expect(ids(trierDeploiements(liste, 'defaut', 'desc'))).toEqual([1, 2, 3, 4]);
+    });
+    it('nom du projet, croissant puis décroissant', () => {
+        expect(ids(trierDeploiements(liste, 'projet', 'asc'))).toEqual([4, 2, 3, 1]);
+        expect(ids(trierDeploiements(liste, 'projet', 'desc'))).toEqual([1, 3, 2, 4]);
+    });
+    it('chef de projet : non défini en fin dans les deux sens, égalités dans l’ordre d’origine', () => {
+        expect(ids(trierDeploiements(liste, 'chef', 'asc'))).toEqual([3, 1, 4, 2]);
+        expect(ids(trierDeploiements(liste, 'chef', 'desc'))).toEqual([1, 4, 3, 2]);
+    });
+    it('date de mise en service : sans date en fin dans les deux sens', () => {
+        expect(ids(trierDeploiements(liste, 'mise_en_service', 'asc'))).toEqual([3, 1, 4, 2]);
+        expect(ids(trierDeploiements(liste, 'mise_en_service', 'desc'))).toEqual([1, 4, 3, 2]);
     });
 });

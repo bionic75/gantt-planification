@@ -21,6 +21,7 @@ const GUARDS: Record<string, string> = {
     requireReportingAccess: 'reporting',
     requireAffectationAccess: 'affectation',
     requireDeploiementsLecture: 'deploiements',
+    requireAdminOrChefDeProjetDuDeploiement: 'chefProjet',
     requireDeplacementsAccess: 'deplacements',
     requireRidaAccess: 'rida',
     requireMfaPending: 'mfaPending',
@@ -35,7 +36,10 @@ export const GUARD_LABELS = {
     adminOrRh: 'Administrateur ou RH',
     reporting: 'Administrateur, ou profil autorisé à l’onglet Reporting (configuration de l’accès aux onglets)',
     affectation: 'Administrateur ou accès à « Aide à l’affectation »',
-    deploiements: 'Accès à « Aide à l’affectation », ou profil Expert métier / Utilisateur (lecture des déploiements)',
+    deploiements:
+        'Accès à « Aide à l’affectation », ou profil Expert métier / Utilisateur / Chef de projet (lecture des déploiements)',
+    chefProjet:
+        'Accès à « Aide à l’affectation » : administrateur, ou chef de projet du déploiement (profil Chef de projet)',
     deplacements: 'Accès à « Suivi des déplacements »',
     mfaPending: 'Connexion en attente de double authentification',
     apiKey: 'Clé d’API (en-tête X-Api-Key)'

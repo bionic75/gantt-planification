@@ -48,6 +48,7 @@ export interface Deploiement {
     id: number;
     samu_name: string;
     chef_projet_nom: string | null;
+    chef_projet_id?: number | null;
     date_debut: string;
     date_mise_en_service: string | null;
     date_mise_en_production: string | null;
@@ -342,6 +343,9 @@ export const apiAffectation = {
     nomExport: () => api.get<{ pattern?: string; defaultPattern?: string }>('/affectation/export-config'),
     roadmaps: () => api.get<{ roadmaps: RoadmapSauvegardee[] }>('/affectation/roadmaps'),
     sauvegarderRoadmap: (corps: unknown) => api.post<RoadmapSauvegardee>('/affectation/roadmaps', json(corps)),
+    /** Nombre de ressources nécessaires par activité (administrateur ou chef de projet du déploiement) */
+    ressourcesNecessaires: (id: number, needed: Record<string, number>) =>
+        api.put<DeploiementAdmin>(`/affectation/projects/${id}/needed`, { needed }),
     supprimerRoadmap: (id: number) => api.delete<{ success: boolean }>(`/affectation/roadmaps/${id}`),
 
     // ── Administration (administrateur) ──

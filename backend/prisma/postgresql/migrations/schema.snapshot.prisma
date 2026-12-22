@@ -1025,6 +1025,8 @@ model User {
   is_super_admin       Int?      @default(0)
   is_expert            Int?      @default(0)
   is_user              Int?      @default(0)
+  /// Profil « Chef de projet » : comme Utilisateur, planification et événements en lecture seule ; modifie ses déploiements dans l'Aide à l'affectation
+  is_chef_projet       Int?      @default(0)
   resource_id          Int?
   actif                Int?      @default(1)
   created_at           String? @default(dbgenerated("to_char(timezone('UTC'::text, now()), 'YYYY-MM-DD HH24:MI:SS'::text)"))
