@@ -673,6 +673,16 @@ surReouverture(() => {
                                 <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg
                             >Événement
                         </div>
+                        <div
+                            class="legend-item gp-planif__legende-item"
+                            title="Affectation à un déploiement SAMU proposée à l'expert, pas encore confirmée : la case garde son état et porte un sablier en haut à droite"
+                        >
+                            <svg class="app-ico gp-planif__legende-icone" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M6 2h12M6 22h12M7 2v4.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V22M17 2v4.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V22"
+                                /></svg
+                            >En attente de confirmation
+                        </div>
                     </div>
                 </div>
             </div>

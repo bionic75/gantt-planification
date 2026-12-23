@@ -348,6 +348,11 @@ export async function saveStageEventTypes(req: Request, res: Response) {
     res.json({ success: true, mapping: await svc.affStageTypeMap(), asanaRules: await asanaReloadStageRules() });
 }
 
+/** Journées en attente de confirmation (sablier de la planification) : tous les profils connectés */
+export async function pendingDays(req: Request, res: Response) {
+    res.json(await svc.affJoursEnAttente());
+}
+
 /** Événements des activités de tous les déploiements (types correspondant aux activités) */
 export async function events(req: Request, res: Response) {
     res.json(await svc.listStageEvents());

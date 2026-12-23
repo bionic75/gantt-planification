@@ -57,6 +57,7 @@ router.get('/affectation/projects/:id/availability/:stage', requireAffectationAc
 // Activités et événements
 router.get('/affectation/stage-event-types', requireAffectationAccess, requireAdmin, h(ctrl.stageEventTypes));
 router.put('/affectation/stage-event-types', requireAdmin, h(ctrl.saveStageEventTypes));
+router.get('/affectation/pending-days', requireAuth, h(ctrl.pendingDays));
 router.get('/affectation/events', requireAffectationAccess, h(ctrl.events));
 router.get('/affectation/projects/:id/events-candidates', requireAdmin, h(ctrl.eventCandidates));
 router.put('/affectation/projects/:id/event-link', requireAdmin, h(ctrl.setEventLink));

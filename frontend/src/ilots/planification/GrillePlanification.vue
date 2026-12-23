@@ -141,6 +141,8 @@ interface CelluleAffichee {
         titre: string;
         /** Événement lié (activité 9) : maillon et infobulle */
         lien: { id: number; libelle: string } | null;
+        /** Journée en attente de confirmation (déploiement SAMU) : sablier, infobulle */
+        enAttente: string | null;
     };
     localisation: {
         icone?: string;
@@ -187,6 +189,7 @@ const lignes = computed(() => {
                     : 'Hors période MAD';
                 if (v.auteur && v.affectation !== '1' && v.affectation !== '2')
                     titreAffectation += ` - Affecté par: ${v.auteur}`;
+                const attente = !conges && accessible ? (p.joursEnAttente[r.id]?.[j.date]?.join(' ; ') ?? null) : null;
                 const lien =
                     v.affectation === '9' && !conges && accessible
                         ? evenementLieDe(p.datesParticulieres, compte?.id, j.date, periode)
@@ -217,10 +220,11 @@ const lignes = computed(() => {
                     },
                     affectation: {
                         lien,
+                        enAttente: attente,
                         texte: conges ? '' : v.affectation,
                         conges,
                         fond: accessible ? couleurAffectation(v.dispo, v.affectation) : '#d0d0d0',
-                        titre: `${conges ? '🏖️ Congés - Aucune affectation possible' : titreAffectation} (${periode})`
+                        titre: `${conges ? '🏖️ Congés - Aucune affectation possible' : titreAffectation}${attente ? ` — ⏳ En attente de confirmation (${attente})` : ''} (${periode})`
                     },
                     localisation: {
                         ...loc,
@@ -502,7 +506,7 @@ const classeTotal = (j: JourGrille) => [
                         </div>
                         <div
                             class="gantt-cell-row gp-grille__ligne"
-                            :class="{ disabled: !c.accessible }"
+                            :class="{ disabled: !c.accessible, 'gp-grille__ligne--attente': !!c.affectation.enAttente }"
                             :style="{ backgroundColor: c.affectation.fond }"
                             :title="c.affectation.titre"
                             @click="c.accessible && emit('clic', 'affectation', l.ressource, c.jour, c.periode)"
@@ -519,6 +523,17 @@ const classeTotal = (j: JourGrille) => [
                                 <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
                             </svg>
                             <template v-else>{{ c.affectation.texte }}</template>
+                            <svg
+                                v-if="c.affectation.enAttente"
+                                class="gp-grille__sablier"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                                data-testid="sablier-attente"
+                            >
+                                <path
+                                    d="M6 2h12M6 22h12M7 2v4.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V22M17 2v4.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V22"
+                                />
+                            </svg>
                         </div>
                         <div
                             :key="c.localisation.texte"
@@ -871,6 +886,23 @@ const classeTotal = (j: JourGrille) => [
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.gp-grille__ligne--attente {
+    position: relative;
+}
+.gp-grille__sablier {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: #0f766e;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 2px;
 }
 .gp-grille__maillon {
     width: 15px;

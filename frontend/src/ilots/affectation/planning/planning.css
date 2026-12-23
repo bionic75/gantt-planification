@@ -495,6 +495,14 @@ body.aff-resizing * {
     background: #0f766e !important;
     border-color: #0b5a54 !important;
 }
+.aff-dc.st-attente {
+    color: #0f766e;
+    font-size: 12px;
+    border-color: #0f766e;
+}
+.aff-dc.st-confirme {
+    font-size: 12px;
+}
 .aff-dc:disabled {
     opacity: 0.45;
     cursor: not-allowed;

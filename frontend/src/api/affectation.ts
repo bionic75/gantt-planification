@@ -44,6 +44,9 @@ export interface PeriodeEtape {
 }
 
 /** Déploiement d'un SAMU (GET /affectation/projects) */
+/** Statut d'une journée d'affectation : en attente (sablier), confirmé (2 - 9), hérité (2 - 3 avant les statuts) */
+export type StatutJourneeServeur = 'attente' | 'confirme' | 'herite';
+
 export interface Deploiement {
     id: number;
     samu_name: string;
@@ -59,6 +62,8 @@ export interface Deploiement {
     assignments?: Record<string, number[]>;
     /** Journées d'intervention par étape : date → ressources */
     assignment_days?: Record<string, Record<string, number[]>>;
+    /** Statut des journées enregistrées : étape → date → ressource → statut */
+    assignment_status?: Record<string, Record<string, Record<number, StatutJourneeServeur>>>;
     from_asana?: boolean | number | null;
     /** Rubriques reprises d'Asana (null : suivi absent, toutes les valeurs renseignées sont considérées reprises) */
     asana_keys?: string[] | null;
@@ -323,11 +328,17 @@ export const apiAffectation = {
         api.get<{ availability: Record<number, DisponibiliteRessource>; dates?: string[] }>(
             `/affectation/projects/${id}/availability/${etape}`
         ),
-    enregistrerJournees: (id: number, etape: string, days: Record<string, number[]>) =>
-        api.put<{ resource_ids: number[]; assignment_days: Record<string, number[]> }>(
-            `/affectation/projects/${id}/assignment-days/${etape}`,
-            { days }
-        ),
+    enregistrerJournees: (
+        id: number,
+        etape: string,
+        days: Record<string, number[]>,
+        statuses?: Record<string, Record<string, StatutJourneeServeur>>
+    ) =>
+        api.put<{
+            resource_ids: number[];
+            assignment_days: Record<string, number[]>;
+            assignment_status: Record<string, Record<number, StatutJourneeServeur>>;
+        }>(`/affectation/projects/${id}/assignment-days/${etape}`, { days, ...(statuses ? { statuses } : {}) }),
     /** Remise en situation de la planification (administrateur) : ressources retirées, ou journées décochées */
     liberer: (id: number, etape: string, corps: { resource_ids: number[] } | { days: Record<number, string[]> }) =>
         api.post<{ planningReset: number; removedFromEvents?: number }>(

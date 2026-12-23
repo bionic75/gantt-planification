@@ -177,3 +177,23 @@ describe('droits', () => {
         expect([401, 403]).toContain(r.status);
     });
 });
+
+describe('journées en attente (sablier de la planification)', () => {
+    it('liste seulement les journées en attente, pour tout utilisateur connecté', async () => {
+        const p = await projet();
+        const [a, b] = [await expert(), await expert()];
+        await enregistrer(
+            p.id,
+            { [JOUR]: [a.resource.id], [JOUR2]: [b.resource.id] },
+            { [JOUR]: { [a.resource.id]: 'attente' }, [JOUR2]: { [b.resource.id]: 'confirme' } }
+        );
+        const compte = await createUser(admin, { is_user: 1 });
+        const simple = await loginAs(server, compte, 'user');
+        const r = await simple.get('/api/affectation/pending-days');
+        expect(r.status).toBe(200);
+        const miens = (r.data as any[]).filter(x => [a.resource.id, b.resource.id].includes(x.resource_id));
+        expect(miens).toEqual([
+            { resource_id: a.resource.id, date: JOUR, samu: `SAMU ${p.no}`, etape: 'Formation « Utilisateurs »' }
+        ]);
+    });
+});
