@@ -42,6 +42,7 @@ model AffectationAssignmentDay {
   stage_key   String @db.VarChar(191)
   resource_id Int
   date        String @db.VarChar(191)
+  statut      String @db.VarChar(191) @default("herite")
   created_at  String? @db.VarChar(32) @default(dbgenerated("(date_format(utc_timestamp(),'%Y-%m-%d %H:%i:%s'))"))
 
   @@unique([project_id, stage_key, resource_id, date])
