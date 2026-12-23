@@ -7,7 +7,7 @@ Fonctionnalité: Onglet Événements : formulaire, liste, exports
   Scénario: Création d'un événement depuis le formulaire
     Étant donné qu'un type d'événement de test existe
     Et qu'une localisation SAMU de test géolocalisée existe
-    Et que l'expert de test est disponible (2 - 2) du "2031-05-12" au "2031-05-13"
+    Et que l'expert de test est disponible en 2 - 2 du "2031-05-12" au "2031-05-13"
     Quand "Administrateur" ouvre l'application
     Et j'ouvre l'onglet "Événements"
     Et j'ouvre la section "Ajouter / Modifier un événement"
@@ -72,7 +72,7 @@ Fonctionnalité: Onglet Événements : formulaire, liste, exports
 
   Scénario: Un expert se déclare participant
     Étant donné que l'administrateur a créé un événement de test le "2031-05-27"
-    Et que l'expert de test est disponible (2 - 2) du "2031-05-27" au "2031-05-27"
+    Et que l'expert de test est disponible en 2 - 2 du "2031-05-27" au "2031-05-27"
     Quand "Expert" ouvre l'application
     Et j'ouvre l'onglet "Événements"
     Et j'affiche l'événement de test en mai 2031

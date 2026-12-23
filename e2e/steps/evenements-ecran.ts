@@ -252,7 +252,7 @@ When("je me retire de l'événement de test", async ({ monde }) => {
 
 /** Seul un expert en « 2 - 2 » sur la période est proposé comme participant ; le mois est remis à zéro en fin de scénario */
 Given(
-    "l'expert de test est disponible (2 - 2) du {string} au {string}",
+    "l'expert de test est disponible en 2 - 2 du {string} au {string}",
     async ({ monde }, debut: string, fin: string) => {
         const { resourceId } = await ressourceExpert(monde);
         const cellules: Record<string, string> = {};
