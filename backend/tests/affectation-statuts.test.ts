@@ -169,6 +169,39 @@ describe('statuts des journées d’affectation', () => {
         expect(await evenementsDe(user.id)).toEqual([]);
     });
 
+    it('un expert en attente sur un SAMU reste affectable le même jour ailleurs (en attente ou confirmé)', async () => {
+        const [a, b, c] = [await projet(), await projet(), await projet()];
+        const { resource } = await expert();
+        const id = resource.id;
+        await enregistrer(a.id, { [JOUR]: [id] }, { [JOUR]: { [id]: 'attente' } });
+        const attente = await enregistrer(b.id, { [JOUR]: [id] }, { [JOUR]: { [id]: 'attente' } });
+        expect(attente.status, JSON.stringify(attente.data)).toBe(200);
+        const confirme = await enregistrer(c.id, { [JOUR]: [id] }, { [JOUR]: { [id]: 'confirme' } });
+        expect(confirme.status, JSON.stringify(confirme.data)).toBe(200);
+        expect(await cellule(id, 'localisation')).toContain(`SAMU ${c.no}`);
+    });
+    it('supprimer l’événement de l’étape retire les journées confirmées du déploiement (pas celles en attente)', async () => {
+        const p = await projet();
+        const [x, y] = [await expert(), await expert()];
+        await enregistrer(
+            p.id,
+            { [JOUR]: [x.resource.id], [JOUR2]: [y.resource.id] },
+            { [JOUR]: { [x.resource.id]: 'confirme' }, [JOUR2]: { [y.resource.id]: 'attente' } }
+        );
+        const [evt] = await evenementsDe(x.user.id);
+        expect(evt).toBeTruthy();
+        const del = await admin.delete(`/api/custom-events/${evt}`);
+        expect(del.status, JSON.stringify(del.data)).toBeLessThan(300);
+        let jours: Record<string, number[]> = {};
+        for (let i = 0; i < 30; i++) {
+            const g = (await admin.get('/api/affectation/projects')).data.projects.find((q: any) => q.id === p.id);
+            jours = g.assignment_days[ETAPE] ?? {};
+            if (!jours[JOUR]) break;
+            await new Promise(r => setTimeout(r, 100));
+        }
+        expect(jours[JOUR]).toBeUndefined();
+        expect(jours[JOUR2]).toEqual([y.resource.id]);
+    });
     it('ne touche pas une demi-journée de congés ni un autre SAMU', async () => {
         const [a, b] = [await projet(), await projet()];
         const { resource } = await expert();
@@ -213,5 +246,37 @@ describe('journées en attente (sablier de la planification)', () => {
                 etape: 'Formation « Utilisateurs »'
             }
         ]);
+    });
+});
+
+describe('ressources nécessaires sans dates', () => {
+    it('le nombre se saisit sans période, se relit, et reste après une modification du déploiement', async () => {
+        const samu = `SAMU ${++numero}`;
+        const c = await admin.post('/api/affectation/projects', {
+            samu_name: samu,
+            date_debut: '2030-03-04',
+            periods: {}
+        });
+        expect(c.status, JSON.stringify(c.data)).toBe(200);
+        const id = c.data.id as number;
+        const r = await admin.put(`/api/affectation/projects/${id}/needed`, { needed: { vft: 3 } });
+        expect(r.status, JSON.stringify(r.data)).toBe(200);
+        expect(r.data.besoins_sans_dates).toEqual({ vft: 3 });
+        expect(r.data.periods.vft).toBeUndefined();
+        const m = await admin.put(`/api/affectation/projects/${id}`, {
+            samu_name: samu,
+            date_debut: '2030-03-04',
+            periods: { vft: [{ start: '', end: '', needed: 3 }] }
+        });
+        expect(m.status, JSON.stringify(m.data)).toBe(200);
+        expect(m.data.besoins_sans_dates).toEqual({ vft: 3 });
+        const d = await admin.put(`/api/affectation/projects/${id}`, {
+            samu_name: samu,
+            date_debut: '2030-03-04',
+            periods: { vft: [{ start: '2030-03-11', end: '2030-03-12', needed: 3 }] }
+        });
+        expect(d.status, JSON.stringify(d.data)).toBe(200);
+        expect(d.data.besoins_sans_dates).toEqual({});
+        expect(d.data.periods.vft[0].needed).toBe(3);
     });
 });

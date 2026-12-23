@@ -58,6 +58,8 @@ export interface Deploiement {
     /** MIGRATION_V1_V3, MIGRATION_V2_V3, DEPLOIEMENT_V2, DEPLOIEMENT_V3 ; null : non qualifié */
     type_deploiement?: string | null;
     periods: Record<string, PeriodeEtape[]>;
+    /** Ressources nécessaires par activité dont les dates ne sont pas encore définies */
+    besoins_sans_dates?: Record<string, number>;
     /** Ressources affectées par étape */
     assignments?: Record<string, number[]>;
     /** Journées d'intervention par étape : date → ressources */

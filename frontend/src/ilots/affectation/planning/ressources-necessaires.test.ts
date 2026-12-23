@@ -19,7 +19,7 @@ const deploiement = {
 } as unknown as Deploiement;
 
 describe('ressources nécessaires par activité', () => {
-    it('cinq activités, dans l’ordre demandé ; sans période : non modifiable', () => {
+    it('cinq activités, dans l’ordre demandé', () => {
         expect(ACTIVITES_RESSOURCES).toEqual([
             'vft',
             'test_prerequis',
@@ -51,10 +51,19 @@ describe('ressources nécessaires par activité', () => {
         expect(changements(l)).toBeNull();
     });
 
-    it('les activités sans période sont ignorées, même saisies', () => {
+    it('sans période, le nombre se saisit quand même (facultatif) et se relit', () => {
         const l = lignesRessources(deploiement);
-        l[1]!.saisie = '9';
         expect(changements(l)).toEqual({});
+        l[1]!.saisie = '9';
+        expect(changements(l)).toEqual({ test_prerequis: 9 });
+        l[1]!.saisie = 'x';
+        expect(changements(l)).toBeNull();
+        const avecBesoin = lignesRessources({
+            ...deploiement,
+            besoins_sans_dates: { visite_metier: 2 }
+        } as Deploiement);
+        expect(avecBesoin[4]).toMatchObject({ avecPeriode: false, actuel: 2, saisie: '2' });
+        expect(changements(avecBesoin)).toEqual({});
     });
 
     it('une baisse est signalée (experts en surnombre retirés)', () => {

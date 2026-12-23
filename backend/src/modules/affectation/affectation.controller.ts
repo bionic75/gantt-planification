@@ -95,7 +95,10 @@ export async function setNeeded(req: Request, res: Response) {
     const demandes = req.body && typeof req.body.needed === 'object' && req.body.needed ? req.body.needed : null;
     if (!demandes || !Object.keys(demandes).length) throw badRequest('Aucun nombre de ressources à enregistrer');
     const before = svc.affValuesOfRow(old);
-    const periods = svc.parsePeriods(old.periods) as Record<string, Array<{ needed?: number }>>;
+    const periods = svc.parsePeriodsBrut(old.periods) as Record<
+        string,
+        Array<{ start?: string; end?: string; needed?: number }>
+    >;
     for (const [key, valeur] of Object.entries(demandes)) {
         const def = svc.AFF_STAGES.find(st => st.key === key);
         if (!def || !('resources' in def) || !def.resources) throw badRequest(`Activité « ${key} » sans ressources`);
@@ -103,9 +106,10 @@ export async function setNeeded(req: Request, res: Response) {
         if (!Number.isInteger(n) || n < 1 || n > 10) {
             throw badRequest(`${def.label} : indiquez le nombre de ressources nécessaires (1 à 10)`);
         }
-        const periode = periods[key] && periods[key][0];
-        if (!periode) throw badRequest(`${def.label} : aucune période n'est définie pour ce déploiement`);
-        periode.needed = n;
+        const periode = (periods[key] || []).find(p => !svc.affSansDates(p));
+        if (periode) periode.needed = n;
+        // Dates pas encore paramétrées : seul le nombre de ressources nécessaires est enregistré
+        else periods[key] = [{ start: '', end: '', needed: n }];
     }
     await prisma.affectationProject.update({
         where: { id: old.id },
@@ -118,7 +122,7 @@ export async function setNeeded(req: Request, res: Response) {
         samu: old.samu_name,
         ressources: demandes
     });
-    const changes = await svc.affDiff(before, { ...before, periods });
+    const changes = await svc.affDiff(before, { ...before, periods: svc.affPeriodesDatees(periods) });
     if (changes.length) await svc.affHist(req, old.id, old.samu_name, 'modification', { changes });
     res.json(json);
 }
@@ -603,6 +607,9 @@ export async function eventsHook(req: Request, res: Response, next: NextFunction
                 if (res.statusCode < 300) {
                     svc.affResetPlanningForEvent(snap, req).catch(e =>
                         console.error('Remise en situation du planning :', e.message)
+                    );
+                    svc.affRetirerAffectationsEvenement(snap).catch(e =>
+                        console.error('Retrait des affectations du déploiement :', e.message)
                     );
                 }
             });

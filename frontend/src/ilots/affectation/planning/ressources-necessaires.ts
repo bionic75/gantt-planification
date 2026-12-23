@@ -17,7 +17,7 @@ export const RESSOURCES_MAX = 10;
 /** Ligne de la fenêtre : valeur enregistrée et valeur saisie (texte) */
 export interface LigneRessources {
     cle: string;
-    /** Période définie pour l'activité sur ce déploiement : sans elle, le nombre n'est pas modifiable */
+    /** Période définie pour l'activité sur ce déploiement (sans elle, le nombre se saisit quand même) */
     avecPeriode: boolean;
     actuel: number | null;
     saisie: string;
@@ -29,7 +29,7 @@ const periode = (d: Deploiement, cle: string): PeriodeEtape | undefined => d.per
 export function lignesRessources(d: Deploiement): LigneRessources[] {
     return ACTIVITES_RESSOURCES.map(cle => {
         const p = periode(d, cle);
-        const actuel = p?.needed ?? null;
+        const actuel = p?.needed ?? d.besoins_sans_dates?.[cle] ?? null;
         return { cle, avecPeriode: !!p, actuel, saisie: actuel ? String(actuel) : '' };
     });
 }
@@ -44,7 +44,8 @@ export const nombreValide = (saisie: string) => {
 export function changements(lignes: LigneRessources[]): Record<string, number> | null {
     const out: Record<string, number> = {};
     for (const l of lignes) {
-        if (!l.avecPeriode) continue;
+        // Sans dates, le nombre est facultatif (laissé vide : rien n'est enregistré)
+        if (!l.avecPeriode && l.saisie.trim() === '') continue;
         if (!nombreValide(l.saisie)) return null;
         if (Number(l.saisie) !== l.actuel) out[l.cle] = Number(l.saisie);
     }

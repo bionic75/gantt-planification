@@ -194,7 +194,10 @@ export function formulaireDe(config: ConfigAffectation, p: DeploiementAdmin | nu
             f.jalons[st.key] = p?.periods?.[st.key]?.[0]?.start || '';
         } else {
             const liste = p?.periods?.[st.key] || [];
-            f.periodes[st.key] = liste.length ? liste.map(x => lignePeriode(x)) : [lignePeriode()];
+            const besoin = p?.besoins_sans_dates?.[st.key];
+            f.periodes[st.key] = liste.length
+                ? liste.map(x => lignePeriode(x))
+                : [lignePeriode(besoin ? { start: '', end: '', needed: besoin } : undefined)];
         }
     }
     return f;
@@ -261,6 +264,11 @@ export function corpsDuFormulaire(f: Formulaire, entites: { id: number; libelle_
             .filter(l => l.start || l.end)
             .map(l => ({ start: l.start, end: l.end, ...(l.needed ? { needed: Number(l.needed) } : {}) }));
         if (liste.length) periods[k] = liste;
+        // Dates pas encore définies : le nombre de ressources nécessaires déjà saisi est conservé
+        else {
+            const sansDates = lignes.find(l => l.needed);
+            if (sansDates) periods[k] = [{ start: '', end: '', needed: Number(sansDates.needed) }];
+        }
     }
     for (const [k, d] of Object.entries(f.jalons)) if (d) periods[k] = [{ start: d, end: d }];
     return {

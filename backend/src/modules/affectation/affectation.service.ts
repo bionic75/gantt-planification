@@ -58,13 +58,39 @@ export function affIsoDate(v: unknown) {
     return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
-/** Périodes JSON d'un déploiement (objet vide si invalide) */
-export function parsePeriods(json: string | null | undefined) {
+/** Périodes JSON d'un déploiement telles qu'enregistrées, avec les besoins sans dates (objet vide si invalide) */
+export function parsePeriodsBrut(json: string | null | undefined): Record<string, any[]> {
     try {
         return JSON.parse(json || '{}') || {};
     } catch {
         return {};
     }
+}
+
+/** Entrée sans dates : seul le nombre de ressources nécessaires est connu (dates pas encore paramétrées) */
+export const affSansDates = (p: any) => !!p && !p.start && !p.end;
+
+/** Périodes datées d'un déploiement (objet vide si invalide) : les besoins sans dates n'en font pas partie */
+export function affPeriodesDatees(periods: Record<string, any[]>): Record<string, any[]> {
+    const out: Record<string, any[]> = {};
+    for (const [key, liste] of Object.entries(periods || {})) {
+        const datees = (Array.isArray(liste) ? liste : []).filter(p => p && !affSansDates(p));
+        if (datees.length) out[key] = datees;
+    }
+    return out;
+}
+
+export const parsePeriods = (json: string | null | undefined) => affPeriodesDatees(parsePeriodsBrut(json));
+
+/** Nombre de ressources nécessaires par activité dont les dates ne sont pas encore définies */
+export function affBesoinsSansDates(json: string | null | undefined): Record<string, number> {
+    const out: Record<string, number> = {};
+    const datees = parsePeriods(json);
+    for (const [key, liste] of Object.entries(parsePeriodsBrut(json))) {
+        const p = Array.isArray(liste) ? liste.find(affSansDates) : null;
+        if (p && p.needed && !datees[key]) out[key] = Number(p.needed);
+    }
+    return out;
 }
 
 /** Nom affiché d'une ressource ou d'un compte : « Prénom NOM » */
@@ -179,7 +205,18 @@ export function sanitizeAffProject(b: any) {
     const src = b.periods && typeof b.periods === 'object' ? b.periods : {};
     for (const key of AFF_PERIOD_KEYS) {
         const def = AFF_STAGES.find(s => s.key === key) as any;
-        const list = (Array.isArray(src[key]) ? src[key] : []).filter((p: any) => p && (p.start || p.end));
+        const toutes = (Array.isArray(src[key]) ? src[key] : []).filter((p: any) => p);
+        const list = toutes.filter((p: any) => p.start || p.end);
+        // Dates pas encore paramétrées : le nombre de ressources nécessaires peut déjà être enregistré
+        const sansDates = toutes.find((p: any) => !p.start && !p.end && p.needed);
+        if (!list.length && def.resources && def.kind !== 'milestone' && sansDates) {
+            const n = Number(sansDates.needed);
+            if (!Number.isInteger(n) || n < 1 || n > 10) {
+                return { error: `${def.label} : indiquez le nombre de ressources nécessaires (1 à 10)` };
+            }
+            out.periods[key] = [{ start: '', end: '', needed: n }];
+            continue;
+        }
         if (def.kind !== 'periods' && list.length > 1)
             return { error: `${def.label} : une seule période est possible` };
         if (list.length > 10) return { error: `${def.label} : trop de périodes` };
@@ -309,7 +346,8 @@ function affAssignmentDaysJson(
  * Après modification : retrait des affectations sans objet (étape supprimée ou sans nombre de ressources, journées hors de
  * la nouvelle période, plus de ressources par jour que prévu)
  */
-export async function affReconcileAssignments(projectId: number, periods: Record<string, any[]>) {
+export async function affReconcileAssignments(projectId: number, brut: Record<string, any[]>) {
+    const periods = affPeriodesDatees(brut);
     const rows = await prisma.affectationAssignment.findMany({
         where: { project_id: projectId },
         orderBy: { id: 'asc' }
@@ -527,6 +565,7 @@ export function affRowToJson(
         date_mise_en_production: r.date_mise_en_production,
         type_deploiement: r.type_deploiement ?? null,
         periods,
+        besoins_sans_dates: affBesoinsSansDates(r.periods),
         assignments: (assignments && assignments[r.id]) || {},
         // Qui intervient chaque jour, étape par étape : { étape: { AAAA-MM-JJ: [ressources] } }
         assignment_days: affAssignmentDaysJson(periods, assignments && assignments[r.id], assignmentDays[r.id]),
@@ -569,7 +608,7 @@ export async function projectHistory(id: unknown) {
         take: 500
     });
     return rows.map(r => {
-        const d = parsePeriods(r.details);
+        const d = parsePeriodsBrut(r.details) as any;
         return {
             id: r.id,
             user: r.user_name,
@@ -623,12 +662,15 @@ export function affValuesOfRow(r: any) {
         date_mise_en_service: r.date_mise_en_service,
         date_mise_en_production: r.date_mise_en_production,
         type_deploiement: r.type_deploiement ?? null,
-        periods: r.periodsObj || parsePeriods(r.periods)
+        periods: affPeriodesDatees(r.periodsObj || parsePeriodsBrut(r.periods))
     };
 }
 
 /** Différences entre deux états d'un déploiement (avant : null à la création) */
-export async function affDiff(before: any, after: any) {
+export async function affDiff(brutAvant: any, brutApres: any) {
+    // Les besoins sans dates n'apparaissent pas dans l'historique des périodes
+    const before = brutAvant && { ...brutAvant, periods: affPeriodesDatees(brutAvant.periods || {}) };
+    const after = brutApres && { ...brutApres, periods: affPeriodesDatees(brutApres.periods || {}) };
     const ch: Array<{ label: string; from: string; to: string }> = [];
     const push = (label: string, from: unknown, to: unknown) => {
         if (String(from) !== String(to)) ch.push({ label, from: String(from), to: String(to) });
@@ -861,16 +903,19 @@ async function affJoursAutresDeploiements(samuName: string, per: { start: string
         select: { project_id: true, stage_key: true, resource_id: true }
     });
     const journees = await affLoadAssignmentDays();
+    const statuts = await affLoadAssignmentStatuts();
     const out: Map<number, Map<string, Set<string>>> = new Map();
     for (const p of projets) {
         const parEtape: Record<string, number[]> = {};
         for (const a of affectations.filter(x => x.project_id === p.id))
             (parEtape[a.stage_key] ??= []).push(a.resource_id);
         const grilles = affAssignmentDaysJson(parsePeriods(p.periods), parEtape, journees[p.id] || undefined);
-        for (const grille of Object.values(grilles))
+        for (const [etape, grille] of Object.entries(grilles))
             for (const [day, ids] of Object.entries(grille)) {
                 if (day < per.start || day > per.end) continue;
                 for (const rid of ids as number[]) {
+                    // Une affectation temporaire (en attente) n'empêche pas d'affecter l'expert ailleurs le même jour
+                    if (statuts[p.id]?.[etape]?.[day]?.[rid] === 'attente') continue;
                     if (!out.has(rid)) out.set(rid, new Map());
                     const jours = out.get(rid)!;
                     jours.set(day, (jours.get(day) ?? new Set()).add(p.samu_name));
@@ -1706,7 +1751,15 @@ export async function affSyncAllFromEvents(req: Request | null, onlyProjectId: n
 export async function affEventSnapshot(eventId: number) {
     const ev = await prisma.customEvent.findUnique({
         where: { id: eventId },
-        select: { id: true, label: true, start_date: true, end_date: true, period: true, location_id: true }
+        select: {
+            id: true,
+            label: true,
+            start_date: true,
+            end_date: true,
+            period: true,
+            location_id: true,
+            type_id: true
+        }
     });
     if (!ev) return null;
     const loc =
@@ -1740,6 +1793,58 @@ export async function affResetPlanningForEvent(snap: EventSnapshot | null, req: 
             label: snap.label,
             demiJournees: n
         });
+    }
+    return n;
+}
+
+/**
+ * Affectations du planning des déploiements retirées après la suppression d'un événement : les journées confirmées
+ * (ou « 2 - 3 ») des participants, sur les dates de l'événement, pour l'activité de ce type de ce SAMU. Les journées
+ * seulement en attente n'étaient pas dans l'événement : elles restent.
+ */
+export async function affRetirerAffectationsEvenement(snap: EventSnapshot | null) {
+    if (!snap || !snap.resourceIds.length) return 0;
+    const fin = snap.end_date || snap.start_date;
+    // Activités concernées : celles auxquelles l'événement est relié, à défaut celles de son type pour le SAMU de son lieu
+    const cibles: Array<{ id: number; stage_key: string }> = [];
+    const no = affSamuNumber(snap.loc);
+    const map = await affStageTypeMap();
+    for (const p of await prisma.affectationProject.findMany({ select: { id: true, samu_name: true } })) {
+        const liens = await affEventLinks(p.id);
+        for (const k of AFF_EVENT_KEYS) {
+            const lie = affLinkIds(liens[k]).includes(snap.id);
+            const parType = !!no && affSamuNumber(p.samu_name) === no && map[k] != null && map[k] === snap.type_id;
+            if (lie || parType) cibles.push({ id: p.id, stage_key: k });
+        }
+    }
+    let n = 0;
+    for (const p of cibles) {
+        {
+            const stage_key = p.stage_key;
+            const { count } = await prisma.affectationAssignmentDay.deleteMany({
+                where: {
+                    project_id: p.id,
+                    stage_key,
+                    resource_id: { in: snap.resourceIds },
+                    date: { gte: snap.start_date, lte: fin },
+                    statut: { not: 'attente' }
+                }
+            });
+            n += count;
+            const restants = await prisma.affectationAssignmentDay.findMany({
+                where: { project_id: p.id, stage_key, resource_id: { in: snap.resourceIds } },
+                select: { resource_id: true }
+            });
+            const gardes = new Set(restants.map(r => r.resource_id));
+            const { count: retires } = await prisma.affectationAssignment.deleteMany({
+                where: {
+                    project_id: p.id,
+                    stage_key,
+                    resource_id: { in: snap.resourceIds.filter(r => !gardes.has(r)) }
+                }
+            });
+            n += retires;
+        }
     }
     return n;
 }
