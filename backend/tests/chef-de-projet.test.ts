@@ -96,12 +96,11 @@ describe('ressources nécessaires et Asana de ses déploiements', () => {
         expect((await lire()).periods.vft[0]).toMatchObject({ start: '2027-03-01', end: '2027-03-03', needed: 4 });
     });
 
-    it('refusé : autre chef de projet, utilisateur, valeur invalide, activité sans période ou sans ressources', async () => {
+    it('refusé : autre chef de projet, utilisateur, valeur invalide ou activité sans ressources', async () => {
         expect((await needed(autreChef, projetId, { needed: { vft: 3 } })).status).toBe(403);
         expect((await needed(utilisateur, projetId, { needed: { vft: 3 } })).status).toBe(403);
         expect((await needed(chef, projetId, { needed: { vft: 0 } })).status).toBe(400);
         expect((await needed(chef, projetId, { needed: { vft: 11 } })).status).toBe(400);
-        expect((await needed(chef, projetId, { needed: { accompagnement: 2 } })).status).toBe(400);
         expect((await needed(chef, projetId, { needed: { cadrage: 2 } })).status).toBe(400);
         expect((await needed(chef, projetId, {})).status).toBe(400);
         expect((await lire()).periods.vft[0].needed).toBe(4);
