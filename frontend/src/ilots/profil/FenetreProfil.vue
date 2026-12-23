@@ -572,9 +572,17 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 6px;
+    margin-bottom: 0;
     cursor: pointer;
     font-size: 14px;
     color: #2c3e50;
+}
+/* La règle globale « input { width: 100% } » étirait les radios et la case à cocher */
+.gp-profil__mode input {
+    flex: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
 }
 .gp-profil__champ {
     margin-bottom: 15px;
