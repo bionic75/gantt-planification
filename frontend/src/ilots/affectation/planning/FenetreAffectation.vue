@@ -268,9 +268,10 @@ async function enregistrer() {
     // La planification est déjà à jour ; l'événement lié (retrait, report) est proposé à tous les profils, avec confirmation
     await desaffecter(p, precedents, r.resource_ids);
     // Les ressources externes n'ont pas de planification à synchroniser
-    // et les journées seulement « en attente » ne sont pas reportées (ni planification ni événement)
+    // Seules les journées « 2 - 3 » d'avant les statuts sont reportées : les journées en attente ou confirmées gèrent
+    // leur planification et leur événement à l'enregistrement
     const reportable = r.resource_ids.some(
-        x => x > 0 && Object.values(r.assignment_status).some(par => par[x] && par[x] !== 'attente')
+        x => x > 0 && Object.values(r.assignment_status).some(par => par[x] === 'herite')
     );
     if (reportable) emit('report', p.id, props.etape, true);
     emit('fermer');

@@ -205,7 +205,13 @@ describe('journées en attente (sablier de la planification)', () => {
         expect(r.status).toBe(200);
         const miens = (r.data as any[]).filter(x => [a.resource.id, b.resource.id].includes(x.resource_id));
         expect(miens).toEqual([
-            { resource_id: a.resource.id, date: JOUR, samu: `SAMU ${p.no}`, etape: 'Formation « Utilisateurs »' }
+            {
+                resource_id: a.resource.id,
+                date: JOUR,
+                samu: `SAMU ${p.no}`,
+                localisation: `🚨 SAMU ${p.no}`,
+                etape: 'Formation « Utilisateurs »'
+            }
         ]);
     });
 });

@@ -2215,6 +2215,9 @@ export async function affJoursEnAttente() {
         resource_id: r.resource_id,
         date: r.date,
         samu: projets.get(r.project_id) ?? '',
+        // Localisation provisoire affichée dans la planification (même forme que celle d'une journée confirmée)
+        localisation:
+            '🚨 SAMU ' + (affSamuNumber(projets.get(r.project_id)) || String(projets.get(r.project_id) ?? '').trim()),
         etape: AFF_STAGES.find(x => x.key === r.stage_key)?.label ?? r.stage_key
     }));
 }

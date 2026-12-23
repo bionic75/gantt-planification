@@ -42,8 +42,8 @@ export const usePlanificationStore = defineStore('planification', () => {
     const conges = shallowRef<Conges>({});
     const datesParticulieres = shallowRef<DateParticuliere[]>([]);
     const astreintes = shallowRef<AstreintePlanning[]>([]);
-    /** Journées en attente de confirmation : ressource → date → libellé (« SAMU 41 — Formation… ») */
-    const joursEnAttente = shallowRef<Record<number, Record<string, string[]>>>({});
+    /** Journées en attente de confirmation : ressource → date → libellés (« SAMU 41 — Formation… ») et localisation provisoire */
+    const joursEnAttente = shallowRef<Record<number, Record<string, { libelles: string[]; localisation: string }>>>({});
     const historiqueMad = shallowRef<Record<number, PeriodeMadGrille[]>>({});
     const particularites = shallowRef<Record<number, ParticulariteMad[]>>({});
     const affectationsSamu = shallowRef<AffectationsSamu>({});
@@ -155,9 +155,11 @@ export const usePlanificationStore = defineStore('planification', () => {
 
     async function chargerJoursEnAttente() {
         try {
-            const m: Record<number, Record<string, string[]>> = {};
-            for (const j of await apiPlanification.joursEnAttente())
-                ((m[j.resource_id] ??= {})[j.date] ??= []).push(`${j.samu} — ${j.etape}`);
+            const m: Record<number, Record<string, { libelles: string[]; localisation: string }>> = {};
+            for (const j of await apiPlanification.joursEnAttente()) {
+                const jour = ((m[j.resource_id] ??= {})[j.date] ??= { libelles: [], localisation: j.localisation });
+                jour.libelles.push(`${j.samu} — ${j.etape}`);
+            }
             joursEnAttente.value = m;
         } catch {
             // Planification sans sabliers (profil sans accès ou serveur indisponible)

@@ -27,8 +27,7 @@ Fonctionnalité: Aide à l'affectation : profil « Utilisateur »
     Quand j'ouvre l'affectation de la visite métier du SAMU de test
     Alors la fenêtre d'affectation ne propose pas « Synchroniser »
     Quand je coche le "2031-03-03" pour la ressource de test et j'enregistre
-    Alors le report dans la planification est proposé et je le remets à plus tard
-    Et la ressource de test intervient le "2031-03-03" sur la visite métier du déploiement
+    Alors la ressource de test intervient le "2031-03-03" sur la visite métier du déploiement
 
   Scénario: Administration : onglet réservé à l'administrateur
     Quand j'ouvre le planning des déploiements en tant que "Utilisateur"

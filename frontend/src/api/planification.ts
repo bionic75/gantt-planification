@@ -61,6 +61,8 @@ export interface JourEnAttente {
     resource_id: number;
     date: string;
     samu: string;
+    /** Localisation provisoire (« 🚨 SAMU 42 ») */
+    localisation: string;
     etape: string;
 }
 

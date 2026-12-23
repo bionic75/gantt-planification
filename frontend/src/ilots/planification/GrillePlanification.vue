@@ -152,6 +152,8 @@ interface CelluleAffichee {
         fond: string;
         titre: string;
         cliquable: boolean;
+        /** Localisation du SAMU affichée à titre provisoire (affectation en attente de confirmation) */
+        provisoire: boolean;
     };
     pastille: { libelle: string; infobulle: string } | null;
     /** Contenu effacé (« Disponibles (2 / 2) uniquement ») */
@@ -189,7 +191,8 @@ const lignes = computed(() => {
                     : 'Hors période MAD';
                 if (v.auteur && v.affectation !== '1' && v.affectation !== '2')
                     titreAffectation += ` - Affecté par: ${v.auteur}`;
-                const attente = !conges && accessible ? (p.joursEnAttente[r.id]?.[j.date]?.join(' ; ') ?? null) : null;
+                const enAttente = !conges && accessible ? (p.joursEnAttente[r.id]?.[j.date] ?? null) : null;
+                const attente = enAttente ? enAttente.libelles.join(' ; ') : null;
                 const lien =
                     v.affectation === '9' && !conges && accessible
                         ? evenementLieDe(p.datesParticulieres, compte?.id, j.date, periode)
@@ -198,7 +201,9 @@ const lignes = computed(() => {
                     titreAffectation = lien
                         ? `🔗 Lié à l'événement « ${lien.libelle} » : à modifier depuis l'onglet Événements / Cartographie`
                         : "🔗 Lié à un événement : à modifier depuis l'onglet Événements / Cartographie";
-                const loc = affichageLocalisation(v);
+                // Affectation temporaire : la localisation du SAMU est déjà affichée (provisoire) tant qu'aucune n'est saisie
+                const provisoire = !!enAttente && (!v.localisation || v.localisation === '-') && v.dispo === '2';
+                const loc = affichageLocalisation(provisoire ? { ...v, localisation: enAttente.localisation } : v);
                 const classes = ['gantt-cell'];
                 if (j.aujourdhui) classes.push('today');
                 else if (j.weekend) classes.push('weekend-cell');
@@ -231,12 +236,15 @@ const lignes = computed(() => {
                         conges: !!loc.conges,
                         fond: accessible ? (conges ? '#e0f7fa' : '#f0f0f0') : '#d0d0d0',
                         cliquable: accessible && !conges,
+                        provisoire,
                         titre: conges
                             ? '🏖️ Congés'
                             : accessible
-                              ? loc.texte !== '-'
-                                  ? `Localisation ${periode}: ${v.localisation} (cliquez pour modifier)`
-                                  : `Cliquez pour définir la localisation ${periode}`
+                              ? provisoire
+                                  ? `Localisation provisoire ${periode}: ${enAttente.localisation} (affectation en attente de confirmation)`
+                                  : loc.texte !== '-'
+                                    ? `Localisation ${periode}: ${v.localisation} (cliquez pour modifier)`
+                                    : `Cliquez pour définir la localisation ${periode}`
                               : 'Hors période MAD'
                     },
                     effacee,
@@ -538,7 +546,10 @@ const classeTotal = (j: JourGrille) => [
                         <div
                             :key="c.localisation.texte"
                             class="gantt-cell-row gp-grille__ligne gp-grille__localisation"
-                            :class="{ disabled: !c.accessible }"
+                            :class="{
+                                disabled: !c.accessible,
+                                'gp-grille__localisation--provisoire': c.localisation.provisoire
+                            }"
                             :style="{ backgroundColor: c.localisation.fond }"
                             :title="c.localisation.titre"
                             @click="
@@ -916,6 +927,10 @@ const classeTotal = (j: JourGrille) => [
     stroke-linejoin: round;
     vertical-align: -3px;
     filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
+}
+.gp-grille__localisation--provisoire {
+    opacity: 0.6;
+    font-style: italic;
 }
 .gp-grille__localisation-icone {
     margin-right: 3px;
