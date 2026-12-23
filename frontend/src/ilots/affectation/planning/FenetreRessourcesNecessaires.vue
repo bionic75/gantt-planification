@@ -1,6 +1,7 @@
 <!-- Aide à l'affectation › Planning des déploiements : nombre de ressources nécessaires par activité (VFT, test des
      prérequis, formation « utilisateurs », accompagnement, visite métier) du déploiement d'un SAMU dont le profil
-     « Chef de projet » a la charge. Seul ce nombre change : les dates restent celles de l'Administration. -->
+     « Chef de projet » a la charge. Seul ce nombre change : les dates restent celles de l'Administration (le nombre
+     se saisit même sans dates). -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { apiAffectation, type Deploiement } from '@/api/affectation';
@@ -74,11 +75,11 @@ async function enregistrer() {
                 :min="RESSOURCES_MIN"
                 :max="RESSOURCES_MAX"
                 step="1"
-                :disabled="!l.avecPeriode || enCours"
+                :disabled="enCours"
                 :class="{ 'aff-ressources__invalide': l.avecPeriode && !nombreValide(l.saisie) }"
                 :data-testid="`ressources-${l.cle}`"
             />
-            <span v-if="!l.avecPeriode" class="aff-muted aff-ressources__absente">Période non définie</span>
+            <span v-if="!l.avecPeriode" class="aff-muted aff-ressources__absente">Dates non encore définies</span>
         </div>
         <p v-if="baisses.length" class="aff-ressources__alerte" role="status">
             Baisse du nombre de ressources ({{ baisses.join(', ') }}) : les experts affectés en surnombre seront retirés

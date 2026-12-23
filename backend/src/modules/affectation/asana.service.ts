@@ -15,6 +15,7 @@ import {
     affApplyPeriodChanges,
     affReconcileAssignments,
     affSnapshotPeriodChanges,
+    affPeriodesDatees,
     affValuesOfRow,
     sanitizeAffProject,
     writeProject
@@ -660,7 +661,11 @@ export async function asanaApplyCore(req: any, c: any, wantList: any, forcedId: 
     // Dates d'activités modifiées : désaffectation (totale ou partielle) des experts et bornes des événements (avant le
     // nettoyage des affectations, qui supprimerait les informations nécessaires)
     const periodChanges = existing
-        ? await affSnapshotPeriodChanges(existing, existing.periodsObj || {}, v.periods)
+        ? await affSnapshotPeriodChanges(
+              existing,
+              affPeriodesDatees(existing.periodsObj || {}),
+              affPeriodesDatees(v.periods)
+          )
         : [];
     await affReconcileAssignments(id, v.periods);
     const desaffectations = existing ? await affApplyPeriodChanges(req, existing, periodChanges) : [];
