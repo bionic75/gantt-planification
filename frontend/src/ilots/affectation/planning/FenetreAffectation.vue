@@ -58,11 +58,19 @@ const ETATS: Record<string, [string, string]> = {
 };
 const JOURS_SEMAINE = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 
-const nombreLe = (d: string) => jours.value[d]?.size ?? 0;
+/** Ressources comptées un jour : les journées « en attente » ne comptent pas dans le nombre de ressources */
+const nombreLe = (d: string) => [...(jours.value[d] ?? [])].filter(rid => statutDe(rid, d) !== 'attente').length;
+/** Ressources ayant au moins une journée cochée, quel que soit le statut (lignes affichées en tête) */
 const intervenants = computed(() => {
     const s = new Set<number>();
     Object.values(jours.value).forEach(set => set.forEach(r => s.add(r)));
     return s;
+});
+/** Intervenants de l'étape : au moins une journée confirmée (ou « 2 - 3 ») ; une ressource seulement en attente n'en est pas */
+const nombreIntervenants = computed(() => {
+    const s = new Set<number>();
+    for (const [d, set] of Object.entries(jours.value)) for (const r of set) if (statutDe(r, d) !== 'attente') s.add(r);
+    return s.size;
 });
 
 /**
@@ -107,7 +115,8 @@ const nbJoursDe = (rid: number) => dates.value.filter(d => jours.value[d]?.has(r
 
 function caseJour(r: RessourceAffectable, d: string) {
     const coche = !!jours.value[d]?.has(r.id);
-    const complet = !coche && nombreLe(d) >= necessaire.value;
+    // Une journée complète n'interdit pas la mise « en attente » : seule la confirmation est refusée
+    const complet = nombreLe(d) >= necessaire.value;
     // Expert sans disponibilité ce jour-là ou déjà sur un autre SAMU : sélection impossible (une journée cochée reste
     // décochable)
     const impossible = !coche && bloque(r.id, d);
@@ -118,21 +127,23 @@ function caseJour(r: RessourceAffectable, d: string) {
         coche,
         statut,
         symbole: symboleStatut(statut),
-        inactive: complet || impossible,
-        titre: `${libelle ? `${libelle} — ` : ''}${texte}${complet ? ' — journée complète' : ''}`,
+        inactive: impossible,
+        titre: `${libelle ? `${libelle} — ` : ''}${texte}${complet && statut !== 'confirme' && statut !== 'herite' ? ' — journée complète : confirmation impossible' : ''}`,
         classe
     };
 }
 
 /** Clic sur une case : libre → en attente → confirmé → libre (le plafond par jour et les cases bloquées s'appliquent) */
 function basculerJour(rid: number, d: string) {
-    const prochain = suivant(statutDe(rid, d));
+    let prochain = suivant(statutDe(rid, d));
+    // Confirmation refusée sur une journée complète (les journées en attente ne comptent pas) : retour à la case libre
+    if (prochain === 'confirme' && nombreLe(d) >= necessaire.value) prochain = null;
     const set = new Set(jours.value[d] ?? []);
     const sts = { ...(statuts.value[d] ?? {}) };
     if (prochain === null) {
         set.delete(rid);
         delete sts[rid];
-    } else if (set.has(rid) || (set.size < necessaire.value && !bloque(rid, d))) {
+    } else if (set.has(rid) || !bloque(rid, d)) {
         set.add(rid);
         sts[rid] = prochain;
     }
@@ -151,7 +162,7 @@ function toutLaLigne(rid: number, tous: boolean) {
             set.delete(rid);
             delete st[rid];
         } else if (estWeekEnd(d)) continue;
-        else if (!set.has(rid) && set.size < necessaire.value && !bloque(rid, d)) {
+        else if (!set.has(rid) && !bloque(rid, d)) {
             set.add(rid);
             st[rid] = 'attente';
         }
@@ -297,14 +308,15 @@ onMounted(() => void ouvrir());
         @close="emit('fermer')"
     >
         <div id="affAssignInfo" class="aff-muted">
-            {{ info }}<br /><b>{{ intervenants.size }}</b> intervenant(s) sur l'étape · {{ necessaire }} ressource(s) au
-            maximum par jour
+            {{ info }}<br /><b>{{ nombreIntervenants }}</b> intervenant(s) sur l'étape · {{ necessaire }} ressource(s)
+            au maximum par jour
         </div>
         <p class="aff-muted aff-affectation__aide">
             Cliquez sur la case d'un expert pour une <b>journée</b> (week-ends compris ; le nombre de ressources
-            nécessaires est le maximum <b>par jour</b>) : <b>⏳ En attente</b> (la planification ne change pas) puis
-            <b>🔗 Confirmé</b> (planification « 2 - 9 », liée à l'événement de l'étape), puis libre. Pour libérer une
-            journée confirmée, cliquez jusqu'à la case libre : elle revient en « 2 - 2 ».
+            nécessaires est le maximum <b>par jour</b>, hors journées en attente) : <b>⏳ En attente</b> (la
+            planification ne change pas et la journée n'est pas comptée) puis <b>🔗 Confirmé</b> (planification « 2 - 9
+            », liée à l'événement de l'étape), puis libre. Pour libérer une journée confirmée, cliquez jusqu'à la case
+            libre : elle revient en « 2 - 2 ».
         </p>
         <input
             id="affAssignFilter"

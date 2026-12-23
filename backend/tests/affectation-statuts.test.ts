@@ -128,15 +128,27 @@ describe('statuts des journées d’affectation', () => {
         expect(forme.status).toBe(400);
     });
 
-    it('le plafond par jour compte aussi les journées en attente', async () => {
+    it('les journées en attente ne comptent pas dans le plafond par jour ; les confirmées si', async () => {
         const p = await projet();
         const [a, b] = [await expert(), await expert()];
-        const r = await enregistrer(
+        const attente = await enregistrer(
             p.id,
             { [JOUR]: [a.resource.id, b.resource.id] },
             { [JOUR]: { [a.resource.id]: 'attente', [b.resource.id]: 'attente' } }
         );
-        expect(r.status).toBe(400);
+        expect(attente.status, JSON.stringify(attente.data)).toBe(200);
+        const confirmees = await enregistrer(
+            p.id,
+            { [JOUR]: [a.resource.id, b.resource.id] },
+            { [JOUR]: { [a.resource.id]: 'confirme', [b.resource.id]: 'confirme' } }
+        );
+        expect(confirmees.status).toBe(400);
+        const une = await enregistrer(
+            p.id,
+            { [JOUR]: [a.resource.id, b.resource.id] },
+            { [JOUR]: { [a.resource.id]: 'confirme', [b.resource.id]: 'attente' } }
+        );
+        expect(une.status, JSON.stringify(une.data)).toBe(200);
     });
 
     it('l’expert confirmé rejoint l’événement de l’étape, retiré à la libération', async () => {

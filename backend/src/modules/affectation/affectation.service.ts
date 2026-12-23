@@ -342,8 +342,9 @@ export async function affReconcileAssignments(projectId: number, periods: Record
             daysToDelete.push(d.id);
             continue;
         }
-        perDay[key] = (perDay[key] || 0) + 1;
-        if (perDay[key] > needed) daysToDelete.push(d.id);
+        // Une journée « en attente » ne compte pas dans le nombre de ressources par jour
+        if (d.statut !== 'attente') perDay[key] = (perDay[key] || 0) + 1;
+        if ((perDay[key] || 0) > needed && d.statut !== 'attente') daysToDelete.push(d.id);
         else kept.add(`${d.stage_key}|${d.resource_id}`);
     }
     // Ressource aux journées enregistrées dont il ne reste aucune journée : plus affectée
@@ -1214,18 +1215,6 @@ export async function setAssignmentDays(
     if (!per || !needed) throw new HttpError(400, "Cette étape n'a pas de nombre de ressources défini");
     if (!rawDays || typeof rawDays !== 'object' || Array.isArray(rawDays))
         throw new HttpError(400, 'Journées invalides');
-    const allowed = new Set(calendarDays(per.start, per.end));
-    const byResource: Map<number, string[]> = new Map();
-    for (const [date, ids] of Object.entries(rawDays as Record<string, unknown>)) {
-        if (!allowed.has(date)) throw new HttpError(400, `${affFd(date)} : jour hors de la période de l'étape`);
-        const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number))];
-        if (!affIdsOk(list)) throw new HttpError(400, 'Ressources invalides');
-        if (list.length > needed)
-            throw new HttpError(400, `${stage.label} : ${needed} ressource(s) maximum par jour (${affFd(date)})`);
-        for (const rid of list) byResource.set(rid, [...(byResource.get(rid) || []), date]);
-    }
-    const ids = [...byResource.keys()].sort((a, b) => a - b);
-    if (ids.length) await affAssertResources(ids);
     // Statut de chaque journée cochée : sans indication, « herite » (journée inscrite en « 2 - 3 », comme avant)
     if (rawStatuts != null && (typeof rawStatuts !== 'object' || Array.isArray(rawStatuts)))
         throw new HttpError(400, 'Statuts invalides');
@@ -1236,6 +1225,19 @@ export async function setAssignmentDays(
         if (!estStatut(v)) throw new HttpError(400, 'Statut invalide');
         return v;
     };
+    const allowed = new Set(calendarDays(per.start, per.end));
+    const byResource: Map<number, string[]> = new Map();
+    for (const [date, ids] of Object.entries(rawDays as Record<string, unknown>)) {
+        if (!allowed.has(date)) throw new HttpError(400, `${affFd(date)} : jour hors de la période de l'étape`);
+        const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number))];
+        if (!affIdsOk(list)) throw new HttpError(400, 'Ressources invalides');
+        // Les journées « en attente » ne comptent pas dans le nombre de ressources par jour
+        if (list.filter(rid => statutDe(rid, date) !== 'attente').length > needed)
+            throw new HttpError(400, `${stage.label} : ${needed} ressource(s) maximum par jour (${affFd(date)})`);
+        for (const rid of list) byResource.set(rid, [...(byResource.get(rid) || []), date]);
+    }
+    const ids = [...byResource.keys()].sort((a, b) => a - b);
+    if (ids.length) await affAssertResources(ids);
     const statuts: Record<string, Record<number, StatutJournee>> = {};
     for (const [rid, dates] of byResource) for (const date of dates) (statuts[date] ??= {})[rid] = statutDe(rid, date);
     // Jours déjà affectés ici avant la modification
@@ -1593,6 +1595,7 @@ export async function affSyncStageFromEvents(
     }))
         (explicit[d.resource_id] ??= []).push(d.date);
     const taken = affEffectiveDays(per, cur, explicit);
+    await retirerAttente(proj.id, key, taken);
     const dispo = (await affComputeAvailability(proj, key)).availability;
     const avant = await affJoursEtape(proj.id, key, per);
     const toAdd: Array<{ rid: number; days: string[] }> = [];
@@ -2070,6 +2073,7 @@ async function changeStageDays(
 ): Promise<number> {
     const where = { project_id: c.proj.id, stage_key: c.stageKey, resource_id: resourceId };
     const rows = await prisma.affectationAssignmentDay.findMany({ where });
+    const statutAvant = new Map(rows.map(r => [r.date, r.statut]));
     const current = new Set(rows.length ? rows.map(r => r.date) : [...workingDays(c.per.start, c.per.end)]);
     let changed = 0;
     if (mode === 'drop') {
@@ -2089,6 +2093,7 @@ async function changeStageDays(
             others.map(o => o.resource_id),
             explicit
         );
+        await retirerAttente(c.proj.id, c.stageKey, taken);
         for (const d of dates)
             if (d >= c.per.start && d <= c.per.end && !current.has(d) && (taken[d] || []).length < c.per.needed) {
                 current.add(d);
@@ -2098,7 +2103,9 @@ async function changeStageDays(
     const kept = [...current].sort();
     await prisma.$transaction([
         prisma.affectationAssignmentDay.deleteMany({ where }),
-        prisma.affectationAssignmentDay.createMany({ data: kept.map(date => ({ ...where, date })) }),
+        prisma.affectationAssignmentDay.createMany({
+            data: kept.map(date => ({ ...where, date, statut: statutAvant.get(date) ?? 'herite' }))
+        }),
         ...(kept.length ? [] : [prisma.affectationAssignment.deleteMany({ where })])
     ]);
     return changed;
@@ -2210,6 +2217,19 @@ export async function affJoursEnAttente() {
         samu: projets.get(r.project_id) ?? '',
         etape: AFF_STAGES.find(x => x.key === r.stage_key)?.label ?? r.stage_key
     }));
+}
+
+/** Retire d'un décompte par jour { date: [ressources] } les journées « en attente » (elles ne comptent pas) */
+async function retirerAttente(projectId: number, stageKey: string, parJour: Record<string, number[]>) {
+    const attente = new Set(
+        (
+            await prisma.affectationAssignmentDay.findMany({
+                where: { project_id: projectId, stage_key: stageKey, statut: 'attente' },
+                select: { resource_id: true, date: true }
+            })
+        ).map(d => `${d.resource_id}|${d.date}`)
+    );
+    for (const [day, list] of Object.entries(parJour)) parJour[day] = list.filter(rid => !attente.has(`${rid}|${day}`));
 }
 
 /** Ressources dont toutes les journées de l'étape sont « en attente » : pas encore intervenantes, ni participantes */
