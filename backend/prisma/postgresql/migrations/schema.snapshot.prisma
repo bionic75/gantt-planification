@@ -42,6 +42,7 @@ model AffectationAssignmentDay {
   stage_key   String
   resource_id Int
   date        String
+  statut      String @default("herite")
   created_at  String? @default(dbgenerated("to_char(timezone('UTC'::text, now()), 'YYYY-MM-DD HH24:MI:SS'::text)"))
 
   @@unique([project_id, stage_key, resource_id, date])

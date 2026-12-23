@@ -7,6 +7,7 @@ import { samuNumber as affSamuNumber } from '../../lib/samu.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { getJsonSetting, setSetting } from '../../services/settings.ts';
 import { notifierAffectations } from '../notifications/notifications.service.ts';
+import { ACTIVITE_EVENEMENT } from '../schedule/schedule.service.ts';
 
 import type { Request } from 'express';
 export type ProjectRow = Awaited<ReturnType<typeof prisma.affectationProject.findMany>>[number];
@@ -32,6 +33,16 @@ export const AFF_STAGES = [
     },
     { key: 'accompagnement', label: 'Accompagnement', kind: 'period', resources: true, color: '#00acc1' }
 ];
+
+/**
+ * Statut d'une journée d'affectation : « attente » (sablier, planification inchangée), « confirme » (planification en
+ * « 2 - 9 » liée à l'événement de l'étape), « herite » (journée enregistrée avant ces statuts : « 2 - 3 », comme avant)
+ */
+export const STATUTS_JOURNEE = ['attente', 'confirme', 'herite'] as const;
+export type StatutJournee = (typeof STATUTS_JOURNEE)[number];
+const estStatut = (v: unknown): v is StatutJournee => (STATUTS_JOURNEE as readonly string[]).includes(String(v));
+/** Statuts dont la journée est inscrite dans la planification */
+const STATUTS_PLANIFIES: StatutJournee[] = ['confirme', 'herite'];
 
 export const AFF_PERIOD_KEYS = AFF_STAGES.filter(s => s.kind !== 'date').map(s => s.key);
 
@@ -249,6 +260,17 @@ export async function affLoadAssignmentDays() {
     return map;
 }
 
+/** Statut des journées enregistrées : { projectId: { stageKey: { date: { resourceId: statut } } } } */
+export async function affLoadAssignmentStatuts() {
+    const rows = await prisma.affectationAssignmentDay.findMany({ orderBy: [{ date: 'asc' }, { id: 'asc' }] });
+    const map: Record<number, Record<string, Record<string, Record<number, StatutJournee>>>> = {};
+    for (const r of rows)
+        (((map[r.project_id] ??= {})[r.stage_key] ??= {})[r.date] ??= {})[r.resource_id] = estStatut(r.statut)
+            ? r.statut
+            : 'herite';
+    return map;
+}
+
 /**
  * Qui intervient chaque jour d'une étape : { AAAA-MM-JJ: [ressources] }. Une ressource affectée sans journée enregistrée
  * intervient sur tous les jours ouvrés de l'étape ; sinon uniquement sur ses journées.
@@ -320,8 +342,9 @@ export async function affReconcileAssignments(projectId: number, periods: Record
             daysToDelete.push(d.id);
             continue;
         }
-        perDay[key] = (perDay[key] || 0) + 1;
-        if (perDay[key] > needed) daysToDelete.push(d.id);
+        // Une journée « en attente » ne compte pas dans le nombre de ressources par jour
+        if (d.statut !== 'attente') perDay[key] = (perDay[key] || 0) + 1;
+        if ((perDay[key] || 0) > needed && d.statut !== 'attente') daysToDelete.push(d.id);
         else kept.add(`${d.stage_key}|${d.resource_id}`);
     }
     // Ressource aux journées enregistrées dont il ne reste aucune journée : plus affectée
@@ -489,7 +512,8 @@ export type ProjectWithRefs = Awaited<ReturnType<typeof loadProjectRows>>[number
 export function affRowToJson(
     r: ProjectWithRefs,
     assignments: Record<number, Record<string, number[]>>,
-    assignmentDays: Record<number, Record<string, Record<number, string[]>>> = {}
+    assignmentDays: Record<number, Record<string, Record<number, string[]>>> = {},
+    statuts: Record<number, Record<string, Record<string, Record<number, StatutJournee>>>> = {}
 ) {
     const periods = parsePeriods(r.periods);
     return {
@@ -506,6 +530,8 @@ export function affRowToJson(
         assignments: (assignments && assignments[r.id]) || {},
         // Qui intervient chaque jour, étape par étape : { étape: { AAAA-MM-JJ: [ressources] } }
         assignment_days: affAssignmentDaysJson(periods, assignments && assignments[r.id], assignmentDays[r.id]),
+        // Statut des journées enregistrées, étape par étape : { étape: { AAAA-MM-JJ: { ressource: statut } } }
+        assignment_status: statuts[r.id] || {},
         updated_at: r.updated_at,
         from_asana: !!r.from_asana,
         asana_keys: r.asana_keys ?? null
@@ -514,15 +540,25 @@ export function affRowToJson(
 
 /** Déploiements (format de l'interface) */
 export async function listProjects() {
-    const [rows, map, days] = await Promise.all([loadProjectRows(), affLoadAssignments(), affLoadAssignmentDays()]);
-    return rows.map(r => affRowToJson(r, map, days));
+    const [rows, map, days, statuts] = await Promise.all([
+        loadProjectRows(),
+        affLoadAssignments(),
+        affLoadAssignmentDays(),
+        affLoadAssignmentStatuts()
+    ]);
+    return rows.map(r => affRowToJson(r, map, days, statuts));
 }
 
 /** Un déploiement (format de l'interface) */
 export async function projectJson(id: number) {
     const [row] = await loadProjectRows({ id });
     if (!row) throw new HttpError(500, 'Projet introuvable');
-    return affRowToJson(row, await affLoadAssignments(), await affLoadAssignmentDays());
+    return affRowToJson(
+        row,
+        await affLoadAssignments(),
+        await affLoadAssignmentDays(),
+        await affLoadAssignmentStatuts()
+    );
 }
 
 /** Historique d'un déploiement (500 dernières entrées) */
@@ -779,6 +815,15 @@ export async function affComputeAvailability(row: { samu_name: string; periods: 
                                 .trim()
                         );
                 }
+            } else if (act === ACTIVITE_EVENEMENT) {
+                // Journée confirmée pour ce SAMU : déjà sur ce SAMU ; autre événement : non affectable
+                if (affSamuNumber(d.localisation) === samuNo && samuNo) {
+                    if (!weekend) st.here++;
+                    state = 'here';
+                } else {
+                    if (!weekend) st.off++;
+                    state = 'off';
+                }
             } else if (['5', '6', '7', '8'].includes(act)) {
                 if (!weekend) st.ans++;
                 state = 'ans';
@@ -926,17 +971,29 @@ async function affVerifierAffectables(
 }
 
 /** Journées d'intervention d'une étape, ressource par ressource */
-async function affJoursEtape(projectId: number, stageKey: string, per: any): Promise<Map<number, Set<string>>> {
+async function affJoursEtape(
+    projectId: number,
+    stageKey: string,
+    per: any,
+    statuts: StatutJournee[] = STATUTS_PLANIFIES
+): Promise<Map<number, Set<string>>> {
     const where = { project_id: projectId, stage_key: stageKey };
     const ids = (await prisma.affectationAssignment.findMany({ where, orderBy: { id: 'asc' } })).map(
         a => a.resource_id
     );
     const explicit: Record<number, string[]> = {};
-    for (const d of await prisma.affectationAssignmentDay.findMany({ where }))
+    const statutDe = new Map<string, string>();
+    for (const d of await prisma.affectationAssignmentDay.findMany({ where })) {
         (explicit[d.resource_id] ??= []).push(d.date);
+        statutDe.set(`${d.resource_id}|${d.date}`, d.statut);
+    }
     const out: Map<number, Set<string>> = new Map();
     for (const [day, list] of Object.entries(affEffectiveDays(per, ids, explicit)))
-        for (const rid of list as number[]) out.set(rid, (out.get(rid) ?? new Set()).add(day));
+        for (const rid of list as number[]) {
+            // Journée sans ligne enregistrée (étape entière) : « herite »
+            if (!(statuts as string[]).includes(statutDe.get(`${rid}|${day}`) ?? 'herite')) continue;
+            out.set(rid, (out.get(rid) ?? new Set()).add(day));
+        }
     return out;
 }
 
@@ -949,7 +1006,8 @@ export async function affInscrirePlanification(
     projectId: number,
     stageKey: string,
     avant: Map<number, Set<string>>,
-    authorUserId: number
+    authorUserId: number,
+    avantConfirmes?: Set<string>
 ) {
     const c = await affSyncCompute(projectId, stageKey);
     const apres = await affJoursEtape(projectId, stageKey, c.per);
@@ -964,6 +1022,7 @@ export async function affInscrirePlanification(
         c.resources.map(r => r.id),
         authorUserId
     );
+    if (avantConfirmes) await affPoserConfirmees(c, avantConfirmes, authorUserId);
 
     // Une journée reste en situation si une autre étape de ce déploiement la couvre
     const proj = c.proj;
@@ -986,6 +1045,98 @@ export async function affInscrirePlanification(
             days: new Set(retirees)
         });
     }
+}
+
+/**
+ * Journées passées en « confirmé » : demi-journées inscrites en « 2 - 9 » (activité Événement), localisation du SAMU ;
+ * une demi-journée en congés, déjà prise par un autre SAMU ou par un autre événement n'est pas modifiée
+ */
+async function affPoserConfirmees(
+    c: Awaited<ReturnType<typeof affSyncCompute>>,
+    avantConfirmes: Set<string>,
+    authorUserId: number
+) {
+    const lignes = await prisma.affectationAssignmentDay.findMany({
+        where: { project_id: c.proj.id, stage_key: c.stageKey, statut: 'confirme' }
+    });
+    const nouvelles = lignes.filter(l => !avantConfirmes.has(`${l.resource_id}|${l.date}`) && l.resource_id > 0);
+    if (!nouvelles.length) return;
+    const author = await prisma.user.findUnique({ where: { id: authorUserId }, select: { prenom: true, nom: true } });
+    const authorName = author ? `${author.prenom}.${author.nom}` : '';
+    const posees: Array<{ resourceId: number; dateKey: string; activity: unknown; location: string }> = [];
+    for (const l of nouvelles)
+        for (const h of ['AM', 'PM']) {
+            const key = `${l.date}_${h}`;
+            const cell: Record<string, string> = {};
+            for (const x of await prisma.scheduleData.findMany({
+                where: {
+                    resource_id: l.resource_id,
+                    date_key: key,
+                    type: { in: ['available', 'activity', 'localisation'] }
+                },
+                select: { type: true, value: true }
+            }))
+                cell[x.type] = x.value;
+            const autreSamu =
+                (cell.activity === '3' || cell.activity === '4' || cell.activity === ACTIVITE_EVENEMENT) &&
+                affSamuNumber(cell.localisation) !== c.samuNo;
+            if (cell.available === '3' || autreSamu) continue;
+            await setScheduleCell(l.resource_id, key, 'available', '2');
+            await setScheduleCell(l.resource_id, key, 'activity', ACTIVITE_EVENEMENT);
+            await setScheduleCell(l.resource_id, key, 'localisation', c.samuLoc);
+            if (authorName) await setScheduleCell(l.resource_id, key, 'author', authorName);
+            posees.push({ resourceId: l.resource_id, dateKey: key, activity: ACTIVITE_EVENEMENT, location: c.samuLoc });
+        }
+    void notifierAffectations(posees, {
+        userId: authorUserId,
+        name: author ? `${author.prenom} ${author.nom}` : 'Admin Système'
+    });
+}
+
+/**
+ * Événement de l'étape (créé s'il manque) : les experts ayant au moins une journée confirmée en deviennent participants,
+ * ce qui relie leurs demi-journées « 9 - Événement » à l'événement ; ceux qui n'en ont plus (ni journée « 2 - 3 »)
+ * en sont retirés
+ */
+async function affSynchroniserEvenementConfirmees(
+    projectId: number,
+    stageKey: string,
+    authorUserId: number,
+    avant: number[]
+) {
+    const lignes = await prisma.affectationAssignmentDay.findMany({
+        where: { project_id: projectId, stage_key: stageKey }
+    });
+    const avecStatut = (rid: number, ...st: string[]) =>
+        lignes.some(l => l.resource_id === rid && st.includes(l.statut));
+    const toutes = [...new Set([...lignes.map(l => l.resource_id), ...avant])].filter(r => r > 0);
+    const confirmees = toutes.filter(r => avecStatut(r, 'confirme'));
+    const c = await affSyncCompute(projectId, stageKey);
+    let eventId = c.event.existing?.id ?? null;
+    if (!eventId && confirmees.length)
+        eventId = await createActivityEvent({
+            label: c.event.label,
+            start: c.per.start,
+            end: c.per.end,
+            config: c.event.config,
+            createdBy: authorUserId,
+            locationId: c.locationId || null,
+            typeId: c.event.typeId
+        });
+    if (!eventId) return;
+    const users = async (rids: number[]) =>
+        (
+            await prisma.user.findMany({
+                where: { resource_id: { in: rids }, actif: 1 },
+                select: { id: true }
+            })
+        ).map(u => u.id);
+    if (confirmees.length) {
+        await addEventParticipants(eventId, await users(confirmees));
+        await affAddEventLink(projectId, stageKey, eventId);
+    }
+    const retirees = toutes.filter(r => !avecStatut(r, 'confirme', 'herite'));
+    if (retirees.length) await removeResourcesFromEvents([eventId], retirees);
 }
 
 /**
@@ -1045,8 +1196,15 @@ export async function setAssignmentDays(
     projectId: number,
     stage: any,
     rawDays: unknown,
-    auteur: { userId: number; admin: boolean }
-): Promise<{ samuName: string; before: number[]; ids: number[]; days: Record<string, number[]> }> {
+    auteur: { userId: number; admin: boolean },
+    rawStatuts?: unknown
+): Promise<{
+    samuName: string;
+    before: number[];
+    ids: number[];
+    days: Record<string, number[]>;
+    statuts: Record<string, Record<number, StatutJournee>>;
+}> {
     const row = await prisma.affectationProject.findUnique({
         where: { id: projectId },
         select: { samu_name: true, periods: true }
@@ -1057,18 +1215,31 @@ export async function setAssignmentDays(
     if (!per || !needed) throw new HttpError(400, "Cette étape n'a pas de nombre de ressources défini");
     if (!rawDays || typeof rawDays !== 'object' || Array.isArray(rawDays))
         throw new HttpError(400, 'Journées invalides');
+    // Statut de chaque journée cochée : sans indication, « herite » (journée inscrite en « 2 - 3 », comme avant)
+    if (rawStatuts != null && (typeof rawStatuts !== 'object' || Array.isArray(rawStatuts)))
+        throw new HttpError(400, 'Statuts invalides');
+    const demandes = (rawStatuts ?? {}) as Record<string, Record<string, unknown>>;
+    const statutDe = (rid: number, date: string): StatutJournee => {
+        const v = demandes[date]?.[String(rid)];
+        if (v === undefined || v === null) return 'herite';
+        if (!estStatut(v)) throw new HttpError(400, 'Statut invalide');
+        return v;
+    };
     const allowed = new Set(calendarDays(per.start, per.end));
     const byResource: Map<number, string[]> = new Map();
     for (const [date, ids] of Object.entries(rawDays as Record<string, unknown>)) {
         if (!allowed.has(date)) throw new HttpError(400, `${affFd(date)} : jour hors de la période de l'étape`);
         const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number))];
         if (!affIdsOk(list)) throw new HttpError(400, 'Ressources invalides');
-        if (list.length > needed)
+        // Les journées « en attente » ne comptent pas dans le nombre de ressources par jour
+        if (list.filter(rid => statutDe(rid, date) !== 'attente').length > needed)
             throw new HttpError(400, `${stage.label} : ${needed} ressource(s) maximum par jour (${affFd(date)})`);
         for (const rid of list) byResource.set(rid, [...(byResource.get(rid) || []), date]);
     }
     const ids = [...byResource.keys()].sort((a, b) => a - b);
     if (ids.length) await affAssertResources(ids);
+    const statuts: Record<string, Record<number, StatutJournee>> = {};
+    for (const [rid, dates] of byResource) for (const date of dates) (statuts[date] ??= {})[rid] = statutDe(rid, date);
     // Jours déjà affectés ici avant la modification
     const beforeRows = await prisma.affectationAssignment.findMany({
         where: { project_id: projectId, stage_key: stage.key },
@@ -1084,6 +1255,9 @@ export async function setAssignmentDays(
     const beforeDays = affEffectiveDays(per, before, explicit);
     const hadBefore = (rid: number, date: string) => (beforeDays[date] || []).includes(rid);
     const avant = await affJoursEtape(projectId, stage.key, per);
+    const avantConfirmes = new Set(
+        beforeDayRows.filter(d => d.statut === 'confirme').map(d => `${d.resource_id}|${d.date}`)
+    );
     const ajouts = [...byResource].map(
         ([rid, dates]) => [rid, dates.filter(date => !hadBefore(rid, date))] as [number, string[]]
     );
@@ -1096,13 +1270,20 @@ export async function setAssignmentDays(
         }),
         prisma.affectationAssignmentDay.createMany({
             data: [...byResource].flatMap(([resource_id, dates]) =>
-                dates.map(date => ({ project_id: projectId, stage_key: stage.key, resource_id, date }))
+                dates.map(date => ({
+                    project_id: projectId,
+                    stage_key: stage.key,
+                    resource_id,
+                    date,
+                    statut: statuts[date][resource_id]
+                }))
             )
         })
     ]);
-    await affInscrirePlanification(projectId, stage.key, avant, auteur.userId);
+    await affInscrirePlanification(projectId, stage.key, avant, auteur.userId, avantConfirmes);
+    await affSynchroniserEvenementConfirmees(projectId, stage.key, auteur.userId, before);
     const after: Record<number, string[]> = Object.fromEntries(byResource);
-    return { samuName: row.samu_name, before, ids, days: affEffectiveDays(per, ids, after) };
+    return { samuName: row.samu_name, before, ids, days: affEffectiveDays(per, ids, after), statuts };
 }
 
 // ---------- Activités et événements ----------
@@ -1414,6 +1595,7 @@ export async function affSyncStageFromEvents(
     }))
         (explicit[d.resource_id] ??= []).push(d.date);
     const taken = affEffectiveDays(per, cur, explicit);
+    await retirerAttente(proj.id, key, taken);
     const dispo = (await affComputeAvailability(proj, key)).availability;
     const avant = await affJoursEtape(proj.id, key, per);
     const toAdd: Array<{ rid: number; days: string[] }> = [];
@@ -1597,7 +1779,8 @@ export async function affResetPlanning(snap: {
                 });
                 const act = cells.find(c => c.type === 'activity')?.value;
                 const loc = cells.find(c => c.type === 'localisation')?.value;
-                if (!(act === '3' || act === '4') || affSamuNumber(loc) !== snap.samuNo) continue;
+                if (!(act === '3' || act === '4' || act === ACTIVITE_EVENEMENT) || affSamuNumber(loc) !== snap.samuNo)
+                    continue;
                 await setScheduleCell(rid, key, 'available', '2');
                 await setScheduleCell(rid, key, 'activity', '2');
                 await prisma.scheduleData.deleteMany({
@@ -1642,10 +1825,14 @@ export async function affSyncCompute(projectId: number, stageKey: string) {
     }
 
     // Ressources affectées (une ligne par compte actif rattaché, ou une ligne sans compte), par nom
-    const assignments = await prisma.affectationAssignment.findMany({
-        where: { project_id: projectId, stage_key: stageKey },
-        orderBy: { id: 'asc' }
-    });
+    // Une ressource dont toutes les journées sont « en attente » n'intervient pas encore : ni planification, ni participation
+    const enAttente = await affRessourcesEnAttente(projectId, stageKey);
+    const assignments = (
+        await prisma.affectationAssignment.findMany({
+            where: { project_id: projectId, stage_key: stageKey },
+            orderBy: { id: 'asc' }
+        })
+    ).filter(a => !enAttente.has(a.resource_id));
     const resources = await prisma.resource.findMany({
         where: { id: { in: assignments.map(a => a.resource_id) } },
         select: { id: true, nom: true, prenom: true }
@@ -1693,6 +1880,12 @@ export async function affSyncCompute(projectId: number, stageKey: string) {
         assignments.map(a => a.resource_id),
         explicit
     );
+    // Journées « en attente » ou « confirmées » : hors de ce calcul (rien à poser en « 2 - 3 » ; une confirmée est « 2 - 9 »)
+    const autreStatut = new Set(
+        dayRows.filter(d => d.statut === 'attente' || d.statut === 'confirme').map(d => `${d.resource_id}|${d.date}`)
+    );
+    for (const [day, list] of Object.entries(effective))
+        effective[day] = list.filter(rid => !autreStatut.has(`${rid}|${day}`));
     // Journées d'intervention de toutes les étapes du déploiement : une demi-journée posée pour ce SAMU hors de ces
     // journées n'a plus d'affectation qui la justifie
     const idsByStage: Record<string, number[]> = {};
@@ -1880,6 +2073,7 @@ async function changeStageDays(
 ): Promise<number> {
     const where = { project_id: c.proj.id, stage_key: c.stageKey, resource_id: resourceId };
     const rows = await prisma.affectationAssignmentDay.findMany({ where });
+    const statutAvant = new Map(rows.map(r => [r.date, r.statut]));
     const current = new Set(rows.length ? rows.map(r => r.date) : [...workingDays(c.per.start, c.per.end)]);
     let changed = 0;
     if (mode === 'drop') {
@@ -1899,6 +2093,7 @@ async function changeStageDays(
             others.map(o => o.resource_id),
             explicit
         );
+        await retirerAttente(c.proj.id, c.stageKey, taken);
         for (const d of dates)
             if (d >= c.per.start && d <= c.per.end && !current.has(d) && (taken[d] || []).length < c.per.needed) {
                 current.add(d);
@@ -1908,7 +2103,9 @@ async function changeStageDays(
     const kept = [...current].sort();
     await prisma.$transaction([
         prisma.affectationAssignmentDay.deleteMany({ where }),
-        prisma.affectationAssignmentDay.createMany({ data: kept.map(date => ({ ...where, date })) }),
+        prisma.affectationAssignmentDay.createMany({
+            data: kept.map(date => ({ ...where, date, statut: statutAvant.get(date) ?? 'herite' }))
+        }),
         ...(kept.length ? [] : [prisma.affectationAssignment.deleteMany({ where })])
     ]);
     return changed;
@@ -1996,12 +2193,68 @@ export async function createActivityEvent(e: {
     return ev.id;
 }
 
-/** Comptes actifs des ressources affectées à une étape */
-export async function stageAssignedUsers(projectId: number, key: string) {
-    const assignments = await prisma.affectationAssignment.findMany({
-        where: { project_id: projectId, stage_key: key },
-        select: { resource_id: true }
+/**
+ * Journées « en attente de confirmation » de tous les déploiements (sablier de la planification) : ressource, date, SAMU
+ * et étape ; les ressources externes (identifiant négatif) n'ont pas de planification
+ */
+export async function affJoursEnAttente() {
+    const rows = await prisma.affectationAssignmentDay.findMany({
+        where: { statut: 'attente', resource_id: { gt: 0 } },
+        select: { project_id: true, stage_key: true, resource_id: true, date: true },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }]
     });
+    const projets = new Map(
+        (
+            await prisma.affectationProject.findMany({
+                where: { id: { in: [...new Set(rows.map(r => r.project_id))] } },
+                select: { id: true, samu_name: true }
+            })
+        ).map(p => [p.id, p.samu_name])
+    );
+    return rows.map(r => ({
+        resource_id: r.resource_id,
+        date: r.date,
+        samu: projets.get(r.project_id) ?? '',
+        // Localisation provisoire affichée dans la planification (même forme que celle d'une journée confirmée)
+        localisation:
+            '🚨 SAMU ' + (affSamuNumber(projets.get(r.project_id)) || String(projets.get(r.project_id) ?? '').trim()),
+        etape: AFF_STAGES.find(x => x.key === r.stage_key)?.label ?? r.stage_key
+    }));
+}
+
+/** Retire d'un décompte par jour { date: [ressources] } les journées « en attente » (elles ne comptent pas) */
+async function retirerAttente(projectId: number, stageKey: string, parJour: Record<string, number[]>) {
+    const attente = new Set(
+        (
+            await prisma.affectationAssignmentDay.findMany({
+                where: { project_id: projectId, stage_key: stageKey, statut: 'attente' },
+                select: { resource_id: true, date: true }
+            })
+        ).map(d => `${d.resource_id}|${d.date}`)
+    );
+    for (const [day, list] of Object.entries(parJour)) parJour[day] = list.filter(rid => !attente.has(`${rid}|${day}`));
+}
+
+/** Ressources dont toutes les journées de l'étape sont « en attente » : pas encore intervenantes, ni participantes */
+async function affRessourcesEnAttente(projectId: number, key: string) {
+    const par: Map<number, boolean> = new Map();
+    for (const d of await prisma.affectationAssignmentDay.findMany({
+        where: { project_id: projectId, stage_key: key },
+        select: { resource_id: true, statut: true }
+    }))
+        par.set(d.resource_id, (par.get(d.resource_id) ?? true) && d.statut === 'attente');
+    return new Set([...par].filter(([, tout]) => tout).map(([rid]) => rid));
+}
+
+/** Comptes actifs des ressources affectées à une étape (hors ressources dont toutes les journées sont en attente) */
+export async function stageAssignedUsers(projectId: number, key: string) {
+    const enAttente = await affRessourcesEnAttente(projectId, key);
+    const assignments = (
+        await prisma.affectationAssignment.findMany({
+            where: { project_id: projectId, stage_key: key },
+            select: { resource_id: true }
+        })
+    ).filter(a => !enAttente.has(a.resource_id));
     const resources = await prisma.resource.findMany({
         where: { id: { in: assignments.map(a => a.resource_id) } },
         select: { id: true }

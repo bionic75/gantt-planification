@@ -56,6 +56,16 @@ export interface AffectationSamuGrille {
     role: 'principal' | 'secondaire';
 }
 
+/** Journée « en attente de confirmation » d'une affectation à un déploiement SAMU (sablier de la planification) */
+export interface JourEnAttente {
+    resource_id: number;
+    date: string;
+    samu: string;
+    /** Localisation provisoire (« 🚨 SAMU 42 ») */
+    localisation: string;
+    etape: string;
+}
+
 export type Conges = Partial<Record<ZoneConges, PeriodeConges[]>>;
 
 /** Cellule à enregistrer ; valeur null : cellule supprimée */
@@ -80,6 +90,7 @@ export const apiPlanification = {
     congesDesFichiers: () => api.get<{ periods?: Conges }>('/ics-files/school-holidays/all-periods'),
     datesParticulieres: () => api.get<{ dates?: DateParticuliere[] }>('/ics-files/special-dates/all'),
     astreintes: () => api.get<AstreintePlanning[]>('/all-astreintes-planning'),
+    joursEnAttente: () => api.get<JourEnAttente[]>('/affectation/pending-days'),
     journaliser: (modification: string) => api.post('/logs/add-modification', { modification })
 };
 

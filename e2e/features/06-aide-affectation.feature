@@ -41,6 +41,16 @@ Fonctionnalité: Aide à l'affectation opérationnelle (déploiements des SAMU)
     Et l'administrateur reporte l'affectation de la visite métier dans la planification
     Alors la planification de la ressource est « 3 - Déploiement » du "2031-03-03" au "2031-03-05" sur le SAMU du déploiement
 
+  Scénario: Statuts d'une journée d'affectation : en attente, confirmé, libérée
+    Étant donné qu'un déploiement de test avec une visite métier du "2031-03-03" au "2031-03-05" pour 2 ressources existe
+    Et que l'expert de test est disponible en 2 - 2 du "2031-03-03" au "2031-03-05"
+    Quand l'administrateur met la journée du "2031-03-04" de l'expert de test en statut "attente" sur la visite métier
+    Alors la planification de l'expert de test est « 2 - Disponible / 2 - En attente d'affectation » sans localisation du "2031-03-04" au "2031-03-04"
+    Quand l'administrateur met la journée du "2031-03-04" de l'expert de test en statut "confirme" sur la visite métier
+    Alors la planification de l'expert de test est « 2 - 9 - Événement » du "2031-03-04" au "2031-03-04" sur le SAMU du déploiement
+    Quand l'administrateur libère toutes les journées de la visite métier
+    Alors la planification de l'expert de test est « 2 - Disponible / 2 - En attente d'affectation » sans localisation du "2031-03-04" au "2031-03-04"
+
   Scénario: Ressources déjà affectées à un autre SAMU grisées
     Étant donné qu'un déploiement de test avec une visite métier du "2031-03-03" au "2031-03-05" pour 1 ressource existe
     Et qu'une ressource de test est déjà affectée au "SAMU 13" le "2031-03-04" matin

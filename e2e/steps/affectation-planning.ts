@@ -153,8 +153,9 @@ When("j'ouvre l'affectation de la visite métier du SAMU de test", async ({ mond
     await expect(monde.page.locator('#affAssignList table')).toBeVisible();
 });
 
-Then("la fenêtre d'affectation propose « Synchroniser »", async ({ monde }) => {
-    await expect(fenetreAffectation(monde).getByRole('button', { name: 'Synchroniser' })).toBeVisible();
+Then("la fenêtre d'affectation ne propose pas « Synchroniser »", async ({ monde }) => {
+    await expect(fenetreAffectation(monde).getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+    await expect(fenetreAffectation(monde).getByRole('button', { name: 'Synchroniser' })).toHaveCount(0);
 });
 
 When("je coche le {string} pour la ressource de test et j'enregistre", async ({ monde }, jour) => {
@@ -169,8 +170,11 @@ When("je coche le {string} pour la ressource de test et j'enregistre", async ({ 
         .locator('#affAssignList tbody tr')
         .filter({ has: page.locator('th', { hasText: monde.d.ressource!.nom.toUpperCase() }) });
     const caseJour = ligne.locator(`td:nth-child(${index + 1}) button`);
+    // Un clic : en attente (sablier) ; deux clics : confirmé (maillon)
     await caseJour.click();
-    await expect(caseJour).toHaveText('✓');
+    await expect(caseJour).toHaveClass(/st-attente/);
+    await caseJour.click();
+    await expect(caseJour).toHaveClass(/st-confirme/);
     await fenetreAffectation(monde).getByRole('button', { name: 'Enregistrer' }).click();
     await expect(fenetreAffectation(monde)).toBeHidden();
 });

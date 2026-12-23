@@ -210,11 +210,12 @@ export async function setAssignmentDays(req: Request, res: Response) {
     const projectId = Number(req.params.id);
     const stage = svc.AFF_STAGES.find(s => s.key === req.params.stage && s.resources);
     if (!stage) throw badRequest('Étape sans ressources à affecter');
-    const { samuName, before, ids, days } = await svc.setAssignmentDays(
+    const { samuName, before, ids, days, statuts } = await svc.setAssignmentDays(
         projectId,
         stage,
         req.body && req.body.days,
-        auteur(req)
+        auteur(req),
+        req.body && req.body.statuses
     );
     logUserAction(req, 'Affectation de ressources par journée (déploiement SAMU)', {
         projectId,
@@ -230,7 +231,7 @@ export async function setAssignmentDays(req: Request, res: Response) {
     await svc.affHist(req, projectId, samuName, 'affectation', {
         changes: [{ label: `${stage.label} — ressources par journée`, from: list(before), to: perDay || '—' }]
     });
-    res.json({ resource_ids: ids, assignment_days: days });
+    res.json({ resource_ids: ids, assignment_days: days, assignment_status: statuts });
 }
 
 /**
@@ -345,6 +346,11 @@ export async function saveStageEventTypes(req: Request, res: Response) {
     const rules = req.body && req.body.asanaRules ? await asanaSaveStageRules(req.body.asanaRules) : undefined;
     logUserAction(req, "Correspondance activités / activités Asana / types d'événements", { mapping: clean, rules });
     res.json({ success: true, mapping: await svc.affStageTypeMap(), asanaRules: await asanaReloadStageRules() });
+}
+
+/** Journées en attente de confirmation (sablier de la planification) : tous les profils connectés */
+export async function pendingDays(req: Request, res: Response) {
+    res.json(await svc.affJoursEnAttente());
 }
 
 /** Événements des activités de tous les déploiements (types correspondant aux activités) */

@@ -446,6 +446,11 @@
     },
     {
         "method": "GET",
+        "path": "/api/affectation/pending-days",
+        "guard": "auth"
+    },
+    {
+        "method": "GET",
         "path": "/api/affectation/projects",
         "guard": "deploiements"
     },

@@ -141,6 +141,8 @@ interface CelluleAffichee {
         titre: string;
         /** Événement lié (activité 9) : maillon et infobulle */
         lien: { id: number; libelle: string } | null;
+        /** Journée en attente de confirmation (déploiement SAMU) : sablier, infobulle */
+        enAttente: string | null;
     };
     localisation: {
         icone?: string;
@@ -150,6 +152,8 @@ interface CelluleAffichee {
         fond: string;
         titre: string;
         cliquable: boolean;
+        /** Localisation du SAMU affichée à titre provisoire (affectation en attente de confirmation) */
+        provisoire: boolean;
     };
     pastille: { libelle: string; infobulle: string } | null;
     /** Contenu effacé (« Disponibles (2 / 2) uniquement ») */
@@ -187,6 +191,8 @@ const lignes = computed(() => {
                     : 'Hors période MAD';
                 if (v.auteur && v.affectation !== '1' && v.affectation !== '2')
                     titreAffectation += ` - Affecté par: ${v.auteur}`;
+                const enAttente = !conges && accessible ? (p.joursEnAttente[r.id]?.[j.date] ?? null) : null;
+                const attente = enAttente ? enAttente.libelles.join(' ; ') : null;
                 const lien =
                     v.affectation === '9' && !conges && accessible
                         ? evenementLieDe(p.datesParticulieres, compte?.id, j.date, periode)
@@ -195,7 +201,9 @@ const lignes = computed(() => {
                     titreAffectation = lien
                         ? `🔗 Lié à l'événement « ${lien.libelle} » : à modifier depuis l'onglet Événements / Cartographie`
                         : "🔗 Lié à un événement : à modifier depuis l'onglet Événements / Cartographie";
-                const loc = affichageLocalisation(v);
+                // Affectation temporaire : la localisation du SAMU est déjà affichée (provisoire) tant qu'aucune n'est saisie
+                const provisoire = !!enAttente && (!v.localisation || v.localisation === '-') && v.dispo === '2';
+                const loc = affichageLocalisation(provisoire ? { ...v, localisation: enAttente.localisation } : v);
                 const classes = ['gantt-cell'];
                 if (j.aujourdhui) classes.push('today');
                 else if (j.weekend) classes.push('weekend-cell');
@@ -217,22 +225,26 @@ const lignes = computed(() => {
                     },
                     affectation: {
                         lien,
+                        enAttente: attente,
                         texte: conges ? '' : v.affectation,
                         conges,
                         fond: accessible ? couleurAffectation(v.dispo, v.affectation) : '#d0d0d0',
-                        titre: `${conges ? '🏖️ Congés - Aucune affectation possible' : titreAffectation} (${periode})`
+                        titre: `${conges ? '🏖️ Congés - Aucune affectation possible' : titreAffectation}${attente ? ` — ⏳ En attente de confirmation (${attente})` : ''} (${periode})`
                     },
                     localisation: {
                         ...loc,
                         conges: !!loc.conges,
                         fond: accessible ? (conges ? '#e0f7fa' : '#f0f0f0') : '#d0d0d0',
                         cliquable: accessible && !conges,
+                        provisoire,
                         titre: conges
                             ? '🏖️ Congés'
                             : accessible
-                              ? loc.texte !== '-'
-                                  ? `Localisation ${periode}: ${v.localisation} (cliquez pour modifier)`
-                                  : `Cliquez pour définir la localisation ${periode}`
+                              ? provisoire
+                                  ? `Localisation provisoire ${periode}: ${enAttente.localisation} (affectation en attente de confirmation)`
+                                  : loc.texte !== '-'
+                                    ? `Localisation ${periode}: ${v.localisation} (cliquez pour modifier)`
+                                    : `Cliquez pour définir la localisation ${periode}`
                               : 'Hors période MAD'
                     },
                     effacee,
@@ -502,7 +514,7 @@ const classeTotal = (j: JourGrille) => [
                         </div>
                         <div
                             class="gantt-cell-row gp-grille__ligne"
-                            :class="{ disabled: !c.accessible }"
+                            :class="{ disabled: !c.accessible, 'gp-grille__ligne--attente': !!c.affectation.enAttente }"
                             :style="{ backgroundColor: c.affectation.fond }"
                             :title="c.affectation.titre"
                             @click="c.accessible && emit('clic', 'affectation', l.ressource, c.jour, c.periode)"
@@ -519,11 +531,25 @@ const classeTotal = (j: JourGrille) => [
                                 <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
                             </svg>
                             <template v-else>{{ c.affectation.texte }}</template>
+                            <svg
+                                v-if="c.affectation.enAttente"
+                                class="gp-grille__sablier"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                                data-testid="sablier-attente"
+                            >
+                                <path
+                                    d="M6 2h12M6 22h12M7 2v4.5a5 5 0 0 0 2 4L12 12l-3 1.5a5 5 0 0 0-2 4V22M17 2v4.5a5 5 0 0 1-2 4L12 12l3 1.5a5 5 0 0 1 2 4V22"
+                                />
+                            </svg>
                         </div>
                         <div
                             :key="c.localisation.texte"
                             class="gantt-cell-row gp-grille__ligne gp-grille__localisation"
-                            :class="{ disabled: !c.accessible }"
+                            :class="{
+                                disabled: !c.accessible,
+                                'gp-grille__localisation--provisoire': c.localisation.provisoire
+                            }"
                             :style="{ backgroundColor: c.localisation.fond }"
                             :title="c.localisation.titre"
                             @click="
@@ -872,6 +898,25 @@ const classeTotal = (j: JourGrille) => [
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.gp-grille__ligne--attente {
+    position: relative;
+}
+.gp-grille__sablier {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    padding: 1px;
+    box-sizing: border-box;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    background: #0f766e;
+    border-radius: 0 3px 0 3px;
+}
 .gp-grille__maillon {
     width: 15px;
     height: 15px;
@@ -882,6 +927,10 @@ const classeTotal = (j: JourGrille) => [
     stroke-linejoin: round;
     vertical-align: -3px;
     filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
+}
+.gp-grille__localisation--provisoire {
+    opacity: 0.6;
+    font-style: italic;
 }
 .gp-grille__localisation-icone {
     margin-right: 3px;
