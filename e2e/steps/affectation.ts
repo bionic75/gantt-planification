@@ -549,3 +549,41 @@ Then('chaque rubrique indique sa règle de reprise, sa valeur Asana et sa valeur
         expect(r, r.key).toHaveProperty('current');
     }
 });
+
+// ---------- Statuts des journées d'affectation : en attente, confirmé, libre ----------
+
+When(
+    "l'administrateur met la journée du {string} de l'expert de test en statut {string} sur la visite métier",
+    async ({ monde }, jour: string, statut: string) => {
+        const { resourceId } = await ressourceExpert(monde);
+        monde.reponse = await (
+            await adminApi(monde)
+        ).put(`/api/affectation/projects/${monde.d.deploiement.id}/assignment-days/visite_metier`, {
+            days: { [jour]: [resourceId] },
+            statuses: { [jour]: { [resourceId]: statut } }
+        });
+        expect(monde.reponse.status, JSON.stringify(monde.reponse.data)).toBe(200);
+    }
+);
+
+When("l'administrateur libère toutes les journées de la visite métier", async ({ monde }) => {
+    monde.reponse = await (
+        await adminApi(monde)
+    ).put(`/api/affectation/projects/${monde.d.deploiement.id}/assignment-days/visite_metier`, { days: {} });
+    expect(monde.reponse.status, JSON.stringify(monde.reponse.data)).toBe(200);
+});
+
+Then(
+    "la planification de l'expert de test est « 2 - 9 - Événement » du {string} au {string} sur le SAMU du déploiement",
+    async ({ monde }, debut: string, fin: string) => {
+        const { resourceId } = await ressourceExpert(monde);
+        const p = await planning(monde);
+        const samu = `🚨 ${monde.d.localisation!.court}`;
+        for (const j of jours(debut, fin))
+            for (const per of PERIODES) {
+                expect(p[cle(resourceId, 'available', j, per)], `${j} ${per}`).toBe('2');
+                expect(p[cle(resourceId, 'activity', j, per)], `${j} ${per}`).toBe('9');
+                expect(p[cle(resourceId, 'localisation', j, per)], `${j} ${per}`).toBe(samu);
+            }
+    }
+);

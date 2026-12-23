@@ -893,16 +893,18 @@ const classeTotal = (j: JourGrille) => [
 .gp-grille__sablier {
     position: absolute;
     top: 0;
-    right: 1px;
-    width: 10px;
-    height: 10px;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    padding: 1px;
+    box-sizing: border-box;
     fill: none;
-    stroke: #0f766e;
-    stroke-width: 2.6;
+    stroke: #fff;
+    stroke-width: 2.8;
     stroke-linecap: round;
     stroke-linejoin: round;
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 2px;
+    background: #0f766e;
+    border-radius: 0 3px 0 3px;
 }
 .gp-grille__maillon {
     width: 15px;
