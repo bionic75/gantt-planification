@@ -206,7 +206,7 @@ export function sanitizeAffProject(b: any) {
     for (const key of AFF_PERIOD_KEYS) {
         const def = AFF_STAGES.find(s => s.key === key) as any;
         const toutes = (Array.isArray(src[key]) ? src[key] : []).filter((p: any) => p);
-        let list = toutes.filter((p: any) => p.start || p.end);
+        const list = toutes.filter((p: any) => p.start || p.end);
         // Dates pas encore paramétrées : le nombre de ressources nécessaires peut déjà être enregistré
         const sansDates = toutes.find((p: any) => !p.start && !p.end && p.needed);
         if (!list.length && def.resources && def.kind !== 'milestone' && sansDates) {
@@ -608,7 +608,7 @@ export async function projectHistory(id: unknown) {
         take: 500
     });
     return rows.map(r => {
-        const d = parsePeriods(r.details);
+        const d = parsePeriodsBrut(r.details) as any;
         return {
             id: r.id,
             user: r.user_name,
