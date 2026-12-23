@@ -67,6 +67,13 @@ const intervenants = computed(() => {
     return s;
 });
 /** Intervenants de l'étape : au moins une journée confirmée (ou « 2 - 3 ») ; une ressource seulement en attente n'en est pas */
+/**
+ * « Synchroniser » ne sert que pour les journées « 2 - 3 » d'avant les statuts (report en planification, événement) :
+ * les journées en attente ou confirmées gèrent leur planification et leur événement à l'enregistrement
+ */
+const aReporter = computed(() =>
+    Object.entries(jours.value).some(([d, set]) => [...set].some(rid => statutDe(rid, d) === 'herite'))
+);
 const nombreIntervenants = computed(() => {
     const s = new Set<number>();
     for (const [d, set] of Object.entries(jours.value)) for (const r of set) if (statutDe(r, d) !== 'attente') s.add(r);
@@ -262,10 +269,10 @@ async function enregistrer() {
     await desaffecter(p, precedents, r.resource_ids);
     // Les ressources externes n'ont pas de planification à synchroniser
     // et les journées seulement « en attente » ne sont pas reportées (ni planification ni événement)
-    const aReporter = r.resource_ids.some(
+    const reportable = r.resource_ids.some(
         x => x > 0 && Object.values(r.assignment_status).some(par => par[x] && par[x] !== 'attente')
     );
-    if (aReporter) emit('report', p.id, props.etape, true);
+    if (reportable) emit('report', p.id, props.etape, true);
     emit('fermer');
 }
 
@@ -416,6 +423,7 @@ onMounted(() => void ouvrir());
         <template #footer>
             <span id="affAssignError" class="aff-error">{{ erreur }}</span>
             <button
+                v-if="aReporter"
                 type="button"
                 class="aff-btn"
                 title="Reporter les ressources affectées dans la planification et les événements"
