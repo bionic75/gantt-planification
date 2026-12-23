@@ -134,6 +134,8 @@ export interface ConfigDateParticuliere {
     textColor?: string;
     borderColor?: string;
     participants?: string[];
+    /** Comptes participants (liaison avec les demi-journées « 9 - Événement » de la planification) */
+    participantIds?: number[];
 }
 
 /** Date particulière (jour férié, événement…) : du jour date au jour endDate inclus */

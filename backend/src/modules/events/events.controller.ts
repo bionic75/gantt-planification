@@ -155,7 +155,7 @@ export async function join(req: Request, res: Response) {
         }
         // Événement tagué : planification toujours en « 2 - 3 » avec le SAMU-SAS, même avec un déploiement
         if (!deploiements.length || (await service.ecritSamu(joined.event)))
-            planningUpdates = await service.applyJoinPlanning(joined.event, resourceId);
+            planningUpdates = await service.applyJoinPlanning(joined.event, resourceId, userId(req));
     }
     res.json({
         success: true,

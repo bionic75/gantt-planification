@@ -589,7 +589,8 @@ export async function bulkUpdate(updates: unknown): Promise<number> {
 // ---------- Création, modification, suppression ----------
 
 /** Demi-journée retenue : uniquement pour un événement d'un seul jour */
-const finalPeriod = (b: any) => (b.period && b.startDate === (b.endDate || b.startDate) ? b.period : 'FULL');
+/** Matin ou après-midi (sur chaque jour de la période), sinon journée entière */
+const finalPeriod = (b: any) => (b.period === 'AM' || b.period === 'PM' ? b.period : 'FULL');
 
 /**
  * Création d'un événement avec ses participants
@@ -604,6 +605,13 @@ export async function createEvent(
     if (!startDate || !label) throw badRequest('Date de début et libellé requis');
     const period = finalPeriod(body);
     const ty = await evtResolveType(type_id, config);
+    const internes = (Array.isArray(participants) ? participants : []).map(toInt).filter((v): v is number => v != null);
+    const periodeEvt = { start_date: String(startDate), end_date: String(endDate || startDate), period };
+    const lierAuxExperts =
+        withResourceRequest &&
+        internes.length > 0 &&
+        (await ecritEvenement({ type_id: ty.typeId, location_id: toInt(location_id) || null }));
+    if (lierAuxExperts) await exigerExpertsDisponibles(periodeEvt, internes);
     const event = await prisma.customEvent.create({
         data: {
             label: String(label),
@@ -624,6 +632,7 @@ export async function createEvent(
         }
     });
     if (Array.isArray(participants)) await addParticipants(event.id, participants);
+    if (lierAuxExperts) await lierPlanning(periodeEvt, internes);
     await saveExternalParticipants(event.id, external_participants || []);
     return { id: event.id, period };
 }
@@ -647,9 +656,30 @@ export async function updateEvent(id: unknown, body: any, { allowCreator }: { al
         type_id
     } = body;
     // Événement inexistant : rien à modifier (pas de participants orphelins)
-    if (!(await prisma.customEvent.findUnique({ where: { id: eventId }, select: { id: true } }))) return;
+    const avant = await prisma.customEvent.findUnique({ where: { id: eventId } });
+    if (!avant) return;
     if (label == null || startDate == null) throw badRequest('Date de début et libellé requis');
     const ty = await evtResolveForUpdate(eventId, type_id, config);
+    // Planification des experts : les demi-journées liées à l'événement sont libérées, puis posées sur la nouvelle
+    // période pour les nouveaux participants ; en cas de refus, l'état d'origine est rétabli
+    const avantParticipants = await participantsDe(eventId);
+    const apresParticipants = Array.isArray(participants)
+        ? participants.map(toInt).filter((v): v is number => v != null)
+        : avantParticipants;
+    const periodeApres = {
+        start_date: String(startDate),
+        end_date: String(endDate || startDate),
+        period: finalPeriod(body)
+    };
+    const lieAvant = await ecritEvenement(avant);
+    const lieApres = await ecritEvenement({ type_id: ty.typeId, location_id: toInt(location_id) || null });
+    if (lieAvant) await delierPlanning(avant, avantParticipants);
+    try {
+        if (lieApres) await exigerExpertsDisponibles(periodeApres, apresParticipants);
+    } catch (e) {
+        if (lieAvant) await lierPlanning(avant, avantParticipants);
+        throw e;
+    }
     await prisma.customEvent.update({
         where: { id: eventId },
         data: {
@@ -672,12 +702,15 @@ export async function updateEvent(id: unknown, body: any, { allowCreator }: { al
         await prisma.customEventParticipant.deleteMany({ where: { event_id: eventId } });
         if (Array.isArray(participants)) await addParticipants(eventId, participants);
     }
+    if (lieApres) await lierPlanning(periodeApres, apresParticipants);
     await saveExternalParticipants(eventId, external_participants || []);
 }
 
 /** Suppression d'un événement et de ses participants */
 export async function deleteEvent(id: unknown) {
     const eventId = idParam(id);
+    const evt = await prisma.customEvent.findUnique({ where: { id: eventId } });
+    if (evt && (await ecritEvenement(evt))) await delierPlanning(evt, await participantsDe(eventId));
     await prisma.$transaction([
         prisma.customEventParticipant.deleteMany({ where: { event_id: eventId } }),
         prisma.customEventExternalParticipant.deleteMany({ where: { event_id: eventId } }),
@@ -777,6 +810,79 @@ async function affecterPlanningTague(
     return updates;
 }
 
+type PeriodeEvenement = { start_date: string; end_date: string | null; period: string | null };
+
+/** Ressources (experts) des comptes participants : seuls les experts ont une ligne dans la planification */
+async function ressourcesDes(userIds: number[]) {
+    if (!userIds.length)
+        return [] as Array<{ id: number; resource_id: number; nom: string | null; prenom: string | null }>;
+    const users = await prisma.user.findMany({
+        where: { id: { in: userIds }, resource_id: { not: null } },
+        select: { id: true, resource_id: true, nom: true, prenom: true }
+    });
+    return users as Array<{ id: number; resource_id: number; nom: string | null; prenom: string | null }>;
+}
+
+/** Participants internes d'un événement */
+export async function participantsDe(eventId: number) {
+    return (
+        await prisma.customEventParticipant.findMany({ where: { event_id: eventId }, select: { user_id: true } })
+    ).map(p => p.user_id);
+}
+
+/**
+ * Un événement ordinaire (ni déploiement, ni SAMU) écrit l'activité « 9 - Événement » dans la planification de ses
+ * participants experts ; les événements de déploiement gardent leur règle (activités 3 à 8, via l'affectation).
+ */
+export const ecritEvenement = async (event: { type_id: number | null; location_id: number | null }) =>
+    !(await ecritSamu(event));
+
+/**
+ * Experts à refuser : ceux dont une demi-journée de la période n'est pas en « 2 - Disponible / 2 - En attente
+ * d'affectation ». Les demi-journées déjà liées à l'événement lui-même (activité 9, libérées avant) ne comptent pas.
+ */
+export async function expertsIndisponibles(event: PeriodeEvenement, userIds: number[]) {
+    const out: string[] = [];
+    for (const u of await ressourcesDes(userIds))
+        if (!(await planningEnAttente(event, u.resource_id)))
+            out.push(`${u.prenom || ''} ${(u.nom || '').toUpperCase()}`.trim());
+    return out;
+}
+
+/** Refuse la création ou la modification si un expert participant n'est pas disponible (2 - 2) sur la période */
+export async function exigerExpertsDisponibles(event: PeriodeEvenement, userIds: number[]) {
+    const refuses = await expertsIndisponibles(event, userIds);
+    if (refuses.length)
+        throw badRequest(
+            `Expert(s) non disponible(s) (2 - En attente d'affectation) sur toute la période : ${refuses.join(', ')}`
+        );
+}
+
+/** Écrit « 2 - Disponible / 9 - Événement » sur la période pour les participants experts */
+export async function lierPlanning(event: PeriodeEvenement, userIds: number[]) {
+    for (const u of await ressourcesDes(userIds))
+        for (const key of clesDemiJournees(event))
+            for (const [type, value] of [
+                ['available', '2'],
+                ['activity', '9']
+            ] as const)
+                await prisma.scheduleData.upsert({
+                    where: { resource_id_date_key_type: { resource_id: u.resource_id, date_key: key, type } },
+                    create: { resource_id: u.resource_id, date_key: key, type, value, notification: '0' },
+                    update: { value, notification: '0' }
+                });
+}
+
+/** Rend les demi-journées liées à l'événement à « 2 - En attente d'affectation » (activité 9 seulement) */
+export async function delierPlanning(event: PeriodeEvenement, userIds: number[]) {
+    const keys = clesDemiJournees(event);
+    for (const u of await ressourcesDes(userIds))
+        await prisma.scheduleData.updateMany({
+            where: { resource_id: u.resource_id, type: 'activity', value: '9', date_key: { in: keys } },
+            data: { value: '2' }
+        });
+}
+
 export async function applyJoinPlanning(
     event: {
         start_date: string;
@@ -785,41 +891,15 @@ export async function applyJoinPlanning(
         type_id: number | null;
         location_id: number | null;
     },
-    resourceId: number
+    resourceId: number,
+    userId: number
 ) {
     if (await ecritSamu(event)) return affecterPlanningTague(event, resourceId);
-    const planningUpdates: Array<{ dateStr: string; period: string; newAvail: string; newAct: string }> = [];
-    const start = new Date(event.start_date);
-    const end = new Date(event.end_date || event.start_date);
-    const dates = [];
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) dates.push(d.toISOString().split('T')[0]);
-    const periods = event.period === 'AM' ? ['AM'] : event.period === 'PM' ? ['PM'] : ['AM', 'PM'];
-    const setCell = (date_key: string, type: string, value: string) =>
-        prisma.scheduleData.upsert({
-            where: { resource_id_date_key_type: { resource_id: resourceId, date_key, type } },
-            create: { resource_id: resourceId, date_key, type, value, notification: '0' },
-            update: { value }
-        });
-
-    for (const dateStr of dates) {
-        for (const period of periods) {
-            const dateKey = `${dateStr}_${period}`;
-            const cells = await prisma.scheduleData.findMany({
-                where: { resource_id: resourceId, date_key: dateKey, type: { in: ['available', 'activity'] } },
-                select: { type: true, value: true }
-            });
-            const availVal = cells.find(c => c.type === 'available')?.value || '1';
-            const actVal = cells.find(c => c.type === 'activity')?.value || '1';
-            const newAvail = availVal === '1' ? '2' : availVal;
-            const newAct = actVal === '1' ? '8' : actVal;
-            if (newAvail !== availVal || newAct !== actVal) {
-                await setCell(dateKey, 'available', newAvail);
-                await setCell(dateKey, 'activity', newAct);
-                planningUpdates.push({ dateStr, period, newAvail, newAct });
-            }
-        }
-    }
-    return planningUpdates;
+    await lierPlanning(event, [userId]);
+    return clesDemiJournees(event).map(key => {
+        const [dateStr, period] = key.split('_');
+        return { dateStr: dateStr as string, period: period as string, newAvail: '2', newAct: '9' };
+    });
 }
 
 /**
@@ -841,8 +921,17 @@ export async function joinEvent(
         throw badRequest(
             "Votre planification n'est pas en « 2 - En attente d'affectation » sur la période de l'événement"
         );
+    // Événement ordinaire : déjà inscrit, rien à refaire ; sinon la planification de l'expert doit être en « 2 - 2 »
+    if (isExpert && resourceId && !skipPlanning && (await ecritEvenement(event))) {
+        if ((await participantsDe(event.id)).includes(userId)) return { event, planningUpdates: [] };
+        if (!(await planningEnAttente(event, resourceId)))
+            throw badRequest(
+                "Votre planification n'est pas en « 2 - En attente d'affectation » sur la période de l'événement"
+            );
+    }
     await addParticipants(event.id, [userId]);
-    const planningUpdates = isExpert && resourceId && !skipPlanning ? await applyJoinPlanning(event, resourceId) : [];
+    const planningUpdates =
+        isExpert && resourceId && !skipPlanning ? await applyJoinPlanning(event, resourceId, userId) : [];
     return { event, planningUpdates };
 }
 
@@ -855,6 +944,7 @@ export async function leaveEvent(id: unknown, userId: number) {
     const { count } = await prisma.customEventParticipant.deleteMany({
         where: { event_id: event.id, user_id: userId }
     });
+    if (count && (await ecritEvenement(event))) await delierPlanning(event, [userId]);
     return { event, removed: count };
 }
 

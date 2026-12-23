@@ -7,6 +7,7 @@ Fonctionnalité: Onglet Événements : formulaire, liste, exports
   Scénario: Création d'un événement depuis le formulaire
     Étant donné qu'un type d'événement de test existe
     Et qu'une localisation SAMU de test géolocalisée existe
+    Et que l'expert de test est disponible en 2 - 2 du "2031-05-12" au "2031-05-13"
     Quand "Administrateur" ouvre l'application
     Et j'ouvre l'onglet "Événements"
     Et j'ouvre la section "Ajouter / Modifier un événement"
@@ -18,13 +19,13 @@ Fonctionnalité: Onglet Événements : formulaire, liste, exports
     Et l'événement saisi est affiché en mai 2031 avec la localisation de test et le participant "Expert"
     Et l'événement saisi est enregistré avec le type, la localisation, la période "FULL" et les participants
 
-  Scénario: Demi-journée : choix proposé pour un seul jour
+  Scénario: Demi-journée : choix proposé dès que les dates de début et de fin sont saisies
     Étant donné qu'un type d'événement de test existe
     Quand "Administrateur" ouvre l'application
     Et j'ouvre l'onglet "Événements"
     Et j'ouvre la section "Ajouter / Modifier un événement"
     Et je saisis un événement du type de test du "2031-05-14" au "2031-05-16"
-    Alors le choix de la demi-journée n'est pas proposé
+    Alors le choix de la demi-journée est proposé
     Quand je saisis un événement du type de test du "2031-05-14" au "2031-05-14"
     Et je choisis la demi-journée "Matin"
     Et j'ajoute l'événement et il est enregistré
@@ -71,7 +72,7 @@ Fonctionnalité: Onglet Événements : formulaire, liste, exports
 
   Scénario: Un expert se déclare participant
     Étant donné que l'administrateur a créé un événement de test le "2031-05-27"
-    Et que la planification de l'expert de mai 2031 sera remise à zéro
+    Et que l'expert de test est disponible en 2 - 2 du "2031-05-27" au "2031-05-27"
     Quand "Expert" ouvre l'application
     Et j'ouvre l'onglet "Événements"
     Et j'affiche l'événement de test en mai 2031

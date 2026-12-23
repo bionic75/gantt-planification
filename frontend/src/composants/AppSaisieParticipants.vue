@@ -12,6 +12,8 @@ export interface CompteParticipant {
     email?: string | null;
     username?: string;
     is_expert?: number | boolean | null;
+    /** Ressource de la planification (experts) */
+    resource_id?: number | null;
 }
 
 /** Participant choisi : compte interne, ou invité externe (sans identifiant) */

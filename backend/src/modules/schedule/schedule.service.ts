@@ -10,8 +10,14 @@ export const LOGGED_ACTIVITIES = {
     5: 'ANS (Déploiement)',
     6: 'ANS (Dev. usages)',
     7: 'Qualification',
-    8: 'Autre mission'
+    8: 'Autre mission',
+    9: '🔗 Événement'
 };
+
+/** Activité « Événement » (9) : posée par un événement de l'onglet Événements / Cartographie, jamais à la main */
+export const ACTIVITE_EVENEMENT = '9';
+export const MESSAGE_CELLULE_EVENEMENT =
+    "Cette demi-journée est liée à un événement : modifiez-la depuis l'événement, dans l'onglet « Événements / Cartographie ».";
 export const isLoggedActivity = (v: unknown) => Object.hasOwn(LOGGED_ACTIVITIES, String(v));
 
 /**
@@ -138,6 +144,42 @@ export async function deleteCells(keys: string[]): Promise<number> {
         for (const where of cells) deleted += (await tx.scheduleData.deleteMany({ where })).count;
     });
     return deleted;
+}
+
+/**
+ * Cellules de la demi-journée liées à un événement (activité 9) parmi des clés de cellule
+ * @returns « <ressource>_<AAAA-MM-JJ>_<AM|PM> » des demi-journées verrouillées
+ */
+export async function demiJourneesLiees(keys: string[]): Promise<Set<string>> {
+    const parsed = keys.map(parseKey).filter(k => strictResourceId(k.resourceId) !== null);
+    const liees = new Set<string>();
+    for (const lot of chunks([...new Set(parsed.map(k => strictResourceId(k.resourceId) as number))])) {
+        const rows = await prisma.scheduleData.findMany({
+            where: { resource_id: { in: lot }, type: 'activity', value: ACTIVITE_EVENEMENT },
+            select: { resource_id: true, date_key: true }
+        });
+        for (const r of rows) liees.add(`${r.resource_id}_${r.date_key}`);
+    }
+    return liees;
+}
+
+/**
+ * Parmi des modifications (valeur null : suppression), celles qui touchent une demi-journée liée à un événement :
+ * disponibilité, affectation ou localisation. Une cellule inchangée n'est pas une modification.
+ */
+export async function modificationsVerrouillees(updates: Array<{ key: string; value: unknown }>) {
+    const concernees = updates.filter(({ key }) =>
+        ['available', 'activity', 'localisation'].includes(parseKey(key).type)
+    );
+    if (!concernees.length) return [];
+    const liees = await demiJourneesLiees(concernees.map(({ key }) => key));
+    const candidates = concernees.filter(({ key }) => {
+        const { resourceId, dateKey } = parseKey(key);
+        return liees.has(`${strictResourceId(resourceId)}_${dateKey}`);
+    });
+    if (!candidates.length) return [];
+    const modifiees = new Set((await changedCells(candidates.filter(({ value }) => value !== null))).map(c => c.key));
+    return candidates.filter(({ key, value }) => value === null || modifiees.has(key));
 }
 
 /**

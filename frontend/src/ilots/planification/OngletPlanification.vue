@@ -47,6 +47,7 @@ import {
     changerAffectation,
     choisirLocalisation,
     controlerAffectation,
+    estLieeEvenement,
     ouvrirLocalisation,
     type Cellule,
     type Confirmation,
@@ -244,6 +245,10 @@ async function clic(ligne: LigneCellule, ressource: Ressource, jour: JourGrille,
         return;
     }
     const c: Cellule = { ressource, date: jour.date, periode };
+    if (estLieeEvenement(p.planning, ressource.id, c)) {
+        message.value = MESSAGES.evenementLie;
+        return;
+    }
     const historique = p.historiqueMad[ressource.id];
     if (ligne === 'disponibilite') {
         appliquer(c, basculerDisponibilite(ctx, p.planning, historique, c));
@@ -611,7 +616,7 @@ surReouverture(() => {
                     </div>
                 </div>
                 <div class="legend-section">
-                    <div class="legend-section-title">AFFECTATION (5-8)</div>
+                    <div class="legend-section-title">Affectation (5-9)</div>
                     <div class="legend-items gp-planif__legende-items">
                         <div
                             class="legend-item gp-planif__legende-item"
@@ -657,6 +662,16 @@ surReouverture(() => {
                                 <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
                                 <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg
                             >Divers
+                        </div>
+                        <div
+                            class="legend-item gp-planif__legende-item"
+                            title="Demi-journée liée à un événement de l'onglet Événements / Cartographie : elle se modifie depuis l'événement"
+                        >
+                            <span class="color-code color-code--5c6bc0"></span> 9 -
+                            <svg class="app-ico gp-planif__legende-icone" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+                                <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg
+                            >Événement
                         </div>
                     </div>
                 </div>
@@ -922,6 +937,9 @@ surReouverture(() => {
 }
 .color-code--16a085 {
     background-color: #16a085;
+}
+.color-code--5c6bc0 {
+    background-color: #5c6bc0;
 }
 .color-code--27ae60 {
     background-color: #27ae60;

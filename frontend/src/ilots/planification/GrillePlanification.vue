@@ -15,6 +15,7 @@ import {
     couleurAffectation,
     couleurDispo,
     couleurMadVolante,
+    evenementLieDe,
     filtrerTypes,
     dansPeriode,
     estDispoAns,
@@ -133,7 +134,14 @@ interface CelluleAffichee {
     accessible: boolean;
     classes: string[];
     dispo: { texte: string; conges: boolean; fond: string; titre: string };
-    affectation: { texte: string; conges: boolean; fond: string; titre: string };
+    affectation: {
+        texte: string;
+        conges: boolean;
+        fond: string;
+        titre: string;
+        /** Événement lié (activité 9) : maillon et infobulle */
+        lien: { id: number; libelle: string } | null;
+    };
     localisation: {
         icone?: string;
         couleur?: string;
@@ -179,6 +187,14 @@ const lignes = computed(() => {
                     : 'Hors période MAD';
                 if (v.auteur && v.affectation !== '1' && v.affectation !== '2')
                     titreAffectation += ` - Affecté par: ${v.auteur}`;
+                const lien =
+                    v.affectation === '9' && !conges && accessible
+                        ? evenementLieDe(p.datesParticulieres, compte?.id, j.date, periode)
+                        : null;
+                if (v.affectation === '9' && accessible)
+                    titreAffectation = lien
+                        ? `🔗 Lié à l'événement « ${lien.libelle} » : à modifier depuis l'onglet Événements / Cartographie`
+                        : "🔗 Lié à un événement : à modifier depuis l'onglet Événements / Cartographie";
                 const loc = affichageLocalisation(v);
                 const classes = ['gantt-cell'];
                 if (j.aujourdhui) classes.push('today');
@@ -200,6 +216,7 @@ const lignes = computed(() => {
                         titre: `${accessible ? LIBELLES_DISPO[v.dispo] : 'Hors période MAD'} (${periode})`
                     },
                     affectation: {
+                        lien,
                         texte: conges ? '' : v.affectation,
                         conges,
                         fond: accessible ? couleurAffectation(v.dispo, v.affectation) : '#d0d0d0',
@@ -490,9 +507,18 @@ const classeTotal = (j: JourGrille) => [
                             :title="c.affectation.titre"
                             @click="c.accessible && emit('clic', 'affectation', l.ressource, c.jour, c.periode)"
                         >
-                            <AppIcone v-if="c.affectation.conges" name="umbrella" :scale="13 / 16" />{{
-                                c.affectation.texte
-                            }}
+                            <AppIcone v-if="c.affectation.conges" name="umbrella" :scale="13 / 16" />
+                            <svg
+                                v-if="c.affectation.texte === '9' && !c.affectation.conges"
+                                class="gp-grille__maillon"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                                data-testid="maillon-evenement"
+                            >
+                                <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+                                <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+                            </svg>
+                            <template v-else>{{ c.affectation.texte }}</template>
                         </div>
                         <div
                             :key="c.localisation.texte"
@@ -845,6 +871,17 @@ const classeTotal = (j: JourGrille) => [
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.gp-grille__maillon {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -3px;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
 }
 .gp-grille__localisation-icone {
     margin-right: 3px;

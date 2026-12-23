@@ -10,6 +10,7 @@ import {
     choisirLocalisation,
     compteursEnAttente,
     controlerAffectation,
+    estLieeEvenement,
     ouvrirLocalisation,
     suivreAffectation,
     type Cellule,
@@ -236,5 +237,18 @@ describe('affectations en attente d’invitation', () => {
         const attente: Record<string, ExpertEnAttente> = {};
         suivreAffectation(attente, {}, {}, r, [], c.date, 'AM', { affectation: '3', localisation: '-' });
         expect(attente).toEqual({});
+    });
+});
+
+describe('demi-journée liée à un événement (activité 9)', () => {
+    const c = { date: '2027-05-10', periode: 'AM' as const };
+    it('verrouillée seulement si l’activité vaut 9', () => {
+        expect(estLieeEvenement({ '4_activity_2027-05-10_AM': '9' }, 4, c)).toBe(true);
+        expect(estLieeEvenement({ '4_activity_2027-05-10_AM': '8' }, 4, c)).toBe(false);
+        expect(estLieeEvenement({ '4_activity_2027-05-10_PM': '9' }, 4, c)).toBe(false);
+        expect(estLieeEvenement({ '5_activity_2027-05-10_AM': '9' }, 4, c)).toBe(false);
+    });
+    it('message d’alerte : renvoie vers l’événement', () => {
+        expect(MESSAGES.evenementLie).toMatch(/événement/);
     });
 });

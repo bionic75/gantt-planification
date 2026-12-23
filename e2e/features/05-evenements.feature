@@ -26,7 +26,7 @@ Fonctionnalité: Événements et types d'événements
     Quand l'administrateur crée un événement d'un seul jour le "2031-05-14" sur la période "matin"
     Alors l'événement créé a la période "AM"
     Quand l'administrateur crée un événement du "2031-05-14" au "2031-05-16" sur la période "matin"
-    Alors l'événement créé a la période "FULL"
+    Alors l'événement créé a la période "AM"
 
   Scénario: « Créé le JJ/MM/AAAA HH:MM par [créateur] »
     Étant donné que "Utilisateur" a créé un événement de test aujourd'hui

@@ -1,6 +1,7 @@
 <!-- Formulaire repliable d'ajout ou de modification d'un événement, avec prévisualisation -->
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { apiPlanification } from '@/api/planification';
 import type { CorpsEvenement, Evenement } from '@/api/evenements';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppIcone from '@/composants/AppIcone.vue';
@@ -9,6 +10,7 @@ import { useConfirmation } from '@/composants/confirmation';
 import { demandeNouvelEvenement } from '@/ilots/demandes';
 import { messageEnvoi, questionEnvoi } from '@/outils/courriels';
 import { COULEURS_PARTICIPANTS, cocheGrist, couleurs, dateFr, libelleModele, typesAlphabetiques } from './calculs';
+import { comptesProposables, demiJournees, type PeriodeEvenement } from './disponibilites';
 import { useEvenementsStore } from './magasin';
 import NouvelleLocalisation from './NouvelleLocalisation.vue';
 
@@ -36,7 +38,6 @@ const erreur = ref('');
 const nouvelleLocalisation = ref(false);
 
 const enEdition = computed(() => !!ev.edition);
-const unSeulJour = computed(() => !!debut.value && (!fin.value || fin.value === debut.value));
 // Types des activités de déploiement : réservés à l'Aide à l'affectation (conservé : celui de l'événement modifié)
 const typesTries = computed(() =>
     typesAlphabetiques(ev.types.filter(t => !t.reserve_affectation || String(t.id) === typeId.value))
@@ -76,9 +77,29 @@ function libelleSaisi(v: string) {
 function debutChange() {
     if (debut.value && (!fin.value || fin.value < debut.value)) fin.value = debut.value;
 }
-// Demi-journée proposée pour un seul jour, journée entière sinon
-watch(unSeulJour, seul => {
-    if (!seul) periode.value = 'FULL';
+// Participants experts : seuls ceux en « 2 - 2 » sur la période (et la demi-journée choisie) sont proposés
+const planning = ref<Record<string, string>>({});
+const planningCharge = ref(false);
+const participantsInitiaux = ref<Set<number>>(new Set());
+const datesSaisies = computed(() => !!debut.value && !!fin.value);
+const clesPeriode = computed(() =>
+    datesSaisies.value ? demiJournees(debut.value, fin.value, periode.value as PeriodeEvenement) : []
+);
+const comptesProposes = computed(() =>
+    comptesProposables(ev.comptes, planning.value, clesPeriode.value, participantsInitiaux.value)
+);
+/** Participants choisis devenus indisponibles (dates ou demi-journée modifiées après leur choix) */
+const participantsIndisponibles = computed(() => {
+    const proposes = new Set(comptesProposes.value.map(c => c.id));
+    return participants.value.filter(p => !p.external && p.id != null && !proposes.has(p.id));
+});
+const nomParticipant = (p: Participant) => `${p.prenom || ''} ${(p.nom || '').toUpperCase()}`.trim();
+async function chargerPlanning() {
+    planning.value = await apiPlanification.planning().catch(() => planning.value);
+    planningCharge.value = true;
+}
+watch(datesSaisies, saisies => {
+    if (saisies && !planningCharge.value) void chargerPlanning();
 });
 
 /** Formulaire vidé et replié (après enregistrement) */
@@ -89,6 +110,8 @@ function reinitialiser() {
     fin.value = '';
     libelle.value = '';
     participants.value = [];
+    participantsInitiaux.value = new Set();
+    planningCharge.value = false;
     localisation.value = '';
     besoinRessources.value = false;
     nombreRessources.value = '1';
@@ -116,7 +139,7 @@ function remplir(e: Evenement) {
     libelle.value = e.label;
     typeId.value = e.type_id ? String(e.type_id) : '';
     appliquerCouleursDuType();
-    periode.value = e.start_date === e.end_date ? e.period || 'FULL' : 'FULL';
+    periode.value = e.period || 'FULL';
     localisation.value = e.location_id ? String(e.location_id) : '';
     grist.value = !!e.grist;
     besoinRessources.value = !!e.needs_resources;
@@ -127,6 +150,8 @@ function remplir(e: Evenement) {
         ...(e.participants || []).map(p => ({ id: p.user_id, nom: p.nom, prenom: p.prenom, email: p.email })),
         ...(e.external_participants || []).map(p => ({ external: true, nom: p.nom, prenom: p.prenom, email: p.email }))
     ];
+    participantsInitiaux.value = new Set((e.participants || []).map(p => p.user_id));
+    void chargerPlanning();
     createur.value = ev.profil === 'admin' && e.created_by ? String(e.created_by) : '';
     erreur.value = '';
     ouvert.value = true;
@@ -166,7 +191,7 @@ function corps(): CorpsEvenement {
         external_participants: participants.value
             .filter(p => p.external)
             .map(p => ({ nom: p.nom, prenom: p.prenom, email: p.email ?? '' })),
-        period: finEffective === debut.value ? periode.value : 'FULL',
+        period: periode.value,
         location_id: localisation.value ? Number(localisation.value) : null,
         grist: grist.value
     };
@@ -208,6 +233,12 @@ async function valider() {
             resources_count: parseInt(nombreRessources.value || '1'),
             notify_user_ids: sollicites.value.map(Number)
         };
+    }
+    if (participantsIndisponibles.value.length) {
+        erreur.value = `Participant(s) non disponible(s) (2 - 2) sur la période : ${participantsIndisponibles.value
+            .map(nomParticipant)
+            .join(', ')}. Retirez-les ou changez les dates.`;
+        return;
     }
     // Demande de mobilisation : courriel avec invitation aux personnes choisies, après confirmation
     const sollicitesNoms = c.needs_resources
@@ -319,7 +350,7 @@ const styleType = computed(() =>
                 </div>
                 <AppSaisieParticipants
                     v-model="participants"
-                    :comptes="ev.comptes"
+                    :comptes="comptesProposes"
                     label="👥 Participant(s)"
                     id-saisie="myEventParticipantInput"
                     id-cadre="myEventParticipantsContainer"
@@ -329,6 +360,15 @@ const styleType = computed(() =>
                     :couleurs="COULEURS_PARTICIPANTS"
                 />
             </div>
+
+            <p v-if="participantsIndisponibles.length" class="ev-form__alerte-dispo" role="alert">
+                Non disponible(s) (2 - 2) sur cette période :
+                {{ participantsIndisponibles.map(nomParticipant).join(', ') }}.
+            </p>
+            <p v-else-if="datesSaisies" class="ev-form__aide">
+                Les experts proposés sont ceux en « 2 - En attente d'affectation » sur toute la période ; leurs
+                demi-journées passent à « 9 - Événement ».
+            </p>
 
             <div class="ev-form__localisation">
                 <label for="myEventLocationId" class="ev-form__libelle">📍 Localisation</label>
@@ -402,27 +442,68 @@ const styleType = computed(() =>
                 <label for="myEventGrist" class="ev-form__libelle-grist">GRIST</label>
             </div>
 
-            <fieldset v-show="unSeulJour" id="myEventPeriodSection" class="ev-form__periode">
-                <legend class="ev-form__libelle-periode">🕐 Demi-journée</legend>
-                <div class="ev-form__radios">
-                    <label class="ev-form__radio"
+            <fieldset v-show="datesSaisies" id="myEventPeriodSection" class="ev-form__periode">
+                <legend class="ev-form__libelle-periode">Durée sur chaque jour</legend>
+                <div class="ev-form__choix-periode">
+                    <label class="ev-form__choix" :class="{ 'ev-form__choix--actif': periode === 'FULL' }"
                         ><input
                             id="myEventPeriodFull"
                             v-model="periode"
                             type="radio"
                             name="myEventPeriod"
                             value="FULL"
+                            class="ev-form__choix-radio"
                         />
-                        Journée entière</label
+                        <svg class="ev-form__choix-icone" viewBox="0 0 48 48" aria-hidden="true">
+                            <circle cx="24" cy="24" r="9" class="ev-form__soleil" />
+                            <path
+                                d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"
+                                class="ev-form__rayons"
+                            />
+                        </svg>
+                        <span class="ev-form__choix-texte"
+                            ><strong>Journée entière</strong><small>matin et après-midi</small></span
+                        ></label
                     >
-                    <label class="ev-form__radio"
-                        ><input id="myEventPeriodAM" v-model="periode" type="radio" name="myEventPeriod" value="AM" />
-                        Matin (AM)</label
-                    >
-                    <label class="ev-form__radio"
-                        ><input id="myEventPeriodPM" v-model="periode" type="radio" name="myEventPeriod" value="PM" />
-                        Après-midi (PM)</label
-                    >
+                    <label class="ev-form__choix" :class="{ 'ev-form__choix--actif': periode === 'AM' }"
+                        ><input
+                            id="myEventPeriodAM"
+                            v-model="periode"
+                            type="radio"
+                            name="myEventPeriod"
+                            value="AM"
+                            class="ev-form__choix-radio"
+                        />
+                        <svg class="ev-form__choix-icone" viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M6 30h36" class="ev-form__horizon" />
+                            <path d="M14 30a10 10 0 0 1 20 0z" class="ev-form__soleil" />
+                            <path
+                                d="M24 10v5M10.5 16.5l3.5 3.5M37.5 16.5 34 20M5 28v0M43 28v0"
+                                class="ev-form__rayons"
+                            />
+                            <path d="M6 36h36M12 41h24" class="ev-form__horizon ev-form__horizon--pale" />
+                        </svg>
+                        <span class="ev-form__choix-texte"><strong>Matin</strong><small>demi-journée AM</small></span>
+                    </label>
+                    <label class="ev-form__choix" :class="{ 'ev-form__choix--actif': periode === 'PM' }"
+                        ><input
+                            id="myEventPeriodPM"
+                            v-model="periode"
+                            type="radio"
+                            name="myEventPeriod"
+                            value="PM"
+                            class="ev-form__choix-radio"
+                        />
+                        <svg class="ev-form__choix-icone" viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M6 30h36" class="ev-form__horizon" />
+                            <path d="M14 30a10 10 0 0 1 20 0z" class="ev-form__soleil ev-form__soleil--couchant" />
+                            <path d="M24 10v5M10.5 16.5l3.5 3.5M37.5 16.5 34 20" class="ev-form__rayons" />
+                            <path d="M6 36h36M12 41h24" class="ev-form__horizon ev-form__horizon--pale" />
+                        </svg>
+                        <span class="ev-form__choix-texte"
+                            ><strong>Après-midi</strong><small>demi-journée PM</small></span
+                        >
+                    </label>
                 </div>
             </fieldset>
 
@@ -682,22 +763,94 @@ const styleType = computed(() =>
     float: left;
     width: 100%;
 }
-.ev-form__radios {
+.ev-form__choix-periode {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     clear: both;
 }
-.ev-form__radio {
+.ev-form__choix {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+    border: 2px solid #bee3f8;
+    border-radius: 8px;
+    background: #fff;
     cursor: pointer;
-    font-size: 12px;
-    font-weight: 400;
     margin: 0;
+    transition:
+        border-color 0.15s,
+        background 0.15s,
+        box-shadow 0.15s;
 }
-.ev-form__radio input {
-    width: auto;
+.ev-form__choix:hover {
+    border-color: #64b5f6;
+}
+.ev-form__choix--actif {
+    border-color: #1565c0;
+    background: #e3f2fd;
+    box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.15);
+}
+.ev-form__choix:focus-within {
+    outline: 2px solid #1565c0;
+    outline-offset: 2px;
+}
+.ev-form__choix-radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+.ev-form__choix-icone {
+    width: 40px;
+    height: 40px;
+    flex: none;
+}
+.ev-form__soleil {
+    fill: #ffb300;
+    stroke: #f57c00;
+    stroke-width: 2;
+}
+.ev-form__soleil--couchant {
+    fill: #ff7043;
+    stroke: #d84315;
+}
+.ev-form__rayons {
+    fill: none;
+    stroke: #f9a825;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+.ev-form__horizon {
+    fill: none;
+    stroke: #5d6d7e;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+.ev-form__horizon--pale {
+    stroke: #aab7c4;
+    stroke-width: 2;
+}
+.ev-form__choix-texte {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    font-size: 12px;
+    color: #1f2d3d;
+}
+.ev-form__choix-texte small {
+    font-size: 11px;
+    color: #667;
+}
+.ev-form__alerte-dispo {
+    margin: 4px 0 0;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #b3261e;
+    font-size: 12px;
 }
 .ev-form__previsualisation {
     margin-top: 10px;
