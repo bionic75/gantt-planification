@@ -512,17 +512,17 @@
     {
         "method": "POST",
         "path": "/api/affectation/projects/:id/event-create",
-        "guard": "admin"
+        "guard": "chefProjet"
     },
     {
         "method": "PUT",
         "path": "/api/affectation/projects/:id/event-link",
-        "guard": "admin"
+        "guard": "chefProjet"
     },
     {
         "method": "GET",
         "path": "/api/affectation/projects/:id/events-candidates",
-        "guard": "admin"
+        "guard": "chefProjet"
     },
     {
         "method": "GET",
