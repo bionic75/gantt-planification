@@ -72,4 +72,13 @@ describe('ressources nécessaires par activité', () => {
         l[3]!.saisie = '4';
         expect(reductions(l)).toEqual(['vft']);
     });
+
+    it('saisie convertie en nombre par le champ numérique (v-model type=number) : prise en compte', () => {
+        const l = lignesRessources(deploiement);
+        // Vue renvoie un nombre, pas un texte, pour un champ type="number"
+        (l[0] as unknown as { saisie: number }).saisie = 4;
+        expect(nombreValide(4 as unknown as string)).toBe(true);
+        expect(changements(l)).toEqual({ vft: 4 });
+        expect(reductions(l)).toEqual([]);
+    });
 });
