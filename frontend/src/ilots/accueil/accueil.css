@@ -538,6 +538,19 @@
 button.ac-pourvoir__lien {
     cursor: pointer;
 }
+.ac-pourvoir__tri {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--gp-espace-2);
+    margin-bottom: var(--gp-espace-2);
+    color: var(--gp-texte-doux);
+    font-size: 13px;
+}
+.ac-pourvoir__chef {
+    color: var(--gp-texte-doux);
+    font-style: italic;
+}
 .ac-pourvoir__dates {
     color: var(--gp-texte-doux);
 }

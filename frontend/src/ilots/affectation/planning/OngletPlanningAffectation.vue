@@ -220,6 +220,25 @@ watch(
     { flush: 'post' }
 );
 
+// ── Affichage favori ─────────────────────────────────────────────────────────
+
+function memoriserFavori() {
+    magasin.mettreEnFavori();
+    annoncer('Affichage enregistré comme favori : il sera rouvert à chaque connexion.');
+}
+async function appliquerFavori() {
+    magasin.afficherFavori();
+    await nextTick();
+    centrageAuto = true;
+    allerAujourdhui();
+}
+async function reinitialiserAffichage() {
+    magasin.reinitialiserAffichage();
+    await nextTick();
+    centrageAuto = true;
+    allerAujourdhui();
+}
+
 /** Rubrique de la légende affichée ou masquée : la grille est redessinée (colonnes de largeurs différentes) et se replace sur aujourd'hui */
 function basculerRubrique(cle: string) {
     centrageAuto = true;
@@ -380,87 +399,103 @@ surReouverture(() => void ouvrir());
 </script>
 
 <template>
-    <div id="affLegendBar" class="aff-legendbar">
+    <div id="affLegendBar" class="aff-legendbar" :class="{ 'aff-legendbar--repliee': magasin.legendeRepliee }">
         <template v-if="magasin.config">
-            <span class="t">Légende</span>
-            <button
-                v-for="k in PHASES"
-                :key="k"
-                type="button"
-                class="chip"
-                :class="{ off: masquee(k) }"
-                :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
-                @click="basculerRubrique(k)"
-            >
-                <i :style="fond(k)"></i>{{ libelle(k) }}
-            </button>
-            <span class="sep"></span>
-            <button
-                v-for="k in JALONS_LEGENDE"
-                :key="k"
-                type="button"
-                class="chip"
-                :class="{ off: masquee(k) }"
-                :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
-                @click="basculerRubrique(k)"
-            >
-                <i class="dot" :style="fond(k)"></i>{{ libelle(k) }}
-            </button>
-            <span class="sep"></span>
-            <button
-                v-for="k in ETAPES"
-                :key="k"
-                type="button"
-                class="chip"
-                :class="{ off: masquee(k) }"
-                :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
-                @click="basculerRubrique(k)"
-            >
-                <i :style="fond(k)"></i>{{ libelle(k) }}
-            </button>
-            <span class="sep"></span>
             <button
                 type="button"
-                class="chip tri-sw"
-                :class="{ off: masquee('_tri') }"
-                role="switch"
-                :aria-checked="masquee('_tri') ? 'false' : 'true'"
-                :title="`${masquee('_tri') ? 'Afficher' : 'Masquer'} les trigrammes des experts dans les étapes (VFT, formation, accompagnement, prérequis, visite métier)`"
-                @click="basculerRubrique('_tri')"
+                class="aff-legendbar__bascule"
+                :aria-expanded="magasin.legendeRepliee ? 'false' : 'true'"
+                aria-controls="affLegendCorps"
+                data-testid="planning-legende-bascule"
+                :title="magasin.legendeRepliee ? 'Déplier la légende' : 'Replier la légende'"
+                @click="magasin.definirLegendeRepliee(!magasin.legendeRepliee)"
             >
-                <span class="sw"><i></i></span>Trigrammes des experts
+                <svg class="aff-legendbar__chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                </svg>
+                <span class="t">Légende</span>
             </button>
-            <span class="sep"></span>
-            <button
-                type="button"
-                class="chip"
-                :class="{ off: masquee('_past') }"
-                :title="`${masquee('_past') ? 'Afficher' : 'Masquer'} les SAMU dont la date de mise en service est passée`"
-                @click="basculerRubrique('_past')"
-            >
-                <i class="dot aff-plan__passe"></i>SAMU déjà en service
-            </button>
-            <span class="sep"></span>
-            <button
-                type="button"
-                class="chip"
-                :class="{ off: masquee('_conges') }"
-                :title="`${masquee('_conges') ? 'Afficher' : 'Masquer'} la ligne des congés scolaires de la zone de chaque SAMU (A, B ou C)`"
-                @click="basculerRubrique('_conges')"
-            >
-                <span class="aff-plan__zones"><i class="zone-A"></i><i class="zone-B"></i><i class="zone-C"></i></span
-                >Congés scolaires
-            </button>
-            <button
-                type="button"
-                class="chip"
-                :class="{ off: masquee('_feries') }"
-                :title="`${masquee('_feries') ? 'Afficher' : 'Masquer'} la ligne des jours fériés`"
-                @click="basculerRubrique('_feries')"
-            >
-                <i class="aff-plan__ferie"></i>Jours fériés
-            </button>
-            <span class="aff-muted aff-plan__aide">Cliquer sur une rubrique pour l'afficher / la masquer</span>
+            <div v-show="!magasin.legendeRepliee" id="affLegendCorps" class="aff-legendbar__corps">
+                <button
+                    v-for="k in PHASES"
+                    :key="k"
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee(k) }"
+                    :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
+                    @click="basculerRubrique(k)"
+                >
+                    <i :style="fond(k)"></i>{{ libelle(k) }}
+                </button>
+                <span class="sep"></span>
+                <button
+                    v-for="k in JALONS_LEGENDE"
+                    :key="k"
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee(k) }"
+                    :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
+                    @click="basculerRubrique(k)"
+                >
+                    <i class="dot" :style="fond(k)"></i>{{ libelle(k) }}
+                </button>
+                <span class="sep"></span>
+                <button
+                    v-for="k in ETAPES"
+                    :key="k"
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee(k) }"
+                    :title="`${masquee(k) ? 'Afficher' : 'Masquer'} : ${libelle(k)}`"
+                    @click="basculerRubrique(k)"
+                >
+                    <i :style="fond(k)"></i>{{ libelle(k) }}
+                </button>
+                <span class="sep"></span>
+                <button
+                    type="button"
+                    class="chip tri-sw"
+                    :class="{ off: masquee('_tri') }"
+                    role="switch"
+                    :aria-checked="masquee('_tri') ? 'false' : 'true'"
+                    :title="`${masquee('_tri') ? 'Afficher' : 'Masquer'} les trigrammes des experts dans les étapes (VFT, formation, accompagnement, prérequis, visite métier)`"
+                    @click="basculerRubrique('_tri')"
+                >
+                    <span class="sw"><i></i></span>Trigrammes des experts
+                </button>
+                <span class="sep"></span>
+                <button
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee('_past') }"
+                    :title="`${masquee('_past') ? 'Afficher' : 'Masquer'} les SAMU dont la date de mise en service est passée`"
+                    @click="basculerRubrique('_past')"
+                >
+                    <i class="dot aff-plan__passe"></i>SAMU déjà en service
+                </button>
+                <span class="sep"></span>
+                <button
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee('_conges') }"
+                    :title="`${masquee('_conges') ? 'Afficher' : 'Masquer'} la ligne des congés scolaires de la zone de chaque SAMU (A, B ou C)`"
+                    @click="basculerRubrique('_conges')"
+                >
+                    <span class="aff-plan__zones"
+                        ><i class="zone-A"></i><i class="zone-B"></i><i class="zone-C"></i></span
+                    >Congés scolaires
+                </button>
+                <button
+                    type="button"
+                    class="chip"
+                    :class="{ off: masquee('_feries') }"
+                    :title="`${masquee('_feries') ? 'Afficher' : 'Masquer'} la ligne des jours fériés`"
+                    @click="basculerRubrique('_feries')"
+                >
+                    <i class="aff-plan__ferie"></i>Jours fériés
+                </button>
+                <span class="aff-muted aff-plan__aide">Cliquer sur une rubrique pour l'afficher / la masquer</span>
+            </div>
         </template>
     </div>
 
@@ -548,6 +583,33 @@ surReouverture(() => void ouvrir());
                     <rect x="6" y="14" width="12" height="8" rx="1" /></svg
                 >Imprimer / Exporter
             </button>
+            <div class="aff-seg aff-favori" role="group" aria-label="Affichage favori">
+                <button
+                    type="button"
+                    title="Enregistrer l'affichage actuel (échelle, tri, période, SAMU et rubriques affichés) comme favori : il se rouvre à chaque connexion"
+                    data-testid="planning-favori-memoriser"
+                    @click="memoriserFavori"
+                >
+                    ★ Mettre en favori
+                </button>
+                <button
+                    type="button"
+                    :disabled="!magasin.favori"
+                    title="Réafficher l'affichage favori"
+                    data-testid="planning-favori-afficher"
+                    @click="appliquerFavori"
+                >
+                    Afficher le favori
+                </button>
+                <button
+                    type="button"
+                    title="Revenir à l'affichage de base (le favori enregistré est conservé)"
+                    data-testid="planning-favori-reinitialiser"
+                    @click="reinitialiserAffichage"
+                >
+                    ↺ Affichage de base
+                </button>
+            </div>
             <button type="button" class="aff-btn" title="Se placer sur la date du jour" @click="allerAujourdhui">
                 <svg class="aff-ico-sm" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="4" width="18" height="18" rx="2" />

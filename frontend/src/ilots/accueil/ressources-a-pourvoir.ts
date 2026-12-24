@@ -20,6 +20,8 @@ const LIBELLES: Record<string, string> = {
 export interface RessourceAPourvoir {
     id: number;
     samu: string;
+    /** Chef de projet du SAMU (vide si non renseigné) */
+    chef: string;
     cle: string;
     libelle: string;
     debut: string;
@@ -52,6 +54,7 @@ export function ressourcesAPourvoir(deploiements: Deploiement[], aujourdhui: str
                 lignes.push({
                     id: d.id,
                     samu: d.samu_name,
+                    chef: d.chef_projet_nom ?? '',
                     cle,
                     libelle: LIBELLES[cle] ?? cle,
                     debut: p.start,
@@ -66,4 +69,20 @@ export function ressourcesAPourvoir(deploiements: Deploiement[], aujourdhui: str
     return lignes.sort(
         (a, b) => a.debut.localeCompare(b.debut) || a.samu.localeCompare(b.samu, 'fr', { numeric: true })
     );
+}
+
+export type TriPourvoir = 'date' | 'samu' | 'chef';
+
+/** Tri d'affichage : par date (ordre de base), par nom de SAMU ou par chef de projet (sans chef en dernier) */
+export function trierAPourvoir(lignes: RessourceAPourvoir[], tri: TriPourvoir): RessourceAPourvoir[] {
+    const nom = (a: string, b: string) => a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' });
+    const dates = (a: RessourceAPourvoir, b: RessourceAPourvoir) => a.debut.localeCompare(b.debut);
+    if (tri === 'samu') return [...lignes].sort((a, b) => nom(a.samu, b.samu) || dates(a, b));
+    if (tri === 'chef') {
+        return [...lignes].sort((a, b) => {
+            if (!a.chef !== !b.chef) return a.chef ? -1 : 1;
+            return nom(a.chef, b.chef) || nom(a.samu, b.samu) || dates(a, b);
+        });
+    }
+    return lignes;
 }

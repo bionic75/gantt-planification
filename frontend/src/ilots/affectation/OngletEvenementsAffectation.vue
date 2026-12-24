@@ -343,6 +343,6 @@ surReouverture(() => void charger());
     text-align: right;
 }
 .aff-ev__supprimer {
-    background: #d60b51;
+    background: #d9534f;
 }
 </style>

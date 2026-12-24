@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { badRequest, forbidden } from '../../lib/http-error.ts';
+import { badRequest, forbidden, notFound } from '../../lib/http-error.ts';
 import { createEmailTransporter, emailConfig, sendEmail } from '../../lib/mailer.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { getReusableTransporter } from '../../services/email-queue.ts';
@@ -288,6 +288,18 @@ export async function unreadCount(req: Request, res: Response) {
 
 export async function unreadList(req: Request, res: Response) {
     res.json({ notifications: await service.listUnread(userId(req)) });
+}
+
+/** Efface une notification de l'expert connecté */
+export async function deleteNotification(req: Request, res: Response) {
+    const ok = await service.deleteOne(userId(req), Number(req.params.id));
+    if (!ok) throw notFound('Notification introuvable');
+    res.json({ success: true });
+}
+
+/** Efface toutes les notifications de l'expert connecté */
+export async function deleteMine(req: Request, res: Response) {
+    res.json({ success: true, deleted: await service.deleteAllOf(userId(req)) });
 }
 
 export async function markRead(req: Request, res: Response) {

@@ -13,6 +13,7 @@ export interface PeriodeDeploiement {
 export interface Deploiement {
     id: number;
     samu_name: string;
+    chef_projet_nom?: string | null;
     date_debut: string | null;
     date_mise_en_service: string | null;
     date_mise_en_production: string | null;

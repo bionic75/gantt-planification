@@ -479,9 +479,23 @@ Then(
         const s = await monde.sessionDe('Administrateur');
         const ligne = fenetreNotifications(monde).locator('tbody tr', { hasText: date });
         await expect(ligne).toHaveCount(1);
-        await expect(ligne.locator('td')).toHaveText([date, periode, affectation, '-', `${s.prenom} ${s.nom}`]);
+        await expect(ligne.locator('td')).toHaveText([
+            /Affectation/,
+            date,
+            periode,
+            affectation,
+            '-',
+            `${s.prenom} ${s.nom}`,
+            /^.*$/
+        ]);
     }
 );
+
+When("j'efface toutes les nouveautés", async ({ monde }) => {
+    const f = fenetreNotifications(monde);
+    await f.getByTestId('nouveautes-tout-effacer').click();
+    await expect(f.locator('tbody tr')).toHaveCount(0);
+});
 
 When('je ferme les nouvelles affectations', async ({ monde }) => {
     const f = fenetreNotifications(monde);

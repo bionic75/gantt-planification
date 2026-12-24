@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Deploiement } from './deploiements';
-import { ressourcesAPourvoir } from './ressources-a-pourvoir';
+import { ressourcesAPourvoir, trierAPourvoir } from './ressources-a-pourvoir';
 
 const dep = (champs: Partial<Deploiement>): Deploiement => ({
     id: 1,
@@ -82,5 +82,26 @@ describe('ressources à pourvoir', () => {
             AUJ
         );
         expect(l.map(x => x.id)).toEqual([2, 1]);
+    });
+});
+
+describe('tri des ressources à pourvoir', () => {
+    const periodes = { vft: [{ start: '2027-01-11', end: '2027-01-15', needed: 2 }] };
+    const lignes = ressourcesAPourvoir(
+        [
+            dep({ id: 1, samu_name: 'SAMU 56', chef_projet_nom: 'Zoé Martin', periods: periodes }),
+            dep({ id: 2, samu_name: 'SAMU 22', chef_projet_nom: 'Alice Durand', periods: periodes }),
+            dep({ id: 3, samu_name: 'SAMU 08', chef_projet_nom: null, periods: periodes })
+        ],
+        AUJ
+    );
+    it('par nom de SAMU', () => {
+        expect(trierAPourvoir(lignes, 'samu').map(l => l.samu)).toEqual(['SAMU 08', 'SAMU 22', 'SAMU 56']);
+    });
+    it('par chef de projet, sans chef en dernier', () => {
+        expect(trierAPourvoir(lignes, 'chef').map(l => l.chef)).toEqual(['Alice Durand', 'Zoé Martin', '']);
+    });
+    it('par date : ordre de base conservé', () => {
+        expect(trierAPourvoir(lignes, 'date')).toEqual(lignes);
     });
 });

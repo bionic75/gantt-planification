@@ -3,6 +3,7 @@ import { prisma } from '../../db/prisma.ts';
 import { containsInsensitive, flag, idParam, toInt } from '../../db/values.ts';
 import { badRequest, forbidden, notFound } from '../../lib/http-error.ts';
 import { samuNumber } from '../../lib/samu.ts';
+import { notifierEvenement } from '../notifications/notifications.service.ts';
 
 // Chaque type : libellé long, libellé court (affiché sur le planning et la carte), icône et gabarit de couleurs (fond / texte / bordure).
 // « Autre(s) » (is_other = 1) est le type de repli : ni modifiable ni supprimable.
@@ -634,6 +635,12 @@ export async function createEvent(
     if (Array.isArray(participants)) await addParticipants(event.id, participants);
     if (lierAuxExperts) await lierPlanning(periodeEvt, internes);
     await saveExternalParticipants(event.id, external_participants || []);
+    // Les participants internes (hors créateur) voient l'événement dans leurs nouveautés
+    void notifierEvenement(
+        internes,
+        { label: String(label), startDate: String(startDate), endDate: String(endDate || startDate), period },
+        { userId: createdBy }
+    );
     return { id: event.id, period };
 }
 
@@ -641,7 +648,11 @@ export async function createEvent(
  * Modification d'un événement ; les participants internes sont remplacés s'ils sont fournis
  * @param options l'administrateur peut changer le créateur
  */
-export async function updateEvent(id: unknown, body: any, { allowCreator }: { allowCreator: boolean }) {
+export async function updateEvent(
+    id: unknown,
+    body: any,
+    { allowCreator, auteurId = null }: { allowCreator: boolean; auteurId?: number | null }
+) {
     const eventId = idParam(id);
     const {
         startDate,
@@ -704,6 +715,19 @@ export async function updateEvent(id: unknown, body: any, { allowCreator }: { al
     }
     if (lieApres) await lierPlanning(periodeApres, apresParticipants);
     await saveExternalParticipants(eventId, external_participants || []);
+    // Participants ajoutés par cette modification (hors auteur de la modification)
+    const nouveaux = apresParticipants.filter(p => !avantParticipants.includes(p));
+    if (nouveaux.length)
+        void notifierEvenement(
+            nouveaux,
+            {
+                label: String(label),
+                startDate: periodeApres.start_date,
+                endDate: periodeApres.end_date,
+                period: periodeApres.period
+            },
+            { userId: auteurId }
+        );
 }
 
 /** Suppression d'un événement et de ses participants */

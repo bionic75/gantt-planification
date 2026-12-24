@@ -1415,6 +1415,11 @@
         "guard": "auth"
     },
     {
+        "method": "DELETE",
+        "path": "/api/notifications/:id",
+        "guard": "auth"
+    },
+    {
         "method": "POST",
         "path": "/api/notifications/clear-all",
         "guard": "superAdmin"
@@ -1422,6 +1427,11 @@
     {
         "method": "GET",
         "path": "/api/notifications/count",
+        "guard": "auth"
+    },
+    {
+        "method": "POST",
+        "path": "/api/notifications/delete-mine",
         "guard": "auth"
     },
     {

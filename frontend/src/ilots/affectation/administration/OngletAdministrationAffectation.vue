@@ -354,9 +354,9 @@ surReouverture(() => void magasin.charger());
     background: #6b7a8d;
 }
 .aff-icon-btn--modifier {
-    background: #3498db;
+    background: #e8a33d;
 }
 .aff-icon-btn--supprimer {
-    background: #d60b51;
+    background: #d9534f;
 }
 </style>

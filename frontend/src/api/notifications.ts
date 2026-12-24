@@ -10,6 +10,8 @@ export interface NotificationExpert {
     period: string;
     activity_name: string | null;
     requester_name: string | null;
+    /** « Nouvelle affectation », « Nouvel événement » ou « Affectation temporaire » */
+    action_type?: string;
     localisation?: string | null;
 }
 
@@ -70,6 +72,10 @@ export const apiNotifications = {
     nouvellesAffectations: () => api.get<{ notifications: NotificationExpert[] }>('/notifications/list'),
     /** Nombre de nouvelles affectations non lues (pastille de l'en-tête) */
     nombreNouvellesAffectations: () => api.get<{ count: number }>('/notifications/count'),
+    /** Efface une notification (poubelle de sa ligne) */
+    effacer: (id: number) => api.delete<{ success: boolean }>(`/notifications/${id}`),
+    /** Efface toutes les notifications de l'expert */
+    toutEffacer: () => api.post<{ success: boolean; deleted: number }>('/notifications/delete-mine'),
     marquerLues: () => api.post<{ success: boolean }>('/notifications/mark-read'),
     demanderAffectation: (corps: CorpsDemandeAffectation) =>
         api.post<{ success: boolean; emails: string[]; error?: string }>('/request-assignment', corps),
