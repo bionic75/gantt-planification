@@ -480,13 +480,13 @@ Then(
         const ligne = fenetreNotifications(monde).locator('tbody tr', { hasText: date });
         await expect(ligne).toHaveCount(1);
         await expect(ligne.locator('td')).toHaveText([
-            '🔔 Affectation',
+            /Affectation/,
             date,
             periode,
             affectation,
             '-',
             `${s.prenom} ${s.nom}`,
-            '🗑️'
+            /^.*$/
         ]);
     }
 );

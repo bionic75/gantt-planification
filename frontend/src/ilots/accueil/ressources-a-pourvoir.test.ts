@@ -96,10 +96,10 @@ describe('tri des ressources à pourvoir', () => {
         AUJ
     );
     it('par nom de SAMU', () => {
-        expect(trierAPourvoir(lignes, 'samu').map((l) => l.samu)).toEqual(['SAMU 08', 'SAMU 22', 'SAMU 56']);
+        expect(trierAPourvoir(lignes, 'samu').map(l => l.samu)).toEqual(['SAMU 08', 'SAMU 22', 'SAMU 56']);
     });
     it('par chef de projet, sans chef en dernier', () => {
-        expect(trierAPourvoir(lignes, 'chef').map((l) => l.chef)).toEqual(['Alice Durand', 'Zoé Martin', '']);
+        expect(trierAPourvoir(lignes, 'chef').map(l => l.chef)).toEqual(['Alice Durand', 'Zoé Martin', '']);
     });
     it('par date : ordre de base conservé', () => {
         expect(trierAPourvoir(lignes, 'date')).toEqual(lignes);
