@@ -6,7 +6,11 @@ import { HttpError } from '../../lib/http-error.ts';
 import { samuNumber as affSamuNumber } from '../../lib/samu.ts';
 import { logUserAction } from '../../services/action-log.ts';
 import { getJsonSetting, setSetting } from '../../services/settings.ts';
-import { notifierAffectations } from '../notifications/notifications.service.ts';
+import {
+    notifierAffectations,
+    notifierAffectationsTemporaires,
+    notifierEvenement
+} from '../notifications/notifications.service.ts';
 import { ACTIVITE_EVENEMENT } from '../schedule/schedule.service.ts';
 
 import type { Request } from 'express';
@@ -1177,7 +1181,19 @@ async function affSynchroniserEvenementConfirmees(
             })
         ).map(u => u.id);
     if (confirmees.length) {
-        await addEventParticipants(eventId, await users(confirmees));
+        const ids = await users(confirmees);
+        const deja = (
+            await prisma.customEventParticipant.findMany({ where: { event_id: eventId }, select: { user_id: true } })
+        ).map(p => p.user_id);
+        await addEventParticipants(eventId, ids);
+        // Experts rattachés à l'événement par cette confirmation : prévenus dans leurs nouveautés
+        const nouveaux = ids.filter(i => !deja.includes(i));
+        if (nouveaux.length)
+            void notifierEvenement(
+                nouveaux,
+                { label: c.event.label, startDate: c.per.start, endDate: c.per.end, period: 'FULL' },
+                { userId: authorUserId }
+            );
         await affAddEventLink(projectId, stageKey, eventId);
     }
     const retirees = toutes.filter(r => !avecStatut(r, 'confirme', 'herite'));
@@ -1327,6 +1343,16 @@ export async function setAssignmentDays(
     ]);
     await affInscrirePlanification(projectId, stage.key, avant, auteur.userId, avantConfirmes);
     await affSynchroniserEvenementConfirmees(projectId, stage.key, auteur.userId, before);
+    // Journées passées en attente par cette modification : l'expert est prévenu de son affectation temporaire
+    const dejaEnAttente = new Set(
+        beforeDayRows.filter(d => d.statut === 'attente').map(d => `${d.resource_id}|${d.date}`)
+    );
+    const temporaires = [...byResource].flatMap(([resourceId, dates]) =>
+        dates
+            .filter(date => statuts[date][resourceId] === 'attente' && !dejaEnAttente.has(`${resourceId}|${date}`))
+            .map(date => ({ resourceId, date, libelle: `${row.samu_name} — ${stage.label}` }))
+    );
+    if (temporaires.length) void notifierAffectationsTemporaires(temporaires, { userId: auteur.userId });
     const after: Record<number, string[]> = Object.fromEntries(byResource);
     return { samuName: row.samu_name, before, ids, days: affEffectiveDays(per, ids, after), statuts };
 }

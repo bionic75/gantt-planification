@@ -214,14 +214,14 @@ export async function leave(req: Request, res: Response) {
 
 /** Modification depuis l'administration (le créateur peut être changé) */
 export async function adminUpdate(req: Request, res: Response) {
-    await service.updateEvent(req.params.id, req.body, { allowCreator: true });
+    await service.updateEvent(req.params.id, req.body, { allowCreator: true, auteurId: userId(req) });
     await notifyMobilisation(req.body, userId(req), { modification: true });
     res.json({ success: true });
 }
 
 /** Modification depuis la planification (ouverte à tous les utilisateurs connectés) */
 export async function update(req: Request, res: Response) {
-    await service.updateEvent(req.params.id, req.body, { allowCreator: false });
+    await service.updateEvent(req.params.id, req.body, { allowCreator: false, auteurId: userId(req) });
     await notifyMobilisation(req.body, userId(req), { modification: true });
     res.json({ success: true });
 }

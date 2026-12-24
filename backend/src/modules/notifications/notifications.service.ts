@@ -103,13 +103,15 @@ export async function listUnread(userId: number) {
         orderBy: [{ created_at: 'desc' }, { id: 'asc' }]
     });
     const keyOf = (n: { date: string; period: string }) => `${n.date}_${n.period === 'Matin' ? 'AM' : 'PM'}`;
+    // Localisation de la planification : seulement pour les affectations posées dans la grille (une demi-journée)
+    const demiJournees = notifications.filter(n => n.action_type === 'Nouvelle affectation');
     const cells =
-        user.resource_id != null && notifications.length
+        user.resource_id != null && demiJournees.length
             ? await prisma.scheduleData.findMany({
                   where: {
                       resource_id: user.resource_id,
                       type: 'localisation',
-                      date_key: { in: notifications.map(keyOf) }
+                      date_key: { in: demiJournees.map(keyOf) }
                   },
                   select: { date_key: true, value: true }
               })
@@ -125,12 +127,108 @@ export async function listUnread(userId: number) {
         action_type: n.action_type,
         created_at: n.created_at,
         is_read: n.is_read,
-        localisation: loc.get(keyOf(n)) ?? null
+        localisation: n.action_type === 'Nouvelle affectation' ? (loc.get(keyOf(n)) ?? null) : null
     }));
 }
 
 export async function markAllRead(userId: number) {
     await prisma.expertNotification.updateMany({ where: { expert_id: userId, is_read: 0 }, data: { is_read: 1 } });
+}
+
+/** Efface une notification de l'expert (poubelle de sa ligne) ; false si elle n'existe pas ou n'est pas à lui */
+export async function deleteOne(userId: number, id: number) {
+    const { count } = await prisma.expertNotification.deleteMany({ where: { id, expert_id: userId } });
+    return count > 0;
+}
+
+/** Efface toutes les notifications de l'expert (« Tout effacer ») */
+export async function deleteAllOf(userId: number) {
+    const { count } = await prisma.expertNotification.deleteMany({ where: { expert_id: userId } });
+    return count;
+}
+
+export const TYPE_NOUVEL_EVENEMENT = 'Nouvel événement';
+export const TYPE_AFFECTATION_TEMPORAIRE = 'Affectation temporaire';
+
+/** Notification d'un expert ; une identique encore présente (même date, période, type et libellé) n'est pas doublée */
+async function creerNotification(
+    userId: number,
+    n: { date: string; period: string; activity_name: string; requester_name: string; action_type: string }
+) {
+    const existe = await prisma.expertNotification.findFirst({
+        where: { expert_id: userId, ...n },
+        select: { id: true }
+    });
+    if (!existe) await prisma.expertNotification.create({ data: { ...n, expert_id: userId } });
+}
+
+/** Prénom et nom d'un utilisateur (« Système » si inconnu) */
+async function nomDe(userId: number | null) {
+    const u =
+        userId == null
+            ? null
+            : await prisma.user.findUnique({ where: { id: userId }, select: { prenom: true, nom: true } });
+    return u ? `${u.prenom} ${u.nom}`.trim() : 'Système';
+}
+
+/**
+ * Notifie les participants d'un nouvel événement (une notification par participant, hors auteur). Les erreurs sont
+ * journalisées sans interrompre l'enregistrement.
+ * @param userIds participants internes (utilisateurs)
+ * @param periode « AM », « PM » ou « FULL »
+ */
+export async function notifierEvenement(
+    userIds: number[],
+    evt: { label: string; startDate: string; endDate: string; period: string },
+    auteur: { userId: number | null; name?: string }
+) {
+    try {
+        const nom = auteur.name ?? (await nomDe(auteur.userId));
+        const periode = evt.period === 'AM' ? 'Matin' : evt.period === 'PM' ? 'Après-midi' : 'Journée';
+        const dates = evt.endDate && evt.endDate !== evt.startDate ? ` (jusqu'au ${evt.endDate})` : '';
+        for (const id of new Set(userIds)) {
+            if (id === auteur.userId) continue;
+            await creerNotification(id, {
+                date: evt.startDate,
+                period: periode,
+                activity_name: `${evt.label}${dates}`,
+                requester_name: nom,
+                action_type: TYPE_NOUVEL_EVENEMENT
+            });
+        }
+    } catch (err) {
+        console.error("❌ Erreur notification d'un événement:", err);
+    }
+}
+
+/**
+ * Notifie les experts d'une journée d'affectation temporaire (en attente) posée dans l'aide à l'affectation.
+ * @param jours ressource, date AAAA-MM-JJ et libellé (SAMU et activité)
+ */
+export async function notifierAffectationsTemporaires(
+    jours: Array<{ resourceId: number; date: string; libelle: string }>,
+    auteur: { userId: number | null; name?: string }
+) {
+    try {
+        const nom = auteur.name ?? (await nomDe(auteur.userId));
+        for (const j of jours) {
+            const user = await prisma.user.findFirst({
+                where: { resource_id: j.resourceId, is_expert: 1 },
+                select: { id: true },
+                orderBy: { id: 'asc' }
+            });
+            if (!user || user.id === auteur.userId) continue;
+            await creerNotification(user.id, {
+                date: j.date,
+                period: 'Journée',
+                activity_name: j.libelle,
+                requester_name: nom,
+                action_type: TYPE_AFFECTATION_TEMPORAIRE
+            });
+        }
+    } catch (err) {
+        console.error("❌ Erreur notification d'une affectation temporaire:", err);
+    }
 }
 
 /**

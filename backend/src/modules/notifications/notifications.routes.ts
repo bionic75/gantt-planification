@@ -22,6 +22,8 @@ router.get('/notifications/count', requireAuth, h(ctrl.unreadCount));
 router.get('/notifications/list', requireAuth, h(ctrl.unreadList));
 router.post('/notifications/mark-read', requireAuth, h(ctrl.markRead));
 router.post('/notifications/clear-all', requireSuperAdmin, h(ctrl.clearAll));
+router.post('/notifications/delete-mine', requireAuth, h(ctrl.deleteMine));
+router.delete('/notifications/:id', requireAuth, h(ctrl.deleteNotification));
 
 // Teams
 router.post('/teams/test', requireSuperAdmin, h(ctrl.teamsTest));

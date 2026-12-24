@@ -280,3 +280,73 @@ describe('ressources nécessaires sans dates', () => {
         expect(d.data.periods.vft[0].needed).toBe(3);
     });
 });
+
+describe('nouveautés de l’expert (vignette de la photo de profil)', () => {
+    const liste = async (c: Client) => (await c.get('/api/notifications/list')).data.notifications as any[];
+
+    it('une journée en attente notifie l’expert d’une affectation temporaire, une seule fois', async () => {
+        const p = await projet();
+        const { user, resource } = await expert();
+        const e = await loginAs(server, user, 'expert');
+        await enregistrer(p.id, { [JOUR]: [resource.id] }, { [JOUR]: { [resource.id]: 'attente' } });
+        await new Promise(r => setTimeout(r, 300));
+        const l = await liste(e);
+        expect(l).toHaveLength(1);
+        expect(l[0]).toMatchObject({ action_type: 'Affectation temporaire', date: JOUR, period: 'Journée' });
+        expect(l[0].activity_name).toContain(`SAMU ${p.no}`);
+        // Réenregistrement sans changement : pas de doublon
+        await enregistrer(p.id, { [JOUR]: [resource.id] }, { [JOUR]: { [resource.id]: 'attente' } });
+        await new Promise(r => setTimeout(r, 300));
+        expect(await liste(e)).toHaveLength(1);
+    });
+
+    it('un nouvel événement notifie ses participants ; ouvrir la liste ne l’efface pas', async () => {
+        const { user } = await expert();
+        const e = await loginAs(server, user, 'expert');
+        const r = await admin.post('/api/custom-events', {
+            startDate: '2030-05-06',
+            endDate: '2030-05-07',
+            label: 'Séminaire des experts',
+            config: { bgColor: '#123456', textColor: '#ffffff', borderColor: '#000000' },
+            participants: [user.id],
+            external_participants: []
+        });
+        expect(r.status, JSON.stringify(r.data)).toBe(200);
+        await new Promise(r => setTimeout(r, 300));
+        const l = await liste(e);
+        expect(l).toHaveLength(1);
+        expect(l[0]).toMatchObject({ action_type: 'Nouvel événement', date: '2030-05-06' });
+        expect(l[0].activity_name).toContain('Séminaire des experts');
+        expect((await liste(e)).length).toBe(1);
+        expect((await e.get('/api/notifications/count')).data).toEqual({ count: 1 });
+    });
+
+    it('la poubelle efface une ligne, « Tout effacer » toutes les siennes, jamais celles d’un autre', async () => {
+        const p = await projet();
+        const a = await expert();
+        const b = await expert();
+        const ea = await loginAs(server, a.user, 'expert');
+        const eb = await loginAs(server, b.user, 'expert');
+        await enregistrer(
+            p.id,
+            { [JOUR]: [a.resource.id], [JOUR2]: [a.resource.id, b.resource.id] },
+            {
+                [JOUR]: { [a.resource.id]: 'attente' },
+                [JOUR2]: { [a.resource.id]: 'attente', [b.resource.id]: 'attente' }
+            }
+        );
+        await new Promise(r => setTimeout(r, 300));
+        const deA = await liste(ea);
+        expect(deA).toHaveLength(2);
+        const deB = await liste(eb);
+        expect(deB).toHaveLength(1);
+        // Pas la notification d'un autre
+        expect((await ea.delete(`/api/notifications/${deB[0].id}`)).status).toBe(404);
+        expect((await ea.delete(`/api/notifications/${deA[0].id}`)).status).toBe(200);
+        expect(await liste(ea)).toHaveLength(1);
+        expect((await ea.post('/api/notifications/delete-mine')).data).toMatchObject({ success: true, deleted: 1 });
+        expect(await liste(ea)).toHaveLength(0);
+        expect(await liste(eb)).toHaveLength(1);
+        expect((await ea.get('/api/notifications/count')).data).toEqual({ count: 0 });
+    });
+});
