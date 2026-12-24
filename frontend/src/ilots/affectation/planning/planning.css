@@ -309,6 +309,33 @@ body.aff-resizing * {
     border-radius: 12px;
     background: #fff;
 }
+.aff-legendbar__bascule {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.aff-legendbar__chevron {
+    fill: none;
+    stroke: #0f766e;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s;
+}
+.aff-legendbar--repliee .aff-legendbar__chevron {
+    transform: rotate(-90deg);
+}
+.aff-legendbar__corps {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
 .aff-legendbar .t {
     font-size: 12px;
     font-weight: 800;

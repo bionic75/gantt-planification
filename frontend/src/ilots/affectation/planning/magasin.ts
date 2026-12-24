@@ -15,6 +15,8 @@ import {
     type TriGrille
 } from './grille';
 import type { Echelle } from './outils';
+import { useSessionStore } from '@/stores/session';
+import { AFFICHAGE_DE_BASE, cleFavori, lireFavori, type AffichagePlanning } from './favori';
 
 const lire = <T>(cle: string, defaut: T): T => {
     try {
@@ -58,6 +60,65 @@ export const usePlanningAffectationStore = defineStore('affectation-planning', (
         )
     );
 
+    /** Légende repliée (rubrique dépliable) */
+    const legendeRepliee = ref(lire<boolean>('affLegendeRepliee', false));
+    const sessionStore = useSessionStore();
+    const cle = () => cleFavori(sessionStore.session?.userId);
+    const favori = ref<AffichagePlanning | null>(null);
+    let favoriApplique = false;
+
+    /** Affichage courant (ce que « Mettre en favori » enregistre) */
+    const affichageCourant = (): AffichagePlanning => ({
+        zoom: zoom.value,
+        tri: { ...tri.value },
+        bornes: bornes.value ? { ...bornes.value } : null,
+        retirees: [...retirees.value],
+        masquees: [...masquees.value],
+        largeurSamu: largeurSamu.value,
+        legendeRepliee: legendeRepliee.value
+    });
+
+    /** Applique un affichage complet, et le mémorise comme dernier affichage du navigateur */
+    function appliquerAffichage(a: AffichagePlanning) {
+        zoom.value = a.zoom;
+        tri.value = { ...a.tri };
+        definirBornes(a.bornes ? { ...a.bornes } : null);
+        definirRetirees(new Set(a.retirees));
+        masquees.value = new Set(a.masquees);
+        ecrire('affHiddenStages', a.masquees);
+        definirLargeurSamu(a.largeurSamu, true);
+        definirLegendeRepliee(a.legendeRepliee);
+        version.value++;
+    }
+
+    function lireFavoriMemorise() {
+        try {
+            favori.value = lireFavori(localStorage.getItem(cle()));
+        } catch {
+            favori.value = null;
+        }
+    }
+
+    function mettreEnFavori() {
+        const a = affichageCourant();
+        ecrire(cle(), a);
+        favori.value = a;
+    }
+    function afficherFavori() {
+        if (favori.value) appliquerAffichage(favori.value);
+    }
+    function reinitialiserAffichage() {
+        appliquerAffichage(AFFICHAGE_DE_BASE);
+    }
+    function supprimerFavori() {
+        ecrire(cle(), null);
+        favori.value = null;
+    }
+    function definirLegendeRepliee(oui: boolean) {
+        legendeRepliee.value = oui;
+        ecrire('affLegendeRepliee', oui);
+    }
+
     /** Congés scolaires (par zone) et jours fériés de l'administration ; zone de chaque SAMU (par déploiement) */
     const repos = shallowRef<Repos | null>(null);
 
@@ -93,6 +154,11 @@ export const usePlanningAffectationStore = defineStore('affectation-planning', (
             }
             deploiements.value = proj.projects;
             config.value = cfg;
+            if (!favoriApplique) {
+                favoriApplique = true;
+                lireFavoriMemorise();
+                if (favori.value) appliquerAffichage(favori.value);
+            }
             charge.value = true;
             version.value++;
             void chargerRepos();
@@ -192,6 +258,13 @@ export const usePlanningAffectationStore = defineStore('affectation-planning', (
         retirees,
         masquees,
         largeurSamu,
+        legendeRepliee,
+        favori,
+        mettreEnFavori,
+        afficherFavori,
+        reinitialiserAffichage,
+        supprimerFavori,
+        definirLegendeRepliee,
         contexte,
         charger,
         relireDeploiements,
