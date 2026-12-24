@@ -28,7 +28,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-448 routes, par module (`backend/src/modules/<module>`) :
+450 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -394,8 +394,10 @@ Protections :
 | Méthode | Chemin | Protection |
 | --- | --- | --- |
 | GET | `/api/email-queue/status/:batchId` | auth |
+| DELETE | `/api/notifications/:id` | auth |
 | POST | `/api/notifications/clear-all` | superAdmin |
 | GET | `/api/notifications/count` | auth |
+| POST | `/api/notifications/delete-mine` | auth |
 | GET | `/api/notifications/list` | auth |
 | POST | `/api/notifications/mark-read` | auth |
 | POST | `/api/push-message` | auth |

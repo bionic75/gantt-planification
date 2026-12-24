@@ -491,9 +491,9 @@ Then(
     }
 );
 
-When("j'efface la nouvelle affectation de la ligne", async ({ monde }) => {
+When("j'efface toutes les nouveautés", async ({ monde }) => {
     const f = fenetreNotifications(monde);
-    await f.getByTestId('nouveaute-effacer').click();
+    await f.getByTestId('nouveautes-tout-effacer').click();
     await expect(f.locator('tbody tr')).toHaveCount(0);
 });
 

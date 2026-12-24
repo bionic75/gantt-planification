@@ -124,7 +124,7 @@ Fonctionnalité: Fenêtres de saisie et de notification de la planification
     Quand je ferme les nouvelles affectations
     Alors la pastille des nouvelles affectations est affichée
     Quand j'ouvre les nouvelles affectations
-    Et j'efface la nouvelle affectation de la ligne
+    Et j'efface toutes les nouveautés
     Et je ferme les nouvelles affectations
     Alors la pastille des nouvelles affectations est masquée
     Et les notifications de l'expert de test sont lues
