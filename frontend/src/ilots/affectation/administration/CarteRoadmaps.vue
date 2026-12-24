@@ -113,7 +113,7 @@ surReouverture(() => void charger());
                         <td>{{ r.auteur }}</td>
                         <td class="aff-rm__actions">
                             <a
-                                class="aff-rm__fichier aff-rm__fichier--pdf"
+                                class="aff-icon-btn aff-rm__fichier aff-rm__fichier--pdf"
                                 :href="url(r, 'pdf', true)"
                                 :title="`Télécharger ${r.nom_fichier}.pdf`"
                                 :aria-label="`Télécharger le PDF de ${r.nom_fichier}`"
@@ -125,7 +125,7 @@ surReouverture(() => void charger());
                                 </svg>
                             </a>
                             <a
-                                class="aff-rm__fichier aff-rm__fichier--ppt"
+                                class="aff-icon-btn aff-rm__fichier aff-rm__fichier--ppt"
                                 :href="url(r, 'pptx')"
                                 :title="`Télécharger ${r.nom_fichier}.pptx`"
                                 :aria-label="`Télécharger le PowerPoint de ${r.nom_fichier}`"
@@ -138,7 +138,7 @@ surReouverture(() => void charger());
                             </a>
                             <button
                                 type="button"
-                                class="aff-rm__poubelle"
+                                class="aff-icon-btn aff-icon-btn--supprimer aff-rm__poubelle"
                                 title="Supprimer la ligne et les fichiers"
                                 :aria-label="`Supprimer ${r.nom_fichier}`"
                                 @click="supprimer(r)"

@@ -843,12 +843,12 @@
 .aff-rm__actions > * {
     display: inline-flex;
     vertical-align: middle;
-    margin-left: 8px;
+    margin-left: 6px;
 }
 .aff-rm__fichier svg,
 .aff-rm__poubelle svg {
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
@@ -862,20 +862,15 @@
     font-weight: 800;
     font-family: Arial, sans-serif;
 }
-.aff-rm__fichier--pdf {
-    color: #d32f2f;
+.aff-icon-btn.aff-rm__fichier,
+.aff-icon-btn.aff-rm__poubelle {
+    color: #fff;
 }
-.aff-rm__fichier--ppt {
-    color: #e65100;
+.aff-icon-btn.aff-rm__fichier--pdf {
+    background: #c0392b;
 }
-.aff-rm__fichier:hover {
-    filter: brightness(0.8);
-}
-.aff-rm__poubelle {
-    color: #6b7a8d;
-}
-.aff-rm__poubelle:hover {
-    color: #c62828;
+.aff-icon-btn.aff-rm__fichier--ppt {
+    background: #e67e22;
 }
 .aff-rm__sr {
     position: absolute;
