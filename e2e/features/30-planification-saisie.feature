@@ -115,12 +115,16 @@ Fonctionnalité: Fenêtres de saisie et de notification de la planification
     Alors les invitations sont fermées
     Et le compteur des invitations indique 1
 
-  Scénario: Nouvelles affectations de l'expert : pastille, liste puis lecture
+  Scénario: Nouveautés de l'expert : pastille, liste puis effacement
     Étant donné qu'une nouvelle affectation de test est notifiée à l'expert de test le "2031-08-04" au matin
     Et que je suis connecté en tant que "Expert"
     Alors la pastille des nouvelles affectations est affichée
     Quand j'ouvre les nouvelles affectations
     Alors les nouvelles affectations présentent le "04/08/2031", "Matin", "ANS (Déploiement)" de l'administrateur de test
     Quand je ferme les nouvelles affectations
+    Alors la pastille des nouvelles affectations est affichée
+    Quand j'ouvre les nouvelles affectations
+    Et j'efface la nouvelle affectation de la ligne
+    Et je ferme les nouvelles affectations
     Alors la pastille des nouvelles affectations est masquée
     Et les notifications de l'expert de test sont lues
