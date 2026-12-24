@@ -815,8 +815,7 @@
     white-space: nowrap;
 }
 .aff-rm__tri,
-.aff-rm__nom,
-.aff-rm__poubelle {
+.aff-rm__nom {
     background: none;
     border: 0;
     padding: 0;
@@ -865,6 +864,7 @@
 .aff-icon-btn.aff-rm__fichier,
 .aff-icon-btn.aff-rm__poubelle {
     color: #fff;
+    background: #d9534f;
 }
 .aff-icon-btn.aff-rm__fichier--pdf {
     background: #c0392b;
