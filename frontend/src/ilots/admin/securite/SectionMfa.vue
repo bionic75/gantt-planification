@@ -182,6 +182,21 @@ async function reinitialiserTout() {
                                 Utilisateurs
                             </span>
                         </label>
+                        <label class="mfa__option">
+                            <input
+                                id="mfaProfileChefProjet"
+                                v-model="config.profileChefProjet"
+                                type="checkbox"
+                                @change="enregistrer"
+                            />
+                            <span>
+                                <svg class="app-ico mfa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 21V4" />
+                                    <path d="M4 5h13l-2 4 2 4H4" />
+                                </svg>
+                                Chefs de projet
+                            </span>
+                        </label>
                     </div>
                 </fieldset>
 

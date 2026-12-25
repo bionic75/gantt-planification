@@ -638,7 +638,13 @@ export async function createEvent(
     // Les participants internes (hors créateur) voient l'événement dans leurs nouveautés
     void notifierEvenement(
         internes,
-        { label: String(label), startDate: String(startDate), endDate: String(endDate || startDate), period },
+        {
+            label: String(label),
+            startDate: String(startDate),
+            endDate: String(endDate || startDate),
+            period,
+            locationId: toInt(location_id) || null
+        },
         { userId: createdBy }
     );
     return { id: event.id, period };
@@ -724,7 +730,8 @@ export async function updateEvent(
                 label: String(label),
                 startDate: periodeApres.start_date,
                 endDate: periodeApres.end_date,
-                period: periodeApres.period
+                period: periodeApres.period,
+                locationId: toInt(location_id) || null
             },
             { userId: auteurId }
         );

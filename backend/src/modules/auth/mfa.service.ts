@@ -34,7 +34,9 @@ export function profileRequiresMfa(config: any, profile: string) {
     return (
         (profile === 'admin' && !!config.profileAdmin) ||
         (profile === 'expert' && !!config.profileExpert) ||
-        ((profile === 'user' || profile === 'chef_projet') && !!config.profileUser)
+        (profile === 'user' && !!config.profileUser) ||
+        // Chef de projet : choix propre ; sans choix enregistré (configuration antérieure), il suit « Utilisateurs »
+        (profile === 'chef_projet' && !!(config.profileChefProjet ?? config.profileUser))
     );
 }
 

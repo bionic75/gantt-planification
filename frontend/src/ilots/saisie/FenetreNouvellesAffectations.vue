@@ -163,8 +163,14 @@ const dateFr = (date: string) => {
     font-weight: 600;
 }
 .gp-nouvelles__poubelle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 32px;
     height: 32px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
 }
 .gp-nouvelles__tout:hover,
 .gp-nouvelles__poubelle:hover {

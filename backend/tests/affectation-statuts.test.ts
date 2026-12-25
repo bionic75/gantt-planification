@@ -293,7 +293,10 @@ describe('nouveautés de l’expert (vignette de la photo de profil)', () => {
         const l = await liste(e);
         expect(l).toHaveLength(1);
         expect(l[0]).toMatchObject({ action_type: 'Affectation temporaire', date: JOUR, period: 'Journée' });
-        expect(l[0].activity_name).toContain(`SAMU ${p.no}`);
+        // La localisation (SAMU) est dans sa colonne, pas dans le détail
+        expect(l[0].localisation).toBe(`SAMU ${p.no}`);
+        expect(l[0].activity_name).not.toContain(`SAMU ${p.no}`);
+        expect(l[0].activity_name).not.toContain('—');
         // Réenregistrement sans changement : pas de doublon
         await enregistrer(p.id, { [JOUR]: [resource.id] }, { [JOUR]: { [resource.id]: 'attente' } });
         await new Promise(r => setTimeout(r, 300));
@@ -303,7 +306,14 @@ describe('nouveautés de l’expert (vignette de la photo de profil)', () => {
     it('un nouvel événement notifie ses participants ; ouvrir la liste ne l’efface pas', async () => {
         const { user } = await expert();
         const e = await loginAs(server, user, 'expert');
+        const lieu = await admin.post('/api/locations', {
+            libelle_long: `Lieu séminaire ${Date.now()}`,
+            libelle_court: 'LIEU SÉMINAIRE',
+            adresse: '1 rue du Test, Paris'
+        });
+        expect(lieu.status, JSON.stringify(lieu.data)).toBeLessThan(300);
         const r = await admin.post('/api/custom-events', {
+            location_id: lieu.data.id,
             startDate: '2030-05-06',
             endDate: '2030-05-07',
             label: 'Séminaire des experts',
@@ -317,6 +327,9 @@ describe('nouveautés de l’expert (vignette de la photo de profil)', () => {
         expect(l).toHaveLength(1);
         expect(l[0]).toMatchObject({ action_type: 'Nouvel événement', date: '2030-05-06' });
         expect(l[0].activity_name).toContain('Séminaire des experts');
+        // Localisation de l'événement dans sa colonne, pas dans le détail
+        expect(l[0].localisation).toBe('LIEU SÉMINAIRE');
+        expect(l[0].activity_name).not.toContain(l[0].localisation);
         expect((await liste(e)).length).toBe(1);
         expect((await e.get('/api/notifications/count')).data).toEqual({ count: 1 });
     });

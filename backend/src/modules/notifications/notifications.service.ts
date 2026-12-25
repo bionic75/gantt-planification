@@ -117,18 +117,25 @@ export async function listUnread(userId: number) {
               })
             : [];
     const loc = new Map(cells.map(c => [c.date_key, c.value]));
-    return notifications.map(n => ({
-        id: n.id,
-        expert_id: n.expert_id,
-        date: n.date,
-        period: n.period,
-        activity_name: n.activity_name,
-        requester_name: n.requester_name,
-        action_type: n.action_type,
-        created_at: n.created_at,
-        is_read: n.is_read,
-        localisation: n.action_type === 'Nouvelle affectation' ? (loc.get(keyOf(n)) ?? null) : null
-    }));
+    return notifications.map(n => {
+        const portent = n.action_type === TYPE_NOUVEL_EVENEMENT || n.action_type === TYPE_AFFECTATION_TEMPORAIRE;
+        // Événement et affectation temporaire : la localisation est enregistrée avec le détail, affichée à part
+        const { detail, localisation } = portent
+            ? separerLocalisation(n.activity_name)
+            : { detail: n.activity_name, localisation: null };
+        return {
+            id: n.id,
+            expert_id: n.expert_id,
+            date: n.date,
+            period: n.period,
+            activity_name: detail,
+            requester_name: n.requester_name,
+            action_type: n.action_type,
+            created_at: n.created_at,
+            is_read: n.is_read,
+            localisation: n.action_type === 'Nouvelle affectation' ? (loc.get(keyOf(n)) ?? null) : localisation
+        };
+    });
 }
 
 export async function markAllRead(userId: number) {
@@ -162,6 +169,27 @@ async function creerNotification(
     if (!existe) await prisma.expertNotification.create({ data: { ...n, expert_id: userId } });
 }
 
+/** Séparateur du détail et de la localisation dans le libellé enregistré (événements, affectations temporaires) */
+const SEPARATEUR_LOCALISATION = ' ‖ ';
+
+const avecLocalisation = (detail: string, localisation?: string | null) =>
+    localisation ? `${detail}${SEPARATEUR_LOCALISATION}${localisation}` : detail;
+
+/** Détail et localisation d'un libellé enregistré par avecLocalisation */
+export function separerLocalisation(nom: string): { detail: string; localisation: string | null } {
+    const i = nom.lastIndexOf(SEPARATEUR_LOCALISATION);
+    return i < 0
+        ? { detail: nom, localisation: null }
+        : { detail: nom.slice(0, i), localisation: nom.slice(i + SEPARATEUR_LOCALISATION.length) || null };
+}
+
+/** Libellé court de la localisation d'un événement (null si absente) */
+export async function nomLocalisation(locationId: number | null | undefined) {
+    if (!locationId) return null;
+    const l = await prisma.location.findUnique({ where: { id: locationId }, select: { libelle_court: true } });
+    return l?.libelle_court ?? null;
+}
+
 /** Prénom et nom d'un utilisateur (« Système » si inconnu) */
 async function nomDe(userId: number | null) {
     const u =
@@ -179,19 +207,20 @@ async function nomDe(userId: number | null) {
  */
 export async function notifierEvenement(
     userIds: number[],
-    evt: { label: string; startDate: string; endDate: string; period: string },
+    evt: { label: string; startDate: string; endDate: string; period: string; locationId?: number | null },
     auteur: { userId: number | null; name?: string }
 ) {
     try {
         const nom = auteur.name ?? (await nomDe(auteur.userId));
         const periode = evt.period === 'AM' ? 'Matin' : evt.period === 'PM' ? 'Après-midi' : 'Journée';
         const dates = evt.endDate && evt.endDate !== evt.startDate ? ` (jusqu'au ${evt.endDate})` : '';
+        const lieu = await nomLocalisation(evt.locationId);
         for (const id of new Set(userIds)) {
             if (id === auteur.userId) continue;
             await creerNotification(id, {
                 date: evt.startDate,
                 period: periode,
-                activity_name: `${evt.label}${dates}`,
+                activity_name: avecLocalisation(`${evt.label}${dates}`, lieu),
                 requester_name: nom,
                 action_type: TYPE_NOUVEL_EVENEMENT
             });
@@ -206,7 +235,7 @@ export async function notifierEvenement(
  * @param jours ressource, date AAAA-MM-JJ et libellé (SAMU et activité)
  */
 export async function notifierAffectationsTemporaires(
-    jours: Array<{ resourceId: number; date: string; libelle: string }>,
+    jours: Array<{ resourceId: number; date: string; libelle: string; localisation?: string | null }>,
     auteur: { userId: number | null; name?: string }
 ) {
     try {
@@ -221,7 +250,7 @@ export async function notifierAffectationsTemporaires(
             await creerNotification(user.id, {
                 date: j.date,
                 period: 'Journée',
-                activity_name: j.libelle,
+                activity_name: avecLocalisation(j.libelle, j.localisation),
                 requester_name: nom,
                 action_type: TYPE_AFFECTATION_TEMPORAIRE
             });

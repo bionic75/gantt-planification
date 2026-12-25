@@ -1191,7 +1191,13 @@ async function affSynchroniserEvenementConfirmees(
         if (nouveaux.length)
             void notifierEvenement(
                 nouveaux,
-                { label: c.event.label, startDate: c.per.start, endDate: c.per.end, period: 'FULL' },
+                {
+                    label: c.event.label,
+                    startDate: c.per.start,
+                    endDate: c.per.end,
+                    period: 'FULL',
+                    locationId: c.locationId || null
+                },
                 { userId: authorUserId }
             );
         await affAddEventLink(projectId, stageKey, eventId);
@@ -1350,7 +1356,7 @@ export async function setAssignmentDays(
     const temporaires = [...byResource].flatMap(([resourceId, dates]) =>
         dates
             .filter(date => statuts[date][resourceId] === 'attente' && !dejaEnAttente.has(`${resourceId}|${date}`))
-            .map(date => ({ resourceId, date, libelle: `${row.samu_name} — ${stage.label}` }))
+            .map(date => ({ resourceId, date, libelle: stage.label, localisation: row.samu_name }))
     );
     if (temporaires.length) void notifierAffectationsTemporaires(temporaires, { userId: auteur.userId });
     const after: Record<number, string[]> = Object.fromEntries(byResource);

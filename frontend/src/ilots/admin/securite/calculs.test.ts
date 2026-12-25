@@ -37,6 +37,7 @@ describe('double authentification', () => {
             profileAdmin: true,
             profileExpert: false,
             profileUser: false,
+            profileChefProjet: false,
             codeValidity: 10
         });
     });
@@ -49,9 +50,15 @@ describe('double authentification', () => {
             profileAdmin: false,
             profileExpert: true,
             profileUser: true,
+            profileChefProjet: false,
             codeValidity: 30
         } as const;
         expect(champsMfa(c)).toEqual(c);
+    });
+
+    it('configuration antérieure sans choix pour les chefs de projet : ils suivent « Utilisateurs »', () => {
+        expect(champsMfa({ enabled: true, profileUser: true }).profileChefProjet).toBe(true);
+        expect(champsMfa({ enabled: true, profileUser: false }).profileChefProjet).toBe(false);
     });
 });
 
