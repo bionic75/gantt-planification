@@ -154,6 +154,21 @@ async function reinitialiserTout() {
                         </label>
                         <label class="mfa__option">
                             <input
+                                id="mfaProfileSuperAdmin"
+                                v-model="config.profileSuperAdmin"
+                                type="checkbox"
+                                @change="enregistrer"
+                            />
+                            <span>
+                                <svg class="app-ico mfa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" />
+                                    <path d="m9 12 2 2 4-4" />
+                                </svg>
+                                Super administrateurs
+                            </span>
+                        </label>
+                        <label class="mfa__option">
+                            <input
                                 id="mfaProfileExpert"
                                 v-model="config.profileExpert"
                                 type="checkbox"
@@ -180,6 +195,32 @@ async function reinitialiserTout() {
                                     <circle cx="12" cy="7" r="4" />
                                 </svg>
                                 Utilisateurs
+                            </span>
+                        </label>
+                        <label class="mfa__option">
+                            <input
+                                id="mfaProfileChefProjet"
+                                v-model="config.profileChefProjet"
+                                type="checkbox"
+                                @change="enregistrer"
+                            />
+                            <span>
+                                <svg class="app-ico mfa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 21V4" />
+                                    <path d="M4 5h13l-2 4 2 4H4" />
+                                </svg>
+                                Chefs de projet
+                            </span>
+                        </label>
+                        <label class="mfa__option">
+                            <input id="mfaProfileRH" v-model="config.profileRH" type="checkbox" @change="enregistrer" />
+                            <span>
+                                <svg class="app-ico mfa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="9" cy="8" r="3" />
+                                    <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1" />
+                                    <path d="M17 8h4M19 6v4" />
+                                </svg>
+                                Ressources humaines (RH)
                             </span>
                         </label>
                     </div>

@@ -37,6 +37,9 @@ describe('double authentification', () => {
             profileAdmin: true,
             profileExpert: false,
             profileUser: false,
+            profileChefProjet: false,
+            profileRH: false,
+            profileSuperAdmin: true,
             codeValidity: 10
         });
     });
@@ -49,9 +52,23 @@ describe('double authentification', () => {
             profileAdmin: false,
             profileExpert: true,
             profileUser: true,
+            profileChefProjet: false,
+            profileRH: true,
+            profileSuperAdmin: false,
             codeValidity: 30
         } as const;
         expect(champsMfa(c)).toEqual(c);
+    });
+
+    it('configuration antérieure : RH non soumis, super administrateur comme « Administrateurs »', () => {
+        const avant = champsMfa({ enabled: true, profileAdmin: true });
+        expect([avant.profileRH, avant.profileSuperAdmin]).toEqual([false, true]);
+        expect(champsMfa({ enabled: true, profileAdmin: false }).profileSuperAdmin).toBe(false);
+    });
+
+    it('configuration antérieure sans choix pour les chefs de projet : ils suivent « Utilisateurs »', () => {
+        expect(champsMfa({ enabled: true, profileUser: true }).profileChefProjet).toBe(true);
+        expect(champsMfa({ enabled: true, profileUser: false }).profileChefProjet).toBe(false);
     });
 });
 

@@ -36,6 +36,11 @@ export const champsMfa = (c: Partial<ConfigMfa> | null): ConfigMfa => ({
     profileAdmin: c?.profileAdmin !== false,
     profileExpert: c?.profileExpert || false,
     profileUser: c?.profileUser || false,
+    // Configuration antérieure : le chef de projet suivait « Utilisateurs »
+    profileChefProjet: c?.profileChefProjet ?? (c?.profileUser || false),
+    // Le profil RH n'était jamais soumis ; le super administrateur suivait « Administrateurs »
+    profileRH: c?.profileRH || false,
+    profileSuperAdmin: c?.profileSuperAdmin ?? c?.profileAdmin !== false,
     codeValidity: Number(c?.codeValidity) || 10
 });
 
