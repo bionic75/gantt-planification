@@ -30,6 +30,8 @@ export interface ConfigMfa {
     profileExpert: boolean;
     profileUser: boolean;
     profileChefProjet: boolean;
+    profileRH: boolean;
+    profileSuperAdmin: boolean;
     codeValidity: number;
 }
 

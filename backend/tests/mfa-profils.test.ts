@@ -27,4 +27,20 @@ describe('profils soumis au MFA', () => {
     it('désactivé : aucun profil', () => {
         expect(profileRequiresMfa({ ...base, enabled: false, profileChefProjet: true }, 'chef_projet')).toBe(false);
     });
+
+    it('profil RH : soumis seulement si sa case est cochée (jamais avant ce choix)', () => {
+        expect(profileRequiresMfa({ ...base, profileAdmin: true, profileUser: true }, 'rh')).toBe(false);
+        expect(profileRequiresMfa({ ...base, profileRH: true }, 'rh')).toBe(true);
+        expect(profileRequiresMfa({ ...base, profileRH: true }, 'admin')).toBe(false);
+    });
+
+    it('super administrateur : choix propre ; sans choix enregistré, il suit « Administrateurs »', () => {
+        const admin = { ...base, profileAdmin: true };
+        expect(profileRequiresMfa(admin, 'admin', true)).toBe(true);
+        expect(profileRequiresMfa({ ...admin, profileSuperAdmin: false }, 'admin', true)).toBe(false);
+        expect(profileRequiresMfa({ ...admin, profileSuperAdmin: false }, 'admin', false)).toBe(true);
+        expect(profileRequiresMfa({ ...base, profileSuperAdmin: true }, 'admin', true)).toBe(true);
+        expect(profileRequiresMfa({ ...base, profileSuperAdmin: true }, 'admin', false)).toBe(false);
+        expect(profileRequiresMfa({ ...base, profileSuperAdmin: true }, 'user', true)).toBe(false);
+    });
 });

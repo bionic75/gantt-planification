@@ -27,17 +27,25 @@ export async function saveMfaConfig(config: unknown) {
 }
 
 /**
- * Le profil est-il soumis au MFA ? (le profil RH ne l'est jamais)
+ * Le profil est-il soumis au MFA ? Chaque profil a sa case ; le profil RH n'est soumis que si la sienne est cochée.
+ * @param superAdmin l'utilisateur est super administrateur (profil « admin ») : choix propre, sinon il suit « Administrateurs »
  */
-export function profileRequiresMfa(config: any, profile: string) {
+export function profileRequiresMfa(config: any, profile: string, superAdmin = false) {
     if (!config || !config.enabled) return false;
-    return (
-        (profile === 'admin' && !!config.profileAdmin) ||
-        (profile === 'expert' && !!config.profileExpert) ||
-        (profile === 'user' && !!config.profileUser) ||
-        // Chef de projet : choix propre ; sans choix enregistré (configuration antérieure), il suit « Utilisateurs »
-        (profile === 'chef_projet' && !!(config.profileChefProjet ?? config.profileUser))
-    );
+    if (profile === 'admin')
+        return !!(superAdmin ? (config.profileSuperAdmin ?? config.profileAdmin) : config.profileAdmin);
+    if (profile === 'expert') return !!config.profileExpert;
+    if (profile === 'user') return !!config.profileUser;
+    // Chef de projet : choix propre ; sans choix enregistré (configuration antérieure), il suit « Utilisateurs »
+    if (profile === 'chef_projet') return !!(config.profileChefProjet ?? config.profileUser);
+    if (profile === 'rh') return !!config.profileRH;
+    return false;
+}
+
+/** L'utilisateur est-il super administrateur ? */
+export async function isSuperAdmin(userId: number) {
+    const u = await prisma.user.findUnique({ where: { id: userId }, select: { is_admin: true, is_super_admin: true } });
+    return u?.is_admin === 1 && u?.is_super_admin === 1;
 }
 
 /** Méthode proposée au client : 'email', 'totp' ou 'choice' */

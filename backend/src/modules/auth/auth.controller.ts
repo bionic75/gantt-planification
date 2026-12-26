@@ -147,7 +147,7 @@ async function loginOrRequireMfa(
     extra: Record<string, unknown> = {}
 ) {
     const config = await mfa.getMfaConfig();
-    if (mfa.profileRequiresMfa(config, profile)) {
+    if (mfa.profileRequiresMfa(config, profile, user.is_admin === 1 && user.is_super_admin === 1)) {
         // Dispense : double authentification récente faite depuis cet appareil (cookie « appareil de confiance »)
         if (await mfa.isMfaStillValid(user.id, config.frequency, deviceTokenOf(req))) {
             return completeLogin(req, res, user, profile, true);
@@ -265,7 +265,7 @@ export async function switchProfile(req: Request, res: Response) {
 
     // Profil soumis à la double authentification : elle doit avoir été faite pour cette session, ou depuis cet appareil
     const config = await mfa.getMfaConfig();
-    if (mfa.profileRequiresMfa(config, profile) && !req.session.mfaValidated) {
+    if (mfa.profileRequiresMfa(config, profile, await mfa.isSuperAdmin(userId)) && !req.session.mfaValidated) {
         if (!(await mfa.isMfaStillValid(userId, config.frequency, deviceTokenOf(req)))) {
             throw forbidden(
                 `Le profil « ${PROFILE_LABELS[profile] || profile} » demande la double authentification : déconnectez-vous puis reconnectez-vous en choisissant ce profil.`
