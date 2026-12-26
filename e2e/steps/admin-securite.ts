@@ -83,6 +83,10 @@ Then('la configuration MFA affichée est celle enregistrée', async ({ monde }) 
     await coche('#mfaProfileAdmin', c.profileAdmin !== false);
     await coche('#mfaProfileExpert', !!c.profileExpert);
     await coche('#mfaProfileUser', !!c.profileUser);
+    // Réglages sans choix enregistré : chefs de projet comme « Utilisateurs », RH non soumis, super administrateurs comme « Administrateurs »
+    await coche('#mfaProfileChefProjet', c.profileChefProjet ?? !!c.profileUser);
+    await coche('#mfaProfileRH', !!c.profileRH);
+    await coche('#mfaProfileSuperAdmin', c.profileSuperAdmin ?? c.profileAdmin !== false);
     await expect(page.locator('#mfaCodeValidity')).toHaveValue(String(c.codeValidity || 10));
 });
 
@@ -99,7 +103,15 @@ When('je choisis une autre durée de validité du code e-mail', async ({ monde }
 Then(
     'la durée de validité enregistrée est celle choisie, le reste de la configuration MFA est inchangé',
     async ({ monde }) => {
-        const attendu = { ...monde.d.mfaInitiale, codeValidity: monde.d.validiteChoisie };
+        const i = monde.d.mfaInitiale;
+        // L'écran enregistre aussi les choix absents de la configuration initiale (avec leurs valeurs par défaut)
+        const attendu = {
+            ...i,
+            profileChefProjet: i.profileChefProjet ?? !!i.profileUser,
+            profileRH: i.profileRH ?? false,
+            profileSuperAdmin: i.profileSuperAdmin ?? i.profileAdmin !== false,
+            codeValidity: monde.d.validiteChoisie
+        };
         await expect.poll(async () => lireMfa(monde)).toEqual(attendu);
     }
 );
