@@ -84,6 +84,51 @@ describe('profil Chef de projet', () => {
     });
 });
 
+describe('événements de ses déploiements', () => {
+    const base = () => `/api/affectation/projects/${projetId}`;
+
+    it('le chef de projet du déploiement consulte, relie et crée un événement', async () => {
+        const c = await chef.get(`${base()}/events-candidates`);
+        expect(c.status, JSON.stringify(c.data)).toBe(200);
+        expect(c.data.candidates.vft).toBeDefined();
+        expect((await chef.put(`${base()}/event-link`, { key: 'vft', eventIds: [] })).status).toBe(200);
+        // sans localisation du SAMU : refus métier (400), pas un refus d'accès
+        const cree = await chef.post(`${base()}/event-create`, { key: 'vft', start: '2027-03-01', end: '2027-03-03' });
+        expect(cree.status).not.toBe(403);
+    });
+
+    it('avec la localisation du SAMU, le chef de projet crée l’événement aux dates de l’activité et il est proposé', async () => {
+        const loc = await admin.post('/api/locations', {
+            libelle_long: `SAMU CP loc ${Date.now()}`,
+            libelle_court: `SAMU CP ${projetId}`,
+            adresse: '1 rue du Test, Paris'
+        });
+        expect(loc.status, JSON.stringify(loc.data)).toBeLessThan(300);
+        const locId = loc.data.id ?? loc.data.location?.id;
+        const projet = await admin.post('/api/affectation/projects', {
+            samu_name: `SAMU CP ${projetId}`,
+            location_id: locId,
+            chef_projet_id: chefId,
+            date_debut: '2027-01-04',
+            periods: { vft: [{ start: '2027-03-01', end: '2027-03-03', needed: 2 }] }
+        });
+        expect(projet.status, JSON.stringify(projet.data)).toBe(200);
+        const avecLoc = `/api/affectation/projects/${projet.data.id}`;
+        const cree = await chef.post(`${avecLoc}/event-create`, { key: 'vft', start: '2027-03-01', end: '2027-03-03' });
+        expect(cree.status, JSON.stringify(cree.data)).toBe(200);
+        const c = (await chef.get(`${avecLoc}/events-candidates`)).data.candidates.vft;
+        expect(c.linkedIds.length + (c.linked ? 1 : 0)).toBeGreaterThan(0);
+    });
+
+    it('refusé : autre chef de projet et utilisateur', async () => {
+        for (const client of [autreChef, utilisateur]) {
+            expect((await client.get(`${base()}/events-candidates`)).status).toBe(403);
+            expect((await client.put(`${base()}/event-link`, { key: 'vft', eventIds: [] })).status).toBe(403);
+            expect((await client.post(`${base()}/event-create`, { key: 'vft', start: '2027-03-01' })).status).toBe(403);
+        }
+    });
+});
+
 describe('ressources nécessaires et Asana de ses déploiements', () => {
     const needed = (client: Client, id: number, corps: unknown) =>
         client.put(`/api/affectation/projects/${id}/needed`, corps);

@@ -766,3 +766,14 @@ body.aff-resizing * {
     background: #e8f2fb;
     border-color: #1d70b7;
 }
+
+/* Deuxième bouton de la ligne du SAMU (événements), à gauche des ressources nécessaires */
+.aff-rowevents {
+    right: 40px;
+    border-color: #c9b6e8;
+    color: #6f42b8;
+}
+.aff-rowevents:hover {
+    background: #f1eafb;
+    border-color: #6f42b8;
+}

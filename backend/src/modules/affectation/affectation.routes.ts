@@ -59,9 +59,13 @@ router.get('/affectation/stage-event-types', requireAffectationAccess, requireAd
 router.put('/affectation/stage-event-types', requireAdmin, h(ctrl.saveStageEventTypes));
 router.get('/affectation/pending-days', requireAuth, h(ctrl.pendingDays));
 router.get('/affectation/events', requireAffectationAccess, h(ctrl.events));
-router.get('/affectation/projects/:id/events-candidates', requireAdmin, h(ctrl.eventCandidates));
-router.put('/affectation/projects/:id/event-link', requireAdmin, h(ctrl.setEventLink));
-router.post('/affectation/projects/:id/event-create', requireAdmin, h(ctrl.createEvent));
+router.get(
+    '/affectation/projects/:id/events-candidates',
+    requireAdminOrChefDeProjetDuDeploiement,
+    h(ctrl.eventCandidates)
+);
+router.put('/affectation/projects/:id/event-link', requireAdminOrChefDeProjetDuDeploiement, h(ctrl.setEventLink));
+router.post('/affectation/projects/:id/event-create', requireAdminOrChefDeProjetDuDeploiement, h(ctrl.createEvent));
 router.post('/affectation/sync-from-events', requireAffectationAccess, h(ctrl.syncFromEvents));
 router.get('/affectation/projects/:id/sync/:stage', requireAffectationAccess, h(ctrl.syncPreview));
 router.post('/affectation/projects/:id/sync/:stage', requireAffectationAccess, h(ctrl.syncApply));

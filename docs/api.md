@@ -151,9 +151,9 @@ Protections :
 | PUT | `/api/affectation/projects/:id/assignments/:stage` | affectation |
 | POST | `/api/affectation/projects/:id/assignments/:stage/release` | affectation |
 | GET | `/api/affectation/projects/:id/availability/:stage` | affectation |
-| POST | `/api/affectation/projects/:id/event-create` | admin |
-| PUT | `/api/affectation/projects/:id/event-link` | admin |
-| GET | `/api/affectation/projects/:id/events-candidates` | admin |
+| POST | `/api/affectation/projects/:id/event-create` | chefProjet |
+| PUT | `/api/affectation/projects/:id/event-link` | chefProjet |
+| GET | `/api/affectation/projects/:id/events-candidates` | chefProjet |
 | GET | `/api/affectation/projects/:id/history` | admin |
 | PUT | `/api/affectation/projects/:id/needed` | chefProjet |
 | GET | `/api/affectation/projects/:id/sync/:stage` | affectation |
