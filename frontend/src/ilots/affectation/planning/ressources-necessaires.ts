@@ -20,7 +20,7 @@ export interface LigneRessources {
     /** Période définie pour l'activité sur ce déploiement (sans elle, le nombre se saisit quand même) */
     avecPeriode: boolean;
     actuel: number | null;
-    saisie: string;
+    saisie: string | number;
 }
 
 const periode = (d: Deploiement, cle: string): PeriodeEtape | undefined => d.periods?.[cle]?.[0];
@@ -34,10 +34,14 @@ export function lignesRessources(d: Deploiement): LigneRessources[] {
     });
 }
 
+/** Texte d'une saisie : un champ numérique renvoie un nombre (ou une chaîne vide) à v-model */
+const texte = (saisie: string | number | null | undefined) => String(saisie ?? '').trim();
+
 /** Nombre saisi valide (entier de 1 à 10) */
-export const nombreValide = (saisie: string) => {
-    const n = Number(saisie);
-    return saisie.trim() !== '' && Number.isInteger(n) && n >= RESSOURCES_MIN && n <= RESSOURCES_MAX;
+export const nombreValide = (saisie: string | number | null | undefined) => {
+    const t = texte(saisie);
+    const n = Number(t);
+    return t !== '' && Number.isInteger(n) && n >= RESSOURCES_MIN && n <= RESSOURCES_MAX;
 };
 
 /** Corps de la demande : activités dont le nombre change ; null si une saisie est invalide */
@@ -45,7 +49,7 @@ export function changements(lignes: LigneRessources[]): Record<string, number> |
     const out: Record<string, number> = {};
     for (const l of lignes) {
         // Sans dates, le nombre est facultatif (laissé vide : rien n'est enregistré)
-        if (!l.avecPeriode && l.saisie.trim() === '') continue;
+        if (!l.avecPeriode && texte(l.saisie) === '') continue;
         if (!nombreValide(l.saisie)) return null;
         if (Number(l.saisie) !== l.actuel) out[l.cle] = Number(l.saisie);
     }
