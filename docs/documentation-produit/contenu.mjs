@@ -1,7 +1,7 @@
 // Contenu du guide : parties, chapitres et fiches. Chaque fiche a un identifiant stable (ne pas renuméroter).
 // capture : go = actions jouées avant la photo, reperes = éléments numérotés (sélecteur CSS ou « text:libellé »),
 // par = profil connecté (admin par défaut). Les repères reprennent les numéros des étapes.
-export const VERSION = '3.26.0';
+export const VERSION = '3.27.0';
 
 export const PROFILS = {
     SA: ['Super administrateur', 'sadm'],
@@ -561,8 +561,35 @@ export const CHAPITRES = [
                     'Exportez en <b>PDF</b> ou en <b>PowerPoint</b>.'
                 ],
                 savoir: ['L’aperçu correspond à ce qui sera imprimé ou exporté.'],
-                voir: ['AFF-06'],
+                voir: ['AFF-06', 'AFF-09'],
                 capture: { go: aff(), reperes: ['text:Roadmap', 'text:Imprimer'] }
+            },
+            {
+                id: 'AFF-09',
+                titre: 'Ajouter du texte sur la Roadmap ou le planning exporté',
+                profils: ['SA', 'A'],
+                chemin: 'Planning des déploiements › Roadmap / Imprimer / Exporter › Ajouter du texte',
+                etapes: [
+                    'Ouvrez la fenêtre puis cliquez sur <b>Ajouter du texte</b>.',
+                    'Saisissez le texte et choisissez la page (ou toutes), la police, la taille, les couleurs, le fond, le style et la largeur.',
+                    'Faites glisser le texte sur la page pour le placer.',
+                    'Exportez en PDF ou PowerPoint, ou sauvegardez la Roadmap.'
+                ],
+                savoir: [
+                    'Avec le modèle PowerPoint, chaque texte est une zone de texte modifiable dans PowerPoint.',
+                    'Les textes sont conservés tant que la fenêtre reste ouverte.'
+                ],
+                voir: ['AFF-05', 'AFF-06'],
+                capture: {
+                    go: [
+                        ...aff(),
+                        ['click', 'text:Roadmap'],
+                        ['wait', 2000],
+                        ['click', 'text:Ajouter du texte'],
+                        ['wait', 1000]
+                    ],
+                    reperes: ['text:Ajouter du texte', '#affPanneauTextes', '#affPrintPreview [data-texte]']
+                }
             },
             {
                 id: 'AFF-06',

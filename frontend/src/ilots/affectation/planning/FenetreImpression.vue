@@ -20,6 +20,8 @@ import {
     type OptionsImpression
 } from './impression';
 import cssImpression from './impression.css?raw';
+import PanneauTextes from './PanneauTextes.vue';
+import { nouveauTexte, type TexteAjoute } from './textes';
 import { usePlanningAffectationStore } from './magasin';
 import { erreurPeriode, type Echelle } from './outils';
 
@@ -33,6 +35,46 @@ const ouverte = ref(false);
 const modele = ref<ModeleExport>({ exists: false });
 const apercuModele = ref<ApercuModele | null>(null);
 const nomExport = ref(NOM_EXPORT_DEFAUT);
+
+/** Textes ajoutés sur les pages (gardés tant que la fenêtre reste ouverte) */
+const textes = ref<TexteAjoute[]>([]);
+const panneauTextes = ref(false);
+const texteChoisi = ref<number | null>(null);
+const nbFeuilles = ref(1);
+let dernierId = 0;
+function ajouterTexte() {
+    const t = nouveauTexte(++dernierId, 0);
+    textes.value.push(t);
+    texteChoisi.value = t.id;
+    panneauTextes.value = true;
+}
+function supprimerTexte(id: number) {
+    textes.value = textes.value.filter(t => t.id !== id);
+    texteChoisi.value = textes.value.at(-1)?.id ?? null;
+}
+
+/** Déplacement d'un texte à la souris : écart rapporté à la taille de la feuille affichée */
+let glisse: { t: TexteAjoute; x: number; y: number; x0: number; y0: number; l: number; h: number } | null = null;
+function saisirTexte(e: PointerEvent) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-texte]');
+    const feuilleTexte = el?.closest<HTMLElement>('.pw');
+    const t = textes.value.find(x => x.id === Number(el?.dataset.texte));
+    if (!t || !feuilleTexte) return;
+    e.preventDefault();
+    texteChoisi.value = t.id;
+    panneauTextes.value = true;
+    const { width, height } = feuilleTexte.getBoundingClientRect();
+    glisse = { t, x: e.clientX, y: e.clientY, x0: t.x, y0: t.y, l: width, h: height };
+}
+function deplacerTexte(e: PointerEvent) {
+    if (!glisse || !glisse.l || !glisse.h) return;
+    const borne = (v: number) => Math.min(0.97, Math.max(0, v));
+    glisse.t.x = borne(glisse.x0 + (e.clientX - glisse.x) / glisse.l);
+    glisse.t.y = borne(glisse.y0 + (e.clientY - glisse.y) / glisse.h);
+}
+const lacherTexte = () => (glisse = null);
+onMounted(() => window.addEventListener('pointerup', lacherTexte));
+onBeforeUnmount(() => window.removeEventListener('pointerup', lacherTexte));
 
 const RUBRIQUES: [string, string][] = [
     ['cadrage', 'Cadrage'],
@@ -188,14 +230,24 @@ async function rafraichir() {
     if (n !== jeton) return;
     miseEnPage = lay;
     optionsMisesEnPage = o;
+    composer();
+}
+
+/** Aperçu recomposé (mise en page inchangée) : utilisé aussi quand seuls les textes ajoutés changent */
+function composer() {
+    const lay = miseEnPage;
+    const o = optionsMisesEnPage;
+    if (!lay || !o) return;
     const largeur = apercu.value?.clientWidth ?? 900;
     const rendu =
         lay.tpl && apercuModele.value?.slides
-            ? apercuAvecModele(apercuModele.value, lay, o, largeur)
-            : apercuPages(lay, largeur);
+            ? apercuAvecModele(apercuModele.value, lay, o, largeur, textes.value)
+            : apercuPages(lay, largeur, textes.value);
     pagesHtml.value = rendu.html;
     info.value = rendu.info;
+    nbFeuilles.value = (rendu.html.match(/class="pw"/g) ?? []).length;
 }
+watch(textes, composer, { deep: true });
 
 // ── Plein écran : une page à la fois, ajustée à l'écran ─────────────────────
 
@@ -255,6 +307,7 @@ function touchePlein(e: KeyboardEvent) {
 
 /** Clic sur une page de l'aperçu : plein écran sur cette page */
 function clicApercu(e: MouseEvent) {
+    if ((e.target as HTMLElement).closest('[data-texte]')) return;
     const pw = (e.target as HTMLElement).closest('.pw');
     if (!pw || !apercu.value) return;
     void ouvrirPleinEcran([...apercu.value.querySelectorAll(':scope > .pw')].indexOf(pw));
@@ -288,7 +341,7 @@ function imprimer() {
     document.body.appendChild(cadre);
     const doc = cadre.contentDocument;
     if (!doc) return;
-    ecrireDocument(doc, htmlExport(miseEnPage, css));
+    ecrireDocument(doc, htmlExport(miseEnPage, css, textes.value));
     setTimeout(() => {
         cadre.contentWindow?.focus();
         cadre.contentWindow?.print();
@@ -299,7 +352,8 @@ function imprimer() {
 /** Mise en page envoyée au serveur pour produire les fichiers (page, modèle PowerPoint éventuel) */
 function corpsExport(lay: MiseEnPage, o: OptionsImpression | null) {
     return {
-        html: htmlExport(lay, css),
+        html: htmlExport(lay, css, textes.value),
+        textes: textes.value,
         wMm: lay.mmW,
         hMm: lay.mmH,
         name: 'planning-deploiements',
@@ -636,6 +690,16 @@ onMounted(() => void ouvrir());
                         >Plein écran
                     </button>
                 </div>
+                <PanneauTextes
+                    v-if="panneauTextes"
+                    :textes="textes"
+                    :choisi="texteChoisi"
+                    :feuilles="nbFeuilles"
+                    @choisir="texteChoisi = $event"
+                    @ajouter="ajouterTexte"
+                    @supprimer="supprimerTexte"
+                    @fermer="panneauTextes = false"
+                />
                 <!-- Pages produites par impression.ts (textes échappés) -->
                 <!-- eslint-disable vue/no-v-html -->
                 <div
@@ -645,6 +709,8 @@ onMounted(() => void ouvrir());
                     class="aff-print-root aff-print-preview"
                     title="Cliquer sur une page pour la voir en plein écran"
                     @click="clicApercu"
+                    @pointerdown="saisirTexte"
+                    @pointermove="deplacerTexte"
                     v-html="sansStyleEnLigne(pagesHtml)"
                 ></div>
                 <!-- eslint-enable vue/no-v-html -->
@@ -689,6 +755,15 @@ onMounted(() => void ouvrir());
         <template #footer>
             <span id="affPrintErr" class="aff-error">{{ erreur }}</span>
             <span v-if="succes" id="affPrintOk" class="aff-succes" role="status">{{ succes }}</span>
+            <button
+                id="affTextes"
+                type="button"
+                class="aff-btn"
+                title="Ajouter des textes sur les pages ; repris dans l'impression, le PDF et le PowerPoint"
+                @click="textes.length ? (panneauTextes = !panneauTextes) : ajouterTexte()"
+            >
+                Ajouter du texte
+            </button>
             <button type="button" class="aff-btn" @click="emit('fermer')">Fermer</button>
             <button
                 type="button"
@@ -742,7 +817,7 @@ onMounted(() => void ouvrir());
     border: 0;
 }
 .gp-modale.aff-impression .gp-modale__boite {
-    width: min(1320px, 98vw);
+    width: min(1900px, 98vw);
     height: 94vh;
     display: flex;
     flex-direction: column;
@@ -778,6 +853,12 @@ onMounted(() => void ouvrir());
 }
 .aff-print-preview .pw {
     cursor: zoom-in;
+}
+.aff-print-preview [data-texte] {
+    cursor: move;
+    outline: 1px dashed #6b7a99;
+    touch-action: none;
+    user-select: none;
 }
 .aff-plein {
     position: fixed;

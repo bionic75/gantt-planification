@@ -7,6 +7,7 @@ import { env as appEnv } from '../../config/env.ts';
 import { HttpError } from '../../lib/http-error.ts';
 import { isolatePage, puppeteer } from '../../lib/puppeteer.ts';
 import { getJsonSetting } from '../../services/settings.ts';
+import { formesTextes, lireTextes } from './textes-ajoutes.ts';
 
 // Le modèle (.pptx) fournit titre, logo, pied de page… ; le planning est inséré en image centrée dans la zone libre de la diapositive « Titre et contenu ».
 export const AFF_TPL_KEY = 'aff_ppt_template';
@@ -244,7 +245,12 @@ export async function affTplBuild(tpl: any, pages: any, opt: any) {
     let n = 0;
     const add = (xml: any, relXml: any, extraRel?: any, media?: any) => {
         n++;
-        zip.file(`ppt/slides/slide${n}.xml`, xml);
+        // Textes ajoutés par l'utilisateur, au-dessus du contenu de la diapositive
+        const ajouts = formesTextes(opt.textes || [], n - 1, A.W, A.H);
+        zip.file(
+            `ppt/slides/slide${n}.xml`,
+            xml.replace('</p:spTree>', () => ajouts + '</p:spTree>')
+        );
         zip.file(
             `ppt/slides/_rels/slide${n}.xml.rels`,
             extraRel ? relXml.replace('</Relationships>', extraRel(n) + '</Relationships>') : relXml
@@ -661,6 +667,7 @@ export async function affExportWithTemplate(req: any, x: any) {
     const d = new Date(),
         pad = (n: any) => String(n).padStart(2, '0');
     const buf = await affTplBuild(tpl, shots, {
+        textes: lireTextes(req.body.textes),
         title: String(t.title || 'Planning des déploiements des SAMU').slice(0, 200),
         subtitles: Array.isArray(t.subtitles) ? t.subtitles.map((v: any) => String(v).slice(0, 300)) : [],
         dateStr: `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`,
