@@ -13,6 +13,7 @@ import {
     type TriGrille,
     vignetteTypeDeploiement
 } from './grille';
+import { avecTextes, htmlTexte, textesDeLaPage, type TexteAjoute } from './textes';
 import { aujourdhui, esc, JALONS, jourFr, LIBELLE_ECHELLE, type Echelle } from './outils';
 import { appliquerStyles, sansStyleEnLigne } from '@/outils/styles-en-ligne';
 
@@ -289,7 +290,8 @@ function diapositive(
     o: OptionsImpression,
     lay: MiseEnPage,
     n: number,
-    indexPlanning: number | null
+    indexPlanning: number | null,
+    textes: TexteAjoute[] = []
 ) {
     const W = apercu.W / 9525;
     const H = apercu.H / 9525;
@@ -315,20 +317,33 @@ function diapositive(
         indexPlanning != null
             ? `<div style="position:absolute;left:${px(z.x)};top:${px(z.y)};width:${px(z.w)};height:${px(z.h)};">${lay.pages[indexPlanning]}</div>`
             : '';
-    return `<div style="position:relative;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px;background:#fff;overflow:hidden;">${parts}${page}</div>`;
+    return `<div style="position:relative;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px;background:#fff;overflow:hidden;">${parts}${page}${textesDeLaPage(
+        textes,
+        n - 1
+    )
+        .map(t => htmlTexte(t, W, H))
+        .join('')}</div>`;
 }
 
 /** Aperçu fidèle au modèle : diapositives (page de garde, planning, page de fin) ; HTML et texte d'information */
-export function apercuAvecModele(apercu: ApercuModele, lay: MiseEnPage, o: OptionsImpression, largeur: number) {
+export function apercuAvecModele(
+    apercu: ApercuModele,
+    lay: MiseEnPage,
+    o: OptionsImpression,
+    largeur: number,
+    textes: TexteAjoute[] = []
+) {
     const W = apercu.W / 9525;
     const H = apercu.H / 9525;
     const cadres: string[] = [];
     const garde = apercu.slides.find(x => x.kind === 'cover');
     const planning = apercu.slides.find(x => x.kind === 'plan');
     const fin = apercu.slides.find(x => x.kind === 'end');
-    if (garde && o.cover) cadres.push(diapositive(apercu, garde.items, o, lay, 1, null));
-    lay.pages.forEach((_, i) => cadres.push(diapositive(apercu, planning?.items ?? [], o, lay, cadres.length + 1, i)));
-    if (fin && o.end) cadres.push(diapositive(apercu, fin.items, o, lay, cadres.length + 1, null));
+    if (garde && o.cover) cadres.push(diapositive(apercu, garde.items, o, lay, 1, null, textes));
+    lay.pages.forEach((_, i) =>
+        cadres.push(diapositive(apercu, planning?.items ?? [], o, lay, cadres.length + 1, i, textes))
+    );
+    if (fin && o.end) cadres.push(diapositive(apercu, fin.items, o, lay, cadres.length + 1, null, textes));
     const k = Math.min(1, (largeur - 30) / W);
     return {
         html: cadres
@@ -342,13 +357,13 @@ export function apercuAvecModele(apercu: ApercuModele, lay: MiseEnPage, o: Optio
 }
 
 /** Aperçu des pages, réduites à la largeur disponible ; HTML et texte d'information */
-export function apercuPages(lay: MiseEnPage, largeur: number) {
+export function apercuPages(lay: MiseEnPage, largeur: number, textes: TexteAjoute[] = []) {
     const k = Math.min(1, (largeur - 30) / lay.pxW);
     return {
         html: lay.pages
             .map(
-                pg =>
-                    `<div class="pw" style="background:#fff;width:${(lay.pxW * k).toFixed(1)}px;height:${(lay.pxH * k).toFixed(1)}px;"><div style="transform:scale(${k.toFixed(4)});transform-origin:0 0;width:${lay.pxW.toFixed(1)}px;height:${lay.pxH.toFixed(1)}px;">${pg}</div></div>`
+                (pg, rang) =>
+                    `<div class="pw" style="background:#fff;width:${(lay.pxW * k).toFixed(1)}px;height:${(lay.pxH * k).toFixed(1)}px;"><div style="transform:scale(${k.toFixed(4)});transform-origin:0 0;width:${lay.pxW.toFixed(1)}px;height:${lay.pxH.toFixed(1)}px;">${lay.tpl ? pg : avecTextes(pg, textes, rang, lay.pxW, lay.pxH)}</div></div>`
             )
             .join(''),
         info:
@@ -361,8 +376,10 @@ export function apercuPages(lay: MiseEnPage, largeur: number) {
 }
 
 /** Document HTML des pages (impression du navigateur, exports PDF et PowerPoint par le serveur) */
-export function htmlExport(lay: MiseEnPage, css: string) {
-    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning des déploiements</title><style>${css}@page{size:${lay.mmW}mm ${lay.mmH}mm;margin:0}html,body{margin:0;padding:0;background:#fff}.aff-print-root .pg{height:${(lay.pxH - 1.5).toFixed(2)}px !important}</style></head><body><div id="affectationContainer" class="aff-print-root" style="display:block;padding:0;background:#fff;">${lay.pages.join('')}</div></body></html>`;
+export function htmlExport(lay: MiseEnPage, css: string, textes: TexteAjoute[] = []) {
+    // Avec le modèle, les textes sont ajoutés par le serveur en zones de texte PowerPoint
+    const pages = lay.tpl ? lay.pages : lay.pages.map((pg, i) => avecTextes(pg, textes, i, lay.pxW, lay.pxH));
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning des déploiements</title><style>${css}@page{size:${lay.mmW}mm ${lay.mmH}mm;margin:0}html,body{margin:0;padding:0;background:#fff}.aff-print-root .pg{height:${(lay.pxH - 1.5).toFixed(2)}px !important}</style></head><body><div id="affectationContainer" class="aff-print-root" style="display:block;padding:0;background:#fff;">${pages.join('')}</div></body></html>`;
 }
 
 /**
