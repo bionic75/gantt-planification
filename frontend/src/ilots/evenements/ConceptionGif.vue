@@ -668,17 +668,25 @@ const nomLogo = (id: string) => mep.value.logos.find(l => `logo-${l.id}` === id)
     </AppModal>
 </template>
 
-<style scoped>
-.conception {
+<!-- Sans « scoped » : la fenêtre est déplacée hors du composant (Teleport), la portée ne l'atteint pas -->
+<style>
+.gp-modale.conception {
     z-index: 3050;
 }
-.conception :deep(.gp-modale__boite) {
-    width: min(1180px, 100%);
+.gp-modale.conception {
+    padding: 1vh 1%;
 }
+.gp-modale.conception .gp-modale__boite {
+    width: min(1800px, 100%);
+    max-height: 97vh;
+}
+</style>
+<style scoped>
 .conception__corps {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) 560px;
     gap: 16px;
+    align-items: start;
     margin-top: 12px;
 }
 .conception__apercu {
@@ -686,8 +694,12 @@ const nomLogo = (id: string) => mep.value.logos.find(l => `logo-${l.id}` === id)
 }
 .conception__canvas {
     display: block;
-    width: 100%;
+    /* Proportions gardées (les coordonnées de la souris en dépendent) ; image entière visible sans défiler */
+    max-width: 100%;
+    max-height: calc(97vh - 230px);
+    width: auto;
     height: auto;
+    margin: 0 auto;
     background: #e8eef5;
     border: 1px solid #b0bec5;
     border-radius: 4px;
@@ -703,13 +715,18 @@ const nomLogo = (id: string) => mep.value.logos.find(l => `logo-${l.id}` === id)
     font-size: 12px;
     color: #546e7a;
 }
+/* Deux colonnes : réglages de l'élément choisi à gauche, réglages de l'image à droite */
 .conception__panneau {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 10px;
     min-width: 0;
+    max-height: calc(97vh - 170px);
+    overflow-y: auto;
 }
 .conception__elements {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -796,6 +813,14 @@ const nomLogo = (id: string) => mep.value.logos.find(l => `logo-${l.id}` === id)
     background: #eceff1;
     color: #37474f;
     border: 1px solid #b0bec5;
+}
+@media (max-width: 1200px) {
+    .conception__panneau {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .conception__corps {
+        grid-template-columns: minmax(0, 1fr) 320px;
+    }
 }
 @media (max-width: 900px) {
     .conception__corps {

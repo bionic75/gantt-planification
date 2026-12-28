@@ -24,6 +24,7 @@ import {
     type PlageLecture
 } from './carte';
 import { dateFr } from './calculs';
+import { datesDEvenements, evenementsA, plageEvenements } from './chronologie-evenements';
 import { ecrireEtat, FONDS, lireEtat, opaciteDepartements, stockageNavigateur, type Fond } from './calques';
 import { centreDe, couleursDepartements, type Contours } from './departements';
 import { genererMp4, mp4Disponible, pair } from './mp4';
@@ -63,7 +64,9 @@ const debutParDefaut = () => `${new Date().getFullYear()}-01-01`;
 const debut = ref('');
 const fin = ref('');
 const localisation = ref('');
-const type = ref('');
+const typesChoisis = ref<string[]>([]);
+/** Partie haute (filtres et légende) repliée pour agrandir la carte */
+const filtresMasques = ref(false);
 const participants = ref<ParticipantCarte[]>([]);
 const etatInitialCalques = lireEtat(stockageNavigateur());
 const expertsVisibles = ref(etatInitialCalques.experts);
@@ -315,7 +318,7 @@ async function chargerDonneesDepartements() {
 /** SAMU montrés : tous ; pendant la lecture, ceux « En service » déjà atteints à la date lue */
 function deploiementsAffiches() {
     if (!donneesDeploiements) return [];
-    if (lecture.value.active && plage && lecture.value.date)
+    if (!surEvenements() && lecture.value.active && plage && lecture.value.date)
         return misesEnServiceA(
             donneesDeploiements.deployments,
             donneesDeploiements.statuses,
@@ -590,10 +593,14 @@ async function afficher() {
         return;
     }
     if (listeExperts) experts.value = placerExperts(listeExperts, localisations.value);
-    const duLieu = filtrer(liste, { localisation: localisation.value, type: '', participants: [] });
+    const duLieu = filtrer(liste, { localisation: localisation.value, types: [], participants: [] });
     types.value = typesProposes(duLieu);
-    if (type.value && !types.value.includes(type.value)) type.value = '';
-    evenements.value = filtrer(duLieu, { localisation: '', type: type.value, participants: participants.value });
+    typesChoisis.value = typesChoisis.value.filter(t => types.value.includes(t));
+    evenements.value = filtrer(duLieu, {
+        localisation: '',
+        types: typesChoisis.value,
+        participants: participants.value
+    });
     charge.value = true;
     dessiner(evenements.value, { cadrer: true });
     void dessinerDepartements();
@@ -626,12 +633,27 @@ watch(
     { immediate: true }
 );
 
+const libelleTypes = computed(() =>
+    !typesChoisis.value.length
+        ? '— Tous les types —'
+        : typesChoisis.value.length === 1
+          ? typesChoisis.value[0]
+          : `${typesChoisis.value.length} types`
+);
+
+/** La carte occupe la place libérée (ou rendue) par la partie haute */
+async function basculerFiltres() {
+    filtresMasques.value = !filtresMasques.value;
+    await nextTick();
+    carte?.invalidateSize();
+}
+
 /** 🔄 : filtres d'origine, puis nouvel affichage */
 function reinitialiserFiltres() {
     debut.value = debutParDefaut();
     fin.value = '';
     localisation.value = '';
-    type.value = '';
+    typesChoisis.value = [];
     participants.value = [];
     if (carte) void afficher();
 }
@@ -677,7 +699,10 @@ function clavierParticipant(e: KeyboardEvent) {
     }
 }
 
+const listeTypes = ref<HTMLDetailsElement | null>(null);
+
 function clicDocument(e: MouseEvent) {
+    if (listeTypes.value && !listeTypes.value.contains(e.target as Node)) listeTypes.value.open = false;
     if (zoneParticipants.value && !zoneParticipants.value.contains(e.target as Node)) listeOuverte.value = false;
 }
 document.addEventListener('click', clicDocument);
@@ -692,6 +717,9 @@ const VITESSES = [
     { valeur: 6, libelle: 'Très rapide (6 s)' }
 ];
 const duree = ref(30);
+/** Ce que le défilé fait apparaître : les mises en service des SAMU ou les événements affichés */
+const defile = ref<'mises' | 'evenements'>('mises');
+const surEvenements = () => defile.value === 'evenements';
 const lecture = ref({
     active: false,
     enCours: false,
@@ -714,8 +742,9 @@ const libelleLecture = computed(() =>
     lecture.value.enCours ? 'Pause' : lecture.value.position > 0 && lecture.value.position < 1 ? 'Reprendre' : 'Lecture'
 );
 const dateLecture = computed(() => (lecture.value.date ? dateFr(lecture.value.date) : '—'));
+const uniteLecture = computed(() => (defile.value === 'evenements' ? 'événement(s)' : LIBELLE_COMPTEUR_DEFAUT));
 const compteLecture = computed(() =>
-    lecture.value.date ? `${lecture.value.visibles} / ${lecture.value.total} mise(s) en service` : ''
+    lecture.value.date ? `${lecture.value.visibles} / ${lecture.value.total} ${uniteLecture.value}` : ''
 );
 
 function arreterMinuterie() {
@@ -731,20 +760,25 @@ function reinitialiserLecture() {
     base = 0;
 }
 
-/** Image de la lecture à une position : départements des SAMU déjà mis en service à cette date */
+/** Image de la lecture à une position : mises en service ou événements survenus à cette date */
 function montrer(position: number) {
-    if (!plage || !donneesDeploiements) return;
+    if (!plage || (!surEvenements() && !donneesDeploiements)) return;
     const p = Math.max(0, Math.min(1, position));
     lecture.value.position = p;
     const date = compresser.value ? dateALaPositionCompressee(datesMes, p) : dateALaPosition(plage, p);
     if (date === lecture.value.date) return;
+    const avant = lecture.value.date;
     lecture.value.date = date;
-    lecture.value.visibles = misesEnServiceA(
-        donneesDeploiements.deployments,
-        donneesDeploiements.statuses,
-        plage,
-        date
-    ).length;
+    if (surEvenements()) {
+        const visibles = evenementsA(evenements.value, date);
+        lecture.value.visibles = visibles.length;
+        // Lieux dont un événement vient d'apparaître : pastille animée
+        const nouveaux = visibles.filter(e => !avant || e.start_date.slice(0, 10) > avant);
+        dessiner(visibles, { animes: new Set(nouveaux.map(e => String(e.location_id))) });
+        return;
+    }
+    const donnees = donneesDeploiements!;
+    lecture.value.visibles = misesEnServiceA(donnees.deployments, donnees.statuses, plage, date).length;
     peindreDepartements();
 }
 
@@ -775,6 +809,29 @@ function cadrerFrance() {
 
 /** Données et période de la lecture ; false (avec message) s'il n'y a aucune mise en service à animer */
 async function preparerLecture() {
+    if (surEvenements()) {
+        const p = plageEvenements(evenements.value);
+        if (!p) {
+            message.value = 'Aucun événement à faire défiler : affichez d’abord des événements.';
+            return false;
+        }
+        if (!lieuxVisibles.value) {
+            lieuxVisibles.value = true;
+            memoriserCalques();
+        }
+        // Départements (s'ils sont affichés) et fond des images exportées
+        try {
+            await chargerDonneesDepartements();
+        } catch (e) {
+            console.error('Erreur chargement des départements:', e);
+            message.value = 'Les départements n’ont pas pu être chargés.';
+            return false;
+        }
+        plage = p;
+        datesMes = datesDEvenements(evenements.value);
+        lecture.value.total = evenements.value.length;
+        return true;
+    }
     if (!departementsVisibles.value) {
         departementsVisibles.value = true;
         memoriserCalques();
@@ -856,6 +913,11 @@ async function curseur(valeur: number) {
     base = (valeur / 1000) * duree.value;
     depart = performance.now();
     montrer(valeur / 1000);
+}
+
+/** Autre défilé choisi : lecture remise à zéro */
+function defileChange() {
+    if (lecture.value.active) arreter();
 }
 
 /** ■ : fin de la lecture, tous les événements réaffichés */
@@ -1012,13 +1074,45 @@ function etiquettesGif(
     ctx.restore();
 }
 
+/** Pastilles des lieux sur l'image (nombre d'événements), comme sur la carte */
+function pastillesGif(ctx: CanvasRenderingContext2D, largeur: number, projeter: Projection, liste: EvenementCarte[]) {
+    const rayon = Math.max(8, Math.round(largeur * 0.013));
+    ctx.save();
+    ctx.font = `bold ${rayon}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const lieu of grouperParLieu(liste)) {
+        const [x = 0, y = 0] = projeter(lieu.lng, lieu.lat);
+        ctx.beginPath();
+        ctx.arc(x, y, rayon, 0, Math.PI * 2);
+        ctx.fillStyle = '#3f51b5';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(lieu.evenements.length), x, y);
+    }
+    ctx.restore();
+}
+
+/** Texte du compteur : celui saisi, sinon l'unité du défilé choisi */
+function libelleCompteur(m: MiseEnPage) {
+    const saisi = m.compteur.libelle.trim();
+    return saisi && saisi !== LIBELLE_COMPTEUR_DEFAUT ? saisi : uniteLecture.value;
+}
+
 /** Statuts de la légende : ceux des départements colorés à la fin de la période, avec leur couleur */
 function statutsDeLegende(
     donnees: NonNullable<typeof donneesDeploiements>,
     contours: Contours,
-    periode: NonNullable<typeof plage>
+    periode: PlageLecture | null
 ) {
-    const finale = misesEnServiceA(donnees.deployments, donnees.statuses, periode, periode.fin);
+    const finale = periode
+        ? misesEnServiceA(donnees.deployments, donnees.statuses, periode, periode.fin)
+        : departementsVisibles.value
+          ? donnees.deployments
+          : [];
     const parStatut = new Map<string, { statut: string; couleur: string; masque: boolean }>();
     for (const c of couleursDepartements(finale, donnees.statuses, contours).values()) {
         if (!parStatut.has(c.statut))
@@ -1073,14 +1167,22 @@ async function creerRendu(largeur: number, margeHaut: number): Promise<Rendu | n
         }
         return vue;
     };
-    const statuts = statutsDeLegende(donnees, contours, periode);
+    // Défilé des événements : départements tels qu'affichés, pastilles des lieux à la date
+    const parEvenements = surEvenements();
+    const statuts = statutsDeLegende(donnees, contours, parEvenements ? null : periode);
+    const liste = evenements.value;
     return {
         largeur,
         hauteur,
         dateApercu: periode.fin,
         dessiner: (ctx, date, m) => {
             const { projeter, base } = vueDe(m);
-            const affiches = misesEnServiceA(donnees.deployments, donnees.statuses, periode, date);
+            const affiches = parEvenements
+                ? departementsVisibles.value
+                    ? donnees.deployments
+                    : []
+                : misesEnServiceA(donnees.deployments, donnees.statuses, periode, date);
+            const survenus = parEvenements ? evenementsA(liste, date) : [];
             ctx.drawImage(base, 0, 0);
             const couleursDuJour = couleursDepartements(affiches, donnees.statuses, contours, statutsMasques.value);
             for (const [code, c] of couleursDuJour)
@@ -1092,12 +1194,13 @@ async function creerRendu(largeur: number, margeHaut: number): Promise<Rendu | n
                     new Set([code])
                 );
             etiquettesGif(ctx, largeur, hauteur, contoursDuGif, projeter, couleursDuJour);
+            pastillesGif(ctx, largeur, projeter, survenus);
             return dessinerMiseEnPage(ctx, largeur, hauteur, m, {
                 images: imagesLogos,
                 statuts,
                 compteur: {
                     date: dateFr(date),
-                    detail: `${affiches.length} / ${lecture.value.total} ${m.compteur.libelle.trim() || LIBELLE_COMPTEUR_DEFAUT}`
+                    detail: `${parEvenements ? survenus.length : affiches.length} / ${lecture.value.total} ${libelleCompteur(m)}`
                 }
             });
         }
@@ -1155,8 +1258,17 @@ onBeforeUnmount(() => {
         class="ev-carte"
         @close="fermer"
     >
-        <!-- Filtres -->
-        <div class="ev-carte__filtres">
+        <!-- Filtres (repliables pour agrandir la carte) -->
+        <button
+            type="button"
+            class="ev-carte__replier"
+            :aria-expanded="!filtresMasques"
+            data-testid="carte-replier"
+            @click="basculerFiltres"
+        >
+            {{ filtresMasques ? '▼ Afficher les filtres' : '▲ Masquer les filtres' }}
+        </button>
+        <div v-show="!filtresMasques" class="ev-carte__filtres">
             <div class="ev-carte__champ">
                 <label for="modalMapStartDate">Date de début</label>
                 <input id="modalMapStartDate" v-model="debut" type="date" />
@@ -1222,11 +1334,18 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <div class="ev-carte__champ">
-                <label for="modalMapLabelFilter">Type</label>
-                <select id="modalMapLabelFilter" v-model="type" class="ev-carte__type">
-                    <option value="">— Tous les types —</option>
-                    <option v-for="t in types" :key="t" :value="t">{{ t }}</option>
-                </select>
+                <span class="ev-carte__intitule">Types</span>
+                <details id="modalMapLabelFilter" ref="listeTypes" class="ev-carte__types">
+                    <summary>{{ libelleTypes }}</summary>
+                    <div class="ev-carte__types-liste">
+                        <label v-for="t in types" :key="t">
+                            <input v-model="typesChoisis" type="checkbox" :value="t" />{{ t }}
+                        </label>
+                        <button v-if="typesChoisis.length" type="button" @click="typesChoisis = []">
+                            Tout effacer
+                        </button>
+                    </div>
+                </details>
             </div>
             <div class="ev-carte__actions">
                 <button type="button" class="ev-carte__afficher" @click="afficher">🗺️ Afficher</button>
@@ -1311,33 +1430,35 @@ onBeforeUnmount(() => {
                         Noms des départements
                     </label>
                 </span>
-                <label class="ev-carte__transparence">
-                    Fond de carte
-                    <select
-                        id="mapBaseSelect"
-                        v-model="fond"
-                        class="ev-carte__fond"
-                        aria-label="Fond de carte"
-                        :disabled="franceSeule"
-                        :title="franceSeule ? 'Désactivé : la carte de France seule n’a pas de fond' : ''"
-                        @change="changerFond"
-                    >
-                        <option v-for="f in FONDS" :key="f" :value="f">{{ FONDS_CARTE[f].libelle }}</option>
-                    </select>
-                </label>
-                <label v-if="departementsVisibles" class="ev-carte__transparence" data-testid="carte-calques">
-                    Transparence
-                    <input
-                        v-model.number="transparence"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="5"
-                        aria-label="Transparence des départements"
-                        @input="changerTransparence"
-                    />
-                    {{ transparence }} %
-                </label>
+                <div class="ev-carte__ligne-fond">
+                    <label class="ev-carte__transparence">
+                        Fond de carte
+                        <select
+                            id="mapBaseSelect"
+                            v-model="fond"
+                            class="ev-carte__fond"
+                            aria-label="Fond de carte"
+                            :disabled="franceSeule"
+                            :title="franceSeule ? 'Désactivé : la carte de France seule n’a pas de fond' : ''"
+                            @change="changerFond"
+                        >
+                            <option v-for="f in FONDS" :key="f" :value="f">{{ FONDS_CARTE[f].libelle }}</option>
+                        </select>
+                    </label>
+                    <label v-if="departementsVisibles" class="ev-carte__transparence" data-testid="carte-calques">
+                        Transparence
+                        <input
+                            v-model.number="transparence"
+                            type="range"
+                            min="0"
+                            max="100"
+                            step="5"
+                            aria-label="Transparence des départements"
+                            @input="changerTransparence"
+                        />
+                        {{ transparence }} %
+                    </label>
+                </div>
             </div>
             <div id="modalMapEventCount" class="ev-carte__compteur">{{ compteur }}</div>
         </div>
@@ -1348,7 +1469,11 @@ onBeforeUnmount(() => {
                 id="mapPlayBtn"
                 type="button"
                 class="ev-carte__lire"
-                title="Lire la progression des mises en service des SAMU"
+                :title="
+                    defile === 'evenements'
+                        ? 'Lire l’apparition des événements'
+                        : 'Lire la progression des mises en service des SAMU'
+                "
                 @click="lireOuPause"
             >
                 <svg v-if="lecture.enCours" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -1371,9 +1496,16 @@ onBeforeUnmount(() => {
                     <rect x="6" y="6" width="12" height="12" rx="2" />
                 </svg>
             </button>
+            <label class="ev-carte__vitesse"
+                >Défiler sur
+                <select id="mapPlayMode" v-model="defile" @change="defileChange">
+                    <option value="mises">Mises en service</option>
+                    <option value="evenements">Événements</option>
+                </select>
+            </label>
             <label
                 class="ev-carte__vitesse ev-carte__compression"
-                title="Saute les périodes sans mise en service : chaque mise en service occupe la même part du défilement"
+                title="Saute les périodes vides : chaque date occupe la même part du défilement"
                 ><input v-model="compresser" type="checkbox" @change="compressionChangee" /> Sans les périodes
                 creuses</label
             >
@@ -1442,7 +1574,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="ev-carte__gif"
                 :disabled="exportGif.enCours"
-                title="Générer et télécharger l'animation des mises en service au format GIF"
+                title="Générer et télécharger l’animation du défilé au format GIF"
                 @click="exporterAnimation('gif')"
             >
                 🎞️ {{ exportGif.enCours ? exportGif.texte : 'GIF' }}
@@ -1453,7 +1585,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="ev-carte__gif"
                 :disabled="exportGif.enCours"
-                title="Générer et télécharger l'animation des mises en service en vidéo MP4"
+                title="Générer et télécharger l’animation du défilé en vidéo MP4"
                 @click="exporterAnimation('mp4')"
             >
                 🎬 {{ exportGif.enCours ? exportGif.texte : 'MP4' }}
@@ -1488,6 +1620,7 @@ onBeforeUnmount(() => {
 }
 .gp-modale.ev-carte .gp-modale__boite {
     width: min(1600px, 100%);
+    height: 97vh;
     max-height: 97vh;
     display: flex;
     flex-direction: column;
@@ -1500,6 +1633,72 @@ onBeforeUnmount(() => {
 }
 .gp-modale.ev-carte .gp-modale__titre {
     color: #283593;
+}
+.ev-carte__replier,
+.ev-carte__replier:hover {
+    align-self: flex-end;
+    width: auto;
+    margin: 4px 24px 0 0;
+    padding: 2px 10px;
+    border: 1px solid #9fa8da;
+    border-radius: 4px;
+    background: #fff;
+    color: #283593;
+    font-size: 12px;
+    cursor: pointer;
+}
+.ev-carte__intitule {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: #555;
+}
+.ev-carte__types {
+    position: relative;
+    min-width: 220px;
+}
+.ev-carte__types summary {
+    padding: 7px 10px;
+    border: 1px solid #9fa8da;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+}
+.ev-carte__types-liste {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 100%;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    background: #fff;
+    border: 1px solid #9fa8da;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+}
+.ev-carte__champ .ev-carte__types-liste label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+}
+.ev-carte__types-liste input {
+    width: auto;
+    margin: 0;
+}
+.ev-carte__ligne-fond {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
 }
 .ev-carte__filtres {
     padding: 14px 24px;
@@ -1883,9 +2082,17 @@ onBeforeUnmount(() => {
     min-width: 110px;
 }
 .ev-carte__cadre {
+    display: flex;
     flex: 1;
+    min-height: 320px;
     padding: 16px 24px 8px;
     overflow: hidden;
+}
+/* La carte prend toute la hauteur libre (plus grande quand les filtres sont masqués) */
+.ev-carte__cadre #eventMapModalContainer {
+    flex: 1;
+    height: auto;
+    min-height: 0;
 }
 
 /* Pastilles et bulles : contenu créé par Leaflet hors des composants */

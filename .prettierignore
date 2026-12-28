@@ -25,3 +25,6 @@ e2e/allure-results*/
 e2e/allure-report/
 frontend/public/regions.geojson
 frontend/public/departements-outre-mer.geojson
+
+# Guide généré par docs/documentation-produit/construire-pdf.mjs
+frontend/guide/index.html

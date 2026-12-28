@@ -129,7 +129,12 @@ const recharger = () => window.location.reload();
                 :disabled="enGeneration"
                 @click="generer"
             >
-                📦 Générer et télécharger le dump complet
+                <svg class="dump__creer-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="8" ry="3" />
+                    <path d="M4 5v11c0 1.5 2.5 2.7 6 3M20 5v6M4 10.5c0 1.7 3.6 3 8 3" />
+                    <path d="M17 13v8m-3.5-3.5 3.5 3.5 3.5-3.5" />
+                </svg>
+                Générer et télécharger le dump complet
             </button>
             <span id="dumpCreateStatus" role="status" class="dump__statut">
                 <span :key="generation">{{ generation }}</span>
@@ -298,6 +303,17 @@ const recharger = () => window.location.reload();
     color: #283593;
     font-size: 13px;
     margin-bottom: 8px;
+}
+.dump__creer-icone {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .dump__creer,
 .dump__creer:hover {

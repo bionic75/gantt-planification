@@ -411,7 +411,8 @@ export async function createEvent(req: Request, res: Response) {
         );
     }
     const ty = await evtResolveType((await svc.affStageTypeMap())[key], {});
-    const label = String(b.label || '').trim() || (ty.type ? ty.type.label_long : svc.stageLabel(key));
+    const label =
+        String(b.label || '').trim() || (ty.type ? ty.type.label_short || ty.type.label_long : svc.stageLabel(key));
     const grist =
         ty.type && ty.type.code && ['mes', 'visite', 'congres', 'visiteMetier'].includes(ty.type.code) ? 1 : 0;
     const eventId = await svc.createActivityEvent({

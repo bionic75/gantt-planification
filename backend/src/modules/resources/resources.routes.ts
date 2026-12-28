@@ -1,6 +1,6 @@
 // Ressources : /api/resources, /api/resource-samu-assignments, /api/me/samu-assignments
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../../middlewares/auth.ts';
+import { requireAdmin, requireAdminOrRh, requireAuth } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import * as ctrl from './resources.controller.ts';
 
@@ -10,6 +10,7 @@ router.get('/resources', requireAuth, h(ctrl.list));
 router.post('/resources', requireAdmin, h(ctrl.create));
 // Doit précéder /resources/:id/...
 router.get('/resources/experts-map', requireAuth, h(ctrl.expertsMap));
+router.get('/resources/export', requireAdminOrRh, h(ctrl.exporter));
 router.put('/resources/:id', requireAdmin, h(ctrl.update));
 router.delete('/resources/:id', requireAdmin, h(ctrl.remove));
 router.post('/resources/:id/toggle', requireAdmin, h(ctrl.toggle));

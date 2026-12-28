@@ -414,7 +414,6 @@ surReouverture(() => {
     margin-bottom: 20px;
 }
 .ana-app__titre {
-    color: #1a237e;
     margin-bottom: 10px;
 }
 .ana-app__formats {

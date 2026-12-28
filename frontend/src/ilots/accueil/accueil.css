@@ -1,6 +1,5 @@
 /* Accueil */
 .ac-racine {
-    padding: var(--gp-espace-4);
     color: var(--gp-texte);
 }
 .ac-entete {
@@ -16,9 +15,6 @@
     align-items: center;
     gap: var(--gp-espace-2);
     color: var(--gp-texte-titre);
-}
-.ac-titre__icone {
-    color: var(--gp-primaire);
 }
 .ac-date {
     margin: 0;

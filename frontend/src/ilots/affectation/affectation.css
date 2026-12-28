@@ -1,7 +1,8 @@
 /* Aide à l'affectation : règles communes de l'application (anciennement injectées par public/js/affectation-app.js ;
    les pastilles et l'en-tête sont ceux des applications, ilots/applications) */
 #affectationContainer .aff-panel {
-    padding: 24px 28px;
+    /* Titre au même endroit que dans l'application principale */
+    padding: 20px 20px 24px;
 }
 #affectationContainer .aff-empty {
     max-width: 720px;

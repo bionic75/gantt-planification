@@ -1,5 +1,6 @@
 import { forbidden } from '../../lib/http-error.ts';
 import { logUserAction } from '../../services/action-log.ts';
+import * as extraction from './resources.export.ts';
 import * as service from './resources.service.ts';
 
 import type { Request, Response } from 'express';
@@ -55,6 +56,20 @@ export async function setAstreinte(req: Request, res: Response) {
 }
 
 // ---------- Affectations SAMU ----------
+
+export async function exporter(req: Request, res: Response) {
+    const format = req.query.format === 'xlsx' ? 'xlsx' : 'csv';
+    const fichier = await extraction.exporter(format);
+    const nom = `ressources_${new Date().toISOString().slice(0, 10)}.${format}`;
+    res.setHeader(
+        'Content-Type',
+        format === 'csv'
+            ? 'text/csv; charset=utf-8'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nom}"`);
+    res.send(fichier);
+}
 
 export async function listAllSamuAssignments(req: Request, res: Response) {
     res.json(await service.listAllSamuAssignments());

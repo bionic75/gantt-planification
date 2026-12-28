@@ -81,7 +81,7 @@ describe('disponibilités et affectations', () => {
 });
 
 describe('astreintes / HNO', () => {
-    it('jours par mois, une ligne à cheval sur deux mois comptée dans chacun', async () => {
+    it('une période à cheval sur deux mois est comptée une fois, au mois de son début', async () => {
         const { user, resource } = await createExpert(admin);
         const line = (type: any, date_debut: any, date_fin: any) => ({
             user_id: user.id,
@@ -104,17 +104,102 @@ describe('astreintes / HNO', () => {
             expertIds: [resource.id, orphan.id]
         });
         const byResource = Object.fromEntries(r.data.experts.map((e: any) => [e.resource_id, e.monthlyData]));
-        // Comportement historique : les dates des lignes sont lues en UTC, les bornes des mois en heure locale ;
-        // à l'est de Greenwich, le premier jour du mois est compté deux fois (à corriger après la refonte)
-        const juneDays = new Date(2027, 5, 1).getTimezoneOffset() < 0 ? 3 : 2;
         expect(byResource[resource.id]).toEqual({
-            '2027-4': { hno: 0, astreintes: 2 },
-            '2027-5': { hno: 1, astreintes: juneDays }
+            '2027-4': { hno: 0, astreintes: 1 },
+            '2027-5': { hno: 1, astreintes: 0 }
         });
         expect(byResource[orphan.id]).toEqual({
             '2027-4': { hno: 0, astreintes: 0 },
             '2027-5': { hno: 0, astreintes: 0 }
         });
+    });
+});
+
+describe('astreintes / HNO alignés sur la planification et le CRA', () => {
+    const rapport = async (user: any, resource: any, lignes: Array<[string, string, string, string?]>) => {
+        for (const [type, date_debut, date_fin, heure_fin] of lignes) {
+            const cree = await admin.post('/api/astreintes', {
+                user_id: user.id,
+                type,
+                date_debut,
+                date_fin,
+                heure_debut: '18:00',
+                heure_fin: heure_fin ?? '23:00',
+                samu: 'SAMU 75',
+                objet: 'x'
+            });
+            expect(cree.status, JSON.stringify(cree.data)).toBe(200);
+        }
+        const r = await admin.post('/api/reporting/hno-astreintes', {
+            startMonth: 9,
+            startYear: 2028,
+            endMonth: 10,
+            endYear: 2028,
+            expertIds: [resource.id]
+        });
+        return r.data.experts;
+    };
+
+    it('compte une période du dernier jour du mois, et une seule pour quatre jours d’affilée', async () => {
+        const { user, resource } = await createExpert(admin);
+        const [e] = await rapport(user, resource, [
+            ['hno', '2028-11-30', '2028-11-30'],
+            ['astreinte', '2028-10-28', '2028-10-31']
+        ]);
+        expect(e.monthlyData).toEqual({
+            '2028-9': { hno: 0, astreintes: 1 },
+            '2028-10': { hno: 1, astreintes: 0 }
+        });
+    });
+
+    it('deux interventions HNO le même jour : un seul jour ; fin à 00:00 : une astreinte', async () => {
+        const { user, resource } = await createExpert(admin);
+        const [e] = await rapport(user, resource, [
+            ['hno', '2028-10-05', '2028-10-05'],
+            ['hno', '2028-10-05', '2028-10-05'],
+            ['astreinte', '2028-10-10', '2028-10-11', '00:00']
+        ]);
+        expect(e.monthlyData['2028-9']).toEqual({ hno: 1, astreintes: 1 });
+    });
+});
+
+describe('astreintes continues', () => {
+    const compter = async (lignes: Array<[string, string, string, string, string]>) => {
+        const { user, resource } = await createExpert(admin);
+        for (const [type, date_debut, heure_debut, date_fin, heure_fin] of lignes) {
+            const corps = { user_id: user.id, type, date_debut, date_fin, heure_debut, heure_fin };
+            const cree = await admin.post('/api/astreintes', { ...corps, samu: 'SAMU 75', objet: 'x' });
+            expect(cree.status, JSON.stringify(cree.data)).toBe(200);
+        }
+        const r = await admin.post('/api/reporting/hno-astreintes', {
+            startMonth: 9,
+            startYear: 2029,
+            endMonth: 10,
+            endYear: 2029,
+            expertIds: [resource.id]
+        });
+        return r.data.experts[0].monthlyData;
+    };
+
+    it('une nuit de 20h à 7h le lendemain compte pour une astreinte', async () => {
+        const mois = await compter([
+            ['astreinte', '2029-10-13', '20:00', '2029-10-14', '07:00'],
+            ['astreinte', '2029-10-15', '20:00', '2029-10-16', '07:00']
+        ]);
+        expect(mois['2029-9'].astreintes).toBe(2);
+    });
+
+    it('une nuit saisie en deux lignes, même d’un mois sur l’autre, reste une seule astreinte', async () => {
+        const mois = await compter([
+            ['astreinte', '2029-10-31', '18:00', '2029-10-31', '23:59'],
+            ['astreinte', '2029-11-01', '00:00', '2029-11-01', '08:00']
+        ]);
+        expect([mois['2029-9'].astreintes, mois['2029-10'].astreintes]).toEqual([1, 0]);
+    });
+
+    it('une intervention HNO qui passe minuit compte un jour', async () => {
+        const mois = await compter([['hno', '2029-10-05', '23:00', '2029-10-06', '03:30']]);
+        expect(mois['2029-9'].hno).toBe(1);
     });
 });
 

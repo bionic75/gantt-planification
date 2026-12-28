@@ -5,7 +5,6 @@ import type { Lieu } from '@/api/poi';
 import AppAlert from '@/composants/AppAlert.vue';
 import AppButton from '@/composants/AppButton.vue';
 import AppConfirmation from '@/composants/AppConfirmation.vue';
-import AppIcone from '@/composants/AppIcone.vue';
 import { fournirConfirmation } from '@/composants/confirmation';
 import '@/composants/champs.css';
 import { surReouverture } from '@/ilots/activation';
@@ -41,9 +40,7 @@ surReouverture(() => void lieux.charger());
 <template>
     <div class="tr-racine">
         <div class="tr-barre">
-            <h2 class="tr-titre">
-                <AppIcone name="repere" :scale="1.6" class="tr-titre__icone" />SAMU-SAS TripAdVisor
-            </h2>
+            <h2 class="tr-titre">SAMU-SAS TripAdVisor</h2>
             <AppButton icon="plus" label="Ajouter un lieu" @click="formulaire = { lieu: null }" />
         </div>
         <p class="tr-intro">
@@ -97,13 +94,11 @@ surReouverture(() => void lieux.charger());
     margin-bottom: var(--gp-espace-3);
 }
 .tr-titre {
+    flex: 1;
     margin: 0;
     display: flex;
     align-items: center;
     gap: 10px;
-}
-.tr-titre__icone {
-    color: var(--gp-accent);
 }
 .tr-intro {
     margin: -4px 0 var(--gp-espace-3);

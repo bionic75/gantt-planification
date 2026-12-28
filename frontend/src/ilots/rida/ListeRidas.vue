@@ -11,7 +11,6 @@ import ExportRida from './ExportRida.vue';
 import EnteteTri from './EnteteTri.vue';
 import RubriqueRida from './RubriqueRida.vue';
 import AppariementAsana from './AppariementAsana.vue';
-import IconeRida from './IconeRida.vue';
 import SynchroAsana from './SynchroAsana.vue';
 import { basculerTriSimple, trierPar, type EtatTri } from './tri';
 
@@ -233,7 +232,7 @@ defineExpose({ charger });
 
 <template>
     <section class="rida-liste">
-        <h2 class="rida-onglet-titre"><IconeRida nom="liste" tuile />Liste des RIDA</h2>
+        <h2 class="rida-onglet-titre">Liste des RIDA</h2>
         <RubriqueRida
             id="liste-filtres"
             icone="filtre"

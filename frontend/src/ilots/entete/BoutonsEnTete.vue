@@ -44,6 +44,10 @@ const pastille = computed(() => {
 
 const ouvrir = (fenetre: NomFenetre) => emettre('fenetre-demandee', { fenetre });
 
+function guide() {
+    window.open('/guide/', '_blank');
+}
+
 function aide() {
     window.open('/aide.html', '_blank', 'width=1200,height=800');
 }
@@ -71,6 +75,20 @@ onMounted(() => void session.charger().catch(() => {}));
             <path d="M3 10.5 12 3l9 7.5" />
             <path d="M5 9v12h14V9" />
             <path d="M10 21v-6h4v6" />
+        </svg>
+    </button>
+    <button
+        id="guideBtn"
+        type="button"
+        class="gp-entete-bouton gp-entete-bouton--guide"
+        title="Guide d'utilisation"
+        aria-label="Guide d'utilisation"
+        @click="guide"
+    >
+        <svg class="app-ico gp-entete-bouton__icone" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 7c-2-1.8-5-2.3-9-2v13c4-.3 7 .2 9 2 2-1.8 5-2.3 9-2V5c-4-.3-7 .2-9 2Z" />
+            <path d="M12 7v13" />
+            <path d="M15.5 4.8v5l1.5-1.2 1.5 1.2v-5.2" />
         </svg>
     </button>
     <button
@@ -153,6 +171,9 @@ onMounted(() => void session.charger().catch(() => {}));
 }
 .gp-entete-bouton--accueil {
     background-color: #16a085;
+}
+.gp-entete-bouton--guide {
+    background-color: #8e44ad;
 }
 .gp-entete-bouton--aide {
     background-color: #5c6bc0;

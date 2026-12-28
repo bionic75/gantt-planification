@@ -190,7 +190,7 @@ function missions(jour: JourPersonne): Array<{ moment: string | null; mission: M
 <template>
     <div class="ac-racine" data-testid="accueil">
         <div class="ac-entete">
-            <h2 class="ac-titre"><AppIcone name="home" :scale="1.6" class="ac-titre__icone" />Accueil</h2>
+            <h2 class="ac-titre">Accueil</h2>
             <p class="ac-date" data-testid="accueil-date">{{ titreAujourdhui }}</p>
         </div>
 

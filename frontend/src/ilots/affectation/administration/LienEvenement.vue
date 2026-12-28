@@ -110,7 +110,7 @@ async function creer() {
     }
     const quand = d.start === d.end ? `le ${jourFr(d.start)}` : `du ${jourFr(d.start)} au ${jourFr(d.end)}`;
     const ok = await confirmer(
-        `Créer l'événement « ${c.value?.typeLong || props.libelle} » pour ${props.samu}, ${quand} ?\n\nLes ressources affectées à cette activité (si elles ont un compte) seront ajoutées en participants.`,
+        `Créer l'événement « ${c.value?.typeShort || c.value?.typeLong || props.libelle} » pour ${props.samu}, ${quand} ?\n\nLes ressources affectées à cette activité (si elles ont un compte) seront ajoutées en participants.`,
         'Confirmer',
         { danger: false }
     );

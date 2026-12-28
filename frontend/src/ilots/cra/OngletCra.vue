@@ -41,7 +41,7 @@ surReouverture(() => {
 
 <template>
     <div class="cra-onglet">
-        <h2 v-if="vue" class="cra-onglet__titre">{{ vue === 'admin' ? "COMPTE-RENDU D'ACTIVITE" : 'CRA' }}</h2>
+        <h2 v-if="vue" class="cra-onglet__titre">{{ vue === 'admin' ? "Compte-rendu d'activité" : 'CRA' }}</h2>
         <AppAlert
             v-if="magasin.messageAdmin"
             :type="magasin.messageAdmin.type"
@@ -87,14 +87,6 @@ surReouverture(() => {
 </template>
 
 <style scoped>
-.cra-onglet {
-    padding: 20px;
-}
-.cra-onglet__titre {
-    color: #6a1b9a;
-    border-bottom: 2px solid #6a1b9a;
-    padding-bottom: 10px;
-}
 .cra-onglet__message {
     white-space: pre-line;
 }

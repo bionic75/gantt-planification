@@ -54,15 +54,17 @@ describe('carte des événements : filtres', () => {
     });
 
     it('localisation et type', () => {
-        const sans = { localisation: '', type: '', participants: [] };
+        const sans = { localisation: '', types: [], participants: [] };
         expect(filtrer(EVTS, { ...sans, localisation: '11' }).map(e => e.id)).toEqual([3]);
-        expect(filtrer(EVTS, { ...sans, type: 'Formation' }).map(e => e.id)).toEqual([1, 2]);
-        expect(filtrer(EVTS, { ...sans, type: 'Sans type' }).map(e => e.id)).toEqual([3]);
+        expect(filtrer(EVTS, { ...sans, types: ['Formation'] }).map(e => e.id)).toEqual([1, 2]);
+        expect(filtrer(EVTS, { ...sans, types: ['Sans type'] }).map(e => e.id)).toEqual([3]);
+        // Plusieurs types : réunion des choix
+        expect(filtrer(EVTS, { ...sans, types: ['Sans type', 'Formation'] }).map(e => e.id)).toEqual([1, 2, 3]);
     });
 
     it('participants : compte par son identifiant, invité externe par son e-mail (sans casse ni accents)', () => {
         const f = (participants: Parameters<typeof filtrer>[1]['participants']) =>
-            filtrer(EVTS, { localisation: '', type: '', participants }).map(e => e.id);
+            filtrer(EVTS, { localisation: '', types: [], participants }).map(e => e.id);
         expect(f([{ id: 5, nom: 'Martin', prenom: 'Léa' }])).toEqual([1]);
         expect(f([{ external: true, nom: '', prenom: '', email: 'eric.durand@exemple.fr' }])).toEqual([2]);
         // Toutes les personnes choisies doivent participer
@@ -77,7 +79,7 @@ describe('carte des événements : filtres', () => {
         expect(
             filtrer(sansEmail, {
                 localisation: '',
-                type: '',
+                types: [],
                 participants: [{ external: true, nom: 'PETIT', prenom: 'zoe' }]
             })
         ).toHaveLength(1);

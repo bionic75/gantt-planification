@@ -31,7 +31,6 @@ import {
     pret,
     semaineProposee
 } from './formations';
-import IconeFormation from './IconeFormation.vue';
 import ListePlans from './ListePlans.vue';
 import ModeleFormations from './ModeleFormations.vue';
 import ParametrageFormations from './ParametrageFormations.vue';
@@ -334,7 +333,7 @@ surReouverture(() => void charger());
 <template>
     <div class="fp">
         <div class="fp-entete">
-            <h2 class="fp-titre"><IconeFormation />Planification des formations présentielles</h2>
+            <h2 class="fp-titre">Planification des formations présentielles</h2>
             <button
                 type="button"
                 class="fp-reglages"

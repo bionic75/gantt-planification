@@ -13,7 +13,8 @@ export interface ParticipantCarte {
 
 export interface FiltresCarte {
     localisation: string;
-    type: string;
+    /** Types choisis ; aucun : tous */
+    types: string[];
     participants: ParticipantCarte[];
 }
 
@@ -47,7 +48,7 @@ export function filtrer(events: EvenementCarte[], f: FiltresCarte) {
     return events.filter(
         e =>
             (!f.localisation || String(e.location_id) === f.localisation) &&
-            (!f.type || typeDe(e) === f.type) &&
+            (!f.types.length || f.types.includes(typeDe(e))) &&
             f.participants.every(p => participe(e, p))
     );
 }

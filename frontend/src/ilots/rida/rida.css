@@ -1921,7 +1921,6 @@ button.rida-pastille--active {
 /* Titre d'onglet : même présentation que les autres applications */
 .rida-onglet-titre {
     margin: 4px 0 12px;
-    font-size: 1.3rem;
 }
 
 /* ---- Envoi des mails : destinataires, pied de fenêtre, message d'envoi ---- */
@@ -2142,4 +2141,12 @@ button.rida-pastille--active {
     padding: 3px 10px;
     border: 1px solid #dfe5ef;
     border-radius: 999px;
+}
+
+/* Titre à la même hauteur que les autres onglets */
+.rida-param {
+    margin-top: 0;
+}
+.rida-onglet-titre {
+    margin-top: 0;
 }
