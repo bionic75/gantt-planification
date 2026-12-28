@@ -1,7 +1,7 @@
 // Contenu du guide : parties, chapitres et fiches. Chaque fiche a un identifiant stable (ne pas renuméroter).
 // capture : go = actions jouées avant la photo, reperes = éléments numérotés (sélecteur CSS ou « text:libellé »),
 // par = profil connecté (admin par défaut). Les repères reprennent les numéros des étapes.
-export const VERSION = '3.25.0';
+export const VERSION = '3.26.0';
 
 export const PROFILS = {
     SA: ['Super administrateur', 'sadm'],
