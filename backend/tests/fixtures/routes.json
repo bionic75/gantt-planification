@@ -1686,6 +1686,11 @@
     },
     {
         "method": "GET",
+        "path": "/api/resources/export",
+        "guard": "adminOrRh"
+    },
+    {
+        "method": "GET",
         "path": "/api/rida",
         "guard": "rida"
     },

@@ -11,6 +11,7 @@ import { useEvenementsStore } from './magasin';
 import { useDeploiementsStore } from './magasin-deploiements';
 import { fondMotif } from './motifs';
 import SelecteurStyle from './SelecteurStyle.vue';
+import { trierSamu, type TriSamu } from './tri-samu';
 
 const dep = useDeploiementsStore();
 const ev = useEvenementsStore();
@@ -76,6 +77,27 @@ const lignes = computed(() =>
         d =>
             (!recherche.value || normaliser(d.samu_name).includes(normaliser(recherche.value))) &&
             (filtre.value === null || (filtre.value === 0 ? d.status_id === null : d.status_id === filtre.value))
+    )
+);
+
+const COLONNES_SAMU = [
+    ['samu', 'SAMU'],
+    ['statut', 'Statut'],
+    ['date', 'Mise en service']
+] as const;
+const tri = ref<TriSamu>({ colonne: 'samu', sens: 1 });
+
+/** Même colonne : sens inversé ; autre colonne : ordre croissant */
+function trier(colonne: TriSamu['colonne']) {
+    tri.value = { colonne, sens: tri.value.colonne === colonne && tri.value.sens === 1 ? -1 : 1 };
+}
+
+const lignesTriees = computed(() =>
+    trierSamu(
+        lignes.value,
+        tri.value,
+        d => statutDe(d.status_id)?.label ?? '',
+        d => d.date_mise_en_service || d.date_suggeree || ''
     )
 );
 
@@ -274,12 +296,20 @@ function changerDate(locationId: number, statusId: number | null, e: Event) {
             <p v-if="!lignes.length" class="pd__vide">Aucun SAMU ne correspond.</p>
             <div v-else class="pd__tableau" role="table" data-testid="deploiements-tableau">
                 <div class="pd__ligne pd__ligne--tete" role="row">
-                    <span role="columnheader">SAMU</span>
-                    <span role="columnheader">Statut</span>
-                    <span role="columnheader">Mise en service</span>
+                    <span
+                        v-for="[c, nom] in COLONNES_SAMU"
+                        :key="c"
+                        role="columnheader"
+                        :aria-sort="tri.colonne !== c ? 'none' : tri.sens === 1 ? 'ascending' : 'descending'"
+                    >
+                        <button type="button" class="pd__tri" @click="trier(c)">
+                            {{ nom }}
+                            <span aria-hidden="true">{{ tri.colonne !== c ? '▲▼' : tri.sens === 1 ? '▲' : '▼' }}</span>
+                        </button>
+                    </span>
                     <span role="columnheader"></span>
                 </div>
-                <div v-for="d in lignes" :key="d.id" class="pd__ligne" role="row">
+                <div v-for="d in lignesTriees" :key="d.id" class="pd__ligne" role="row">
                     <span role="cell">{{ d.samu_name }}</span>
                     <span role="cell" class="pd__cellule">
                         <span
@@ -586,14 +616,26 @@ function changerDate(locationId: number, statusId: number | null, e: Event) {
 .pd__ligne--tete {
     position: sticky;
     top: 0;
-    background: #f3f4fb;
+    background: #34495e;
     font-size: 12px;
     font-weight: 700;
-    color: #5c6bc0;
+    color: #fff;
 }
 .pd__cellule {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+.pd__ligne:not(.pd__ligne--tete) {
+    background: #dbeaf3;
+}
+.pd__tri,
+.pd__tri:hover {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
 }
 </style>

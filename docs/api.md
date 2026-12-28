@@ -28,7 +28,7 @@ Protections :
 | `mfaPending` | Connexion en attente de double authentification |
 | `apiKey` | Clé d’API (en-tête X-Api-Key) |
 
-450 routes, par module (`backend/src/modules/<module>`) :
+451 routes, par module (`backend/src/modules/<module>`) :
 
 ## admin
 
@@ -472,6 +472,7 @@ Protections :
 | PUT | `/api/resources/:id/samu-assignments` | admin |
 | POST | `/api/resources/:id/toggle` | admin |
 | GET | `/api/resources/experts-map` | auth |
+| GET | `/api/resources/export` | adminOrRh |
 
 ## rida
 

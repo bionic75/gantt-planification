@@ -1,0 +1,658 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Guide d’utilisation — outil de planification 3.25.0</title><style>@page{size:A4;margin:0}
+:root{--mag:#D00B53;--bleu:#3D599F;--bleu2:#4171B1;--gris:#6F7072;--clair:#EEF2F9}
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#222;font-size:10pt;line-height:1.4;margin:0}
+a{color:var(--bleu2);text-decoration:none}i{font-style:normal;color:#aaa;margin:0 1mm}
+h1{color:var(--bleu);font-size:18pt;margin:0 0 3mm;border-bottom:3px solid var(--mag);padding-bottom:2mm}
+h3{color:var(--mag);font-size:11pt;margin:5mm 0 1.5mm}
+.page,.couv{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always}
+.page{padding:0 16mm}
+nav{position:absolute;left:16mm;right:16mm;display:flex;justify-content:space-between;font-size:8.5pt;color:var(--gris)}
+nav.haut{top:8mm;border-bottom:1px solid #c8d0e0;padding-bottom:2mm}nav.bas{bottom:7mm;border-top:1px solid #c8d0e0;padding-top:2mm}
+nav .pas a{margin-left:4mm;font-weight:bold}
+.corps{position:absolute;top:19mm;left:16mm;right:16mm}
+.ident{color:var(--mag);font-weight:bold;font-size:11pt}
+.meta{margin:1.5mm 0}
+.pastille{display:inline-block;border-radius:10px;padding:.4mm 3mm;font-size:8.5pt;font-weight:bold;color:#fff;background:var(--gris);margin-right:2mm}
+.adm{background:var(--bleu)}.sadm{background:var(--mag)}.exp{background:#1F8A70}.usr{background:#B26B00}.rh{background:#7A4EAB}
+.carte{background:var(--clair);border-left:4px solid var(--bleu2);padding:2mm 4mm;margin:2.5mm 0;border-radius:0 4px 4px 0}
+.carte.att{border-color:var(--mag);background:#FDEFF4}.carte.ok{border-color:#1F8A70;background:#EAF6F2}
+ul{margin:1mm 0 0;padding-left:5mm}
+ol.etapes{list-style:none;counter-reset:e;padding:0;margin:3mm 0}
+ol.etapes li{counter-increment:e;position:relative;padding-left:9mm;margin:2mm 0;min-height:6mm}
+ol.etapes li::before{content:counter(e);position:absolute;left:0;top:-.3mm;width:6mm;height:6mm;border-radius:50%;background:var(--mag);color:#fff;font-weight:bold;font-size:9pt;display:flex;align-items:center;justify-content:center}
+figure{margin:2mm 0}figure img{display:block;width:100%;border:1px solid #c8d0e0;border-radius:4px}
+figcaption{font-size:8pt;color:var(--gris);margin-top:1mm}
+.voir{border-top:1px dotted #bbb;padding-top:2mm;font-size:9pt}
+table{border-collapse:collapse;width:100%;margin:2mm 0}td,th{border:1px solid #c8d0e0;padding:1.5mm 2.5mm;text-align:left;vertical-align:top}th{background:var(--bleu);color:#fff}
+.matrice{font-size:8pt}.matrice td,.matrice th{padding:.35mm 2mm}.matrice td+td{text-align:center;width:9mm;color:var(--mag)}
+.ligne{display:flex;justify-content:space-between;gap:4mm;color:#222;padding:1.2mm 0;border-bottom:1px dotted #bbb}.ligne span:last-child{color:var(--gris);white-space:nowrap}
+.index{columns:2;column-gap:8mm;font-size:8.5pt}.index .ligne{break-inside:avoid}
+.chap{border-left:6px solid var(--mag);padding-left:8mm;margin-top:25mm}.chap .k{color:var(--mag);font-weight:bold;font-size:13pt}.chap h1{border:0;font-size:26pt}.chap p{margin-bottom:8mm}
+.leg{font-size:8pt;color:var(--gris)}
+.couv{padding:14mm 16mm}.couv .logos{display:flex;justify-content:space-between;align-items:center}.couv .logos img{height:20mm}.couv .logos .si{height:16mm}
+.couv .centre{display:flex;align-items:center;gap:14mm;margin-top:38mm}.couv .centre img{width:70mm}
+.couv h1{border:0;font-size:28pt;line-height:1.15;margin:0}.couv .sous{color:var(--mag);font-size:16pt;font-weight:bold;margin-top:6mm}
+.couv .meta{position:absolute;left:16mm;bottom:24mm;color:var(--gris)}
+.bandeau{position:absolute;left:0;right:0;bottom:14mm;height:6mm;background:linear-gradient(90deg,var(--bleu2) 0 50%,var(--mag) 50% 100%)}
+.telecharger{display:none}
+@media screen{body{background:#e9edf4;zoom:1}.page,.couv{margin:6mm auto;background:#fff;box-shadow:0 1px 8px #0003}
+.telecharger{display:block;position:fixed;right:16px;bottom:16px;z-index:10;background:var(--mag);color:#fff;font-weight:bold;padding:10px 18px;border-radius:22px;box-shadow:0 2px 8px #0005}}</style></head><body><a class="telecharger" href="guide-utilisation.pdf" download>⬇ Télécharger le PDF</a><section class="couv">
+<div class="logos"><img src="assets/logo-ans.png" alt="ANS"><img class="si" src="assets/logo-si-samu.png" alt="SI-SAMU"></div>
+<div class="centre"><img src="assets/visuel-couverture.jpg" alt=""><div><h1>Guide d’utilisation<br>de l’outil de planification</h1><div class="sous">Par profil et par besoin</div></div></div>
+<div class="meta">Version de l’outil : 3.25.0<br>Captures réalisées sur une instance de démonstration (données fictives)<br><a href="#sommaire">Aller au sommaire →</a></div>
+<div class="bandeau"></div></section>
+<section class="page" id="sommaire">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><h1>Sommaire</h1>
+<h3>Comment utiliser ce guide</h3><p>Chaque fiche répond à un besoin et porte un identifiant (ex. <b>PLA-03</b>). En haut et en bas de chaque page : retour au sommaire, à l’index, au chapitre et fiches précédente / suivante.</p>
+<h3>A. Démarrer</h3><a class="ligne" href="#chap-dem"><span>Se connecter, profils, repères</span><span>3 fiches</span></a>
+<h3>B. Commencer ici, selon mon profil</h3><a class="ligne" href="#PRO-01"><span>Commencer ici : Expert Métier</span><span>PRO-01</span></a><a class="ligne" href="#PRO-02"><span>Commencer ici : Utilisateur</span><span>PRO-02</span></a><a class="ligne" href="#PRO-03"><span>Commencer ici : RH</span><span>PRO-03</span></a><a class="ligne" href="#PRO-04"><span>Commencer ici : Administrateur</span><span>PRO-04</span></a><a class="ligne" href="#PRO-05"><span>Commencer ici : Super administrateur</span><span>PRO-05</span></a>
+<h3>C. Par fonctionnalité</h3><a class="ligne" href="#chap-acc"><span>Accueil</span><span>3 fiches</span></a><a class="ligne" href="#chap-res"><span>Ressources</span><span>1 fiche</span></a><a class="ligne" href="#chap-pla"><span>Planification</span><span>4 fiches</span></a><a class="ligne" href="#chap-evt"><span>Événements et cartographie</span><span>2 fiches</span></a><a class="ligne" href="#chap-trip"><span>SAMU-SAS TripAdVisor</span><span>1 fiche</span></a><a class="ligne" href="#chap-cra"><span>Compte rendu d’activité</span><span>5 fiches</span></a><a class="ligne" href="#chap-ast"><span>Astreintes</span><span>1 fiche</span></a><a class="ligne" href="#chap-aff"><span>Aide à l’affectation opérationnelle</span><span>8 fiches</span></a><a class="ligne" href="#chap-rida"><span>RIDA</span><span>4 fiches</span></a><a class="ligne" href="#chap-adm"><span>Administration</span><span>2 fiches</span></a>
+<h3>D. Annexes</h3><a class="ligne" href="#index"><span>Index des fiches</span><span></span></a><a class="ligne" href="#ANX-01"><span>Matrice des profils et des fiches</span><span>ANX-01</span></a><a class="ligne" href="#ANX-02"><span>Glossaire</span><span>ANX-02</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 2</span></nav>
+</section>
+<section class="page" id="chap-dem">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre DEM</div><h1>Démarrer</h1><p>Se connecter, comprendre son profil et se repérer. À lire une fois, quel que soit votre profil.</p>
+<a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>SA A E U R</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>SA A E U R</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>SA A E U R</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 3</span></nav>
+</section>
+<section class="page" id="DEM-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-dem">Chapitre : Démarrer</a></span><span class="pas"> <a href="#DEM-02">DEM-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">DEM-01</div><h1>Me connecter</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> Adresse de la plateforme › écran de connexion</p>
+<div class="carte"><b>Avant de commencer.</b> Un identifiant et un mot de passe fournis par un administrateur.</div>
+<ol class="etapes"><li>Saisissez votre <b>identifiant</b>.</li><li>Saisissez votre <b>mot de passe</b> (l’œil permet de l’afficher).</li><li>Cliquez sur <b>Continuer</b> ou tapez Entrée.</li></ol>
+
+<figure><img src="captures/DEM-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> L’Accueil s’ouvre. Selon les réglages, un code de vérification peut d’abord être demandé.</div>
+<div class="carte att"><b>À savoir</b><ul><li>À la première connexion, un nouveau mot de passe peut vous être demandé.</li><li>Avec la double authentification, le code arrive par e-mail ou vient de votre application TOTP.</li><li>Si plusieurs profils sont attribués à votre compte, choisissez-en un.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#DEM-02"><b>DEM-02</b> Comprendre les profils et les onglets visibles</a> <i>·</i> <a href="#DEM-03"><b>DEM-03</b> Me repérer : en-tête, applications, aide</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 4</span></nav>
+</section>
+<section class="page" id="DEM-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-dem">Chapitre : Démarrer</a></span><span class="pas"><a href="#DEM-01">◀ DEM-01</a> <a href="#DEM-03">DEM-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">DEM-02</div><h1>Comprendre les profils et les onglets visibles</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> Barre d’onglets</p>
+
+<ol class="etapes"><li>Le nom de votre <b>profil actif</b> est affiché à côté de votre nom.</li><li>La <b>barre d’onglets</b> ne montre que ce que ce profil autorise.</li></ol>
+<table><tr><th>Profil</th><th>Rôle</th></tr><tr><td>Administrateur</td><td>Tous les onglets : ressources, comptes, paramètres, CRA.</td></tr><tr><td>Super administrateur</td><td>Administrateur chargé des réglages sensibles (sécurité).</td></tr><tr><td>Expert Métier</td><td>Son planning, les événements, ses astreintes et son CRA.</td></tr><tr><td>Utilisateur</td><td>Consultation du planning, des événements et des adresses.</td></tr><tr><td>RH</td><td>CRA signés et diffusés, ressources.</td></tr></table>
+<figure><img src="captures/DEM-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Les onglets par profil sont réglables par l’administrateur : votre écran peut différer.</li><li>Voir la matrice complète en annexe.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#DEM-03"><b>DEM-03</b> Me repérer : en-tête, applications, aide</a> <i>·</i> <a href="#ANX-01"><b>ANX-01</b> Matrice des profils et des fiches</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 5</span></nav>
+</section>
+<section class="page" id="DEM-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-dem">Chapitre : Démarrer</a></span><span class="pas"><a href="#DEM-02">◀ DEM-02</a> <a href="#ACC-01">ACC-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">DEM-03</div><h1>Me repérer : en-tête, applications, aide</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> Bandeau du haut</p>
+
+<ol class="etapes"><li><b>Applications</b> : changer d’outil (affectation, RIDA, déplacements, analyse).</li><li><b>Maison</b> : revenir à l’Accueil.</li><li><b>Livre ouvert</b> : ce guide d’utilisation, à l’écran ou en PDF.</li><li><b>Point d’interrogation</b> : aide en ligne.</li><li><b>Lune / soleil</b> : mode sombre.</li><li><b>Flèche rouge</b> : se déconnecter.</li></ol>
+
+<figure><img src="captures/DEM-03.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Seules les applications attribuées à votre compte sont proposées.</li><li>Un changement de profil se fait sans déconnexion, depuis l’en-tête, si votre compte en a plusieurs.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#DEM-02"><b>DEM-02</b> Comprendre les profils et les onglets visibles</a> <i>·</i> <a href="#ACC-01"><b>ACC-01</b> Lancer une action avec les accès rapides</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 6</span></nav>
+</section>
+<section class="page" id="PRO-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> <a href="#PRO-02">PRO-02 ▶</a></span></nav>
+<div class="corps"><div class="ident">PRO-01</div><h1>Commencer ici : Expert Métier</h1><p class="meta"><span class="pastille exp">Expert Métier</span></p>
+<p><b>Ce que vous voyez :</b> Événements, Planification, TripAdVisor, CRA, Astreintes.</p><h3>Vos fiches clés</h3><a class="ligne" href="#PLA-01"><span><b>PLA-01</b> &nbsp;Lire le planning</span><span>→</span></a><a class="ligne" href="#EVT-01"><span><b>EVT-01</b> &nbsp;Créer un événement</span><span>→</span></a><a class="ligne" href="#CRA-03"><span><b>CRA-03</b> &nbsp;Compléter et signer mon CRA</span><span>→</span></a><a class="ligne" href="#AST-01"><span><b>AST-01</b> &nbsp;Gérer les astreintes HO</span><span>→</span></a><a class="ligne" href="#TRIP-01"><span><b>TRIP-01</b> &nbsp;Trouver ou ajouter une bonne adresse</span><span>→</span></a>
+<h3>Pour débuter</h3><a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>→</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>→</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>→</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 7</span></nav>
+</section>
+<section class="page" id="PRO-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"><a href="#PRO-01">◀ PRO-01</a> <a href="#PRO-03">PRO-03 ▶</a></span></nav>
+<div class="corps"><div class="ident">PRO-02</div><h1>Commencer ici : Utilisateur</h1><p class="meta"><span class="pastille usr">Utilisateur</span></p>
+<p><b>Ce que vous voyez :</b> Événements, Planification, TripAdVisor, Astreintes.</p><h3>Vos fiches clés</h3><a class="ligne" href="#PLA-01"><span><b>PLA-01</b> &nbsp;Lire le planning</span><span>→</span></a><a class="ligne" href="#PLA-04"><span><b>PLA-04</b> &nbsp;Rechercher des experts disponibles</span><span>→</span></a><a class="ligne" href="#EVT-01"><span><b>EVT-01</b> &nbsp;Créer un événement</span><span>→</span></a><a class="ligne" href="#ACC-03"><span><b>ACC-03</b> &nbsp;Savoir qui travaille aujourd’hui et cette semaine</span><span>→</span></a><a class="ligne" href="#TRIP-01"><span><b>TRIP-01</b> &nbsp;Trouver ou ajouter une bonne adresse</span><span>→</span></a>
+<h3>Pour débuter</h3><a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>→</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>→</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>→</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 8</span></nav>
+</section>
+<section class="page" id="PRO-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"><a href="#PRO-02">◀ PRO-02</a> <a href="#PRO-04">PRO-04 ▶</a></span></nav>
+<div class="corps"><div class="ident">PRO-03</div><h1>Commencer ici : RH</h1><p class="meta"><span class="pastille rh">RH</span></p>
+<p><b>Ce que vous voyez :</b> Ressources, TripAdVisor, CRA, Astreintes.</p><h3>Vos fiches clés</h3><a class="ligne" href="#CRA-05"><span><b>CRA-05</b> &nbsp;Consulter les CRA diffusés (RH)</span><span>→</span></a><a class="ligne" href="#CRA-02"><span><b>CRA-02</b> &nbsp;Comprendre le circuit de validation</span><span>→</span></a><a class="ligne" href="#TRIP-01"><span><b>TRIP-01</b> &nbsp;Trouver ou ajouter une bonne adresse</span><span>→</span></a>
+<h3>Pour débuter</h3><a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>→</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>→</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>→</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 9</span></nav>
+</section>
+<section class="page" id="PRO-04">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"><a href="#PRO-03">◀ PRO-03</a> <a href="#PRO-05">PRO-05 ▶</a></span></nav>
+<div class="corps"><div class="ident">PRO-04</div><h1>Commencer ici : Administrateur</h1><p class="meta"><span class="pastille adm">Administrateur</span></p>
+<p><b>Ce que vous voyez :</b> Tous les onglets et, selon attribution, les applications.</p><h3>Vos fiches clés</h3><a class="ligne" href="#RES-01"><span><b>RES-01</b> &nbsp;Consulter et ajouter une ressource</span><span>→</span></a><a class="ligne" href="#AFF-01"><span><b>AFF-01</b> &nbsp;Créer un déploiement</span><span>→</span></a><a class="ligne" href="#AFF-03"><span><b>AFF-03</b> &nbsp;Affecter des ressources à une étape</span><span>→</span></a><a class="ligne" href="#CRA-04"><span><b>CRA-04</b> &nbsp;Viser, corriger et diffuser un CRA</span><span>→</span></a><a class="ligne" href="#RIDA-01"><span><b>RIDA-01</b> &nbsp;Créer et ouvrir un RIDA</span><span>→</span></a>
+<h3>Pour débuter</h3><a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>→</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>→</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>→</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 10</span></nav>
+</section>
+<section class="page" id="PRO-05">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"><a href="#PRO-04">◀ PRO-04</a> </span></nav>
+<div class="corps"><div class="ident">PRO-05</div><h1>Commencer ici : Super administrateur</h1><p class="meta"><span class="pastille sadm">Super administrateur</span></p>
+<p><b>Ce que vous voyez :</b> Ceux de l’administrateur, plus les réglages sensibles.</p><h3>Vos fiches clés</h3><a class="ligne" href="#ADM-01"><span><b>ADM-01</b> &nbsp;Gérer les comptes et les accès</span><span>→</span></a><a class="ligne" href="#ADM-02"><span><b>ADM-02</b> &nbsp;Régler la sécurité, la messagerie et les référentiels</span><span>→</span></a><a class="ligne" href="#AFF-06"><span><b>AFF-06</b> &nbsp;Sauvegarder la Roadmap</span><span>→</span></a>
+<h3>Pour débuter</h3><a class="ligne" href="#DEM-01"><span><b>DEM-01</b> &nbsp;Me connecter</span><span>→</span></a><a class="ligne" href="#DEM-02"><span><b>DEM-02</b> &nbsp;Comprendre les profils et les onglets visibles</span><span>→</span></a><a class="ligne" href="#DEM-03"><span><b>DEM-03</b> &nbsp;Me repérer : en-tête, applications, aide</span><span>→</span></a></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 11</span></nav>
+</section>
+<section class="page" id="chap-acc">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre ACC</div><h1>Accueil</h1><p>La synthèse du jour et de la semaine, et les accès rapides.</p>
+<a class="ligne" href="#ACC-01"><span><b>ACC-01</b> &nbsp;Lancer une action avec les accès rapides</span><span>SA A E U</span></a><a class="ligne" href="#ACC-02"><span><b>ACC-02</b> &nbsp;Repérer les ressources à pourvoir</span><span>SA A E U</span></a><a class="ligne" href="#ACC-03"><span><b>ACC-03</b> &nbsp;Savoir qui travaille aujourd’hui et cette semaine</span><span>SA A E U</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 12</span></nav>
+</section>
+<section class="page" id="ACC-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-acc">Chapitre : Accueil</a></span><span class="pas"><a href="#DEM-03">◀ DEM-03</a> <a href="#ACC-02">ACC-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">ACC-01</div><h1>Lancer une action avec les accès rapides</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Accueil › Accès rapides</p>
+
+<ol class="etapes"><li>Cliquez sur une <b>tuile</b> pour ouvrir directement la fonction.</li><li>Cliquez sur le bandeau <b>Accès rapides</b> pour replier ou déplier la rubrique.</li></ol>
+
+<figure><img src="captures/ACC-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> La fonction s’ouvre sur le bon écran.</div>
+<div class="carte att"><b>À savoir</b><ul><li>Seules les tuiles permises à votre profil sont affichées.</li><li>Les tuiles se réorganisent par glisser-déposer (ordre mémorisé par navigateur).</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#ACC-02"><b>ACC-02</b> Repérer les ressources à pourvoir</a> <i>·</i> <a href="#ACC-03"><b>ACC-03</b> Savoir qui travaille aujourd’hui et cette semaine</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 13</span></nav>
+</section>
+<section class="page" id="ACC-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-acc">Chapitre : Accueil</a></span><span class="pas"><a href="#ACC-01">◀ ACC-01</a> <a href="#ACC-03">ACC-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">ACC-02</div><h1>Repérer les ressources à pourvoir</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Accueil › Ressources à pourvoir (3 prochains mois)</p>
+
+<ol class="etapes"><li>Chaque ligne donne le SAMU, l’activité, ses dates et le nombre de ressources manquantes. Cliquez dessus pour ouvrir l’Aide à l’affectation.</li><li>Choisissez le <b>tri</b> : date, nom du SAMU ou chef de projet.</li></ol>
+
+<figure><img src="captures/ACC-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>« 1/4 » : une ressource affectée sur quatre nécessaires.</li><li>Les activités complètes n’apparaissent pas.</li><li>Le clic sur une ligne demande l’accès à l’Aide à l’affectation.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-03"><b>AFF-03</b> Affecter des ressources à une étape</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 14</span></nav>
+</section>
+<section class="page" id="ACC-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-acc">Chapitre : Accueil</a></span><span class="pas"><a href="#ACC-02">◀ ACC-02</a> <a href="#RES-01">RES-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">ACC-03</div><h1>Savoir qui travaille aujourd’hui et cette semaine</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Accueil › Aujourd’hui / Semaine en cours</p>
+
+<ol class="etapes"><li><b>Aujourd’hui</b> : experts disponibles, astreinte HO et événements du jour.</li><li><b>Semaine en cours</b> : tableau expert × jour et événements de la semaine.</li><li>Les flèches <b>‹ ›</b> passent à la semaine précédente ou suivante.</li></ol>
+
+<figure><img src="captures/ACC-03.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Un expert disponible sans affectation est indiqué « En attente d’affectation ».</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 15</span></nav>
+</section>
+<section class="page" id="chap-res">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre RES</div><h1>Ressources</h1><p>Les fiches des experts mis à disposition.</p>
+<a class="ligne" href="#RES-01"><span><b>RES-01</b> &nbsp;Consulter et ajouter une ressource</span><span>SA A</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 16</span></nav>
+</section>
+<section class="page" id="RES-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-res">Chapitre : Ressources</a></span><span class="pas"><a href="#ACC-03">◀ ACC-03</a> <a href="#PLA-01">PLA-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">RES-01</div><h1>Consulter et ajouter une ressource</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Ressources</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>Ressources</b>.</li><li>Dépliez <b>Ajouter une nouvelle ressource</b> et renseignez nom, prénom, trigramme, SAMU, taux de mise à disposition et date de début.</li><li>Cliquez sur un <b>en-tête de colonne</b> pour trier ; sur le nom d’un expert pour modifier sa fiche.</li></ol>
+
+<figure><img src="captures/RES-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> La ressource apparaît dans le tableau et dans la Planification.</div>
+<div class="carte att"><b>À savoir</b><ul><li>L’ES de rattachement est rempli depuis l’adresse de la localisation.</li><li>Un triangle d’avertissement sur le nom signale une anomalie (détail au survol).</li><li>Pour modifier l’astreinte HO, l’expert doit avoir un compte lié à sa ressource.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a> <i>·</i> <a href="#ADM-01"><b>ADM-01</b> Gérer les comptes et les accès</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 17</span></nav>
+</section>
+<section class="page" id="chap-pla">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre PLA</div><h1>Planification</h1><p>Le planning mensuel des experts, par demi-journées.</p>
+<a class="ligne" href="#PLA-01"><span><b>PLA-01</b> &nbsp;Lire le planning</span><span>SA A E U</span></a><a class="ligne" href="#PLA-02"><span><b>PLA-02</b> &nbsp;Changer de mois et ajuster l’affichage</span><span>SA A E U</span></a><a class="ligne" href="#PLA-03"><span><b>PLA-03</b> &nbsp;Saisir ou modifier une affectation</span><span>SA A E</span></a><a class="ligne" href="#PLA-04"><span><b>PLA-04</b> &nbsp;Rechercher des experts disponibles</span><span>SA A E U</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 18</span></nav>
+</section>
+<section class="page" id="PLA-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-pla">Chapitre : Planification</a></span><span class="pas"><a href="#RES-01">◀ RES-01</a> <a href="#PLA-02">PLA-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">PLA-01</div><h1>Lire le planning</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Planification</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>Planification</b>.</li><li>Dépliez la <b>Légende</b> pour lire les codes de disponibilité et d’affectation.</li><li>Chaque expert a trois lignes (disponibilité, affectation, localisation), chaque jour deux colonnes (AM et PM).</li></ol>
+
+<figure><img src="captures/PLA-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>La planification fait foi pour l’Aide à l’affectation.</li><li>La ligne des congés scolaires, jours fériés et événements reste visible quand vous descendez.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-02"><b>PLA-02</b> Changer de mois et ajuster l’affichage</a> <i>·</i> <a href="#PLA-03"><b>PLA-03</b> Saisir ou modifier une affectation</a> <i>·</i> <a href="#PLA-04"><b>PLA-04</b> Rechercher des experts disponibles</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 19</span></nav>
+</section>
+<section class="page" id="PLA-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-pla">Chapitre : Planification</a></span><span class="pas"><a href="#PLA-01">◀ PLA-01</a> <a href="#PLA-03">PLA-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">PLA-02</div><h1>Changer de mois et ajuster l’affichage</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Planification</p>
+
+<ol class="etapes"><li><b>Mois précédent</b> / <b>Mois suivant</b> pour naviguer.</li><li>Le <b>zoom</b> (− / +) agrandit ou réduit la grille ; <b>Reset</b> revient à 100 %.</li><li><b>Options d’affichage</b> : filtrer les experts disponibles pour l’ANS et les types d’événements.</li></ol>
+
+<figure><img src="captures/PLA-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Le bouton (−) devant un expert masque sa ligne ; « masqués » la rétablit.</li><li>Le filtre « Disponibles pour l’ANS » n’est pas mémorisé.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 20</span></nav>
+</section>
+<section class="page" id="PLA-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-pla">Chapitre : Planification</a></span><span class="pas"><a href="#PLA-02">◀ PLA-02</a> <a href="#PLA-04">PLA-04 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">PLA-03</div><h1>Saisir ou modifier une affectation</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span></p><p class="meta"><b>Où :</b> Planification › cellule</p>
+<div class="carte"><b>Avant de commencer.</b> Profil Administrateur, ou Expert pour son propre planning.</div>
+<ol class="etapes"><li>Cliquez sur la <b>cellule</b> du jour et de la demi-journée.</li><li>Choisissez le <b>code</b> voulu dans le panneau de saisie.</li></ol>
+
+<figure><img src="captures/PLA-03.jpg"></figure>
+<div class="carte ok"><b>Résultat attendu.</b> La cellule change immédiatement de couleur et d’icône.</div>
+<div class="carte att"><b>À savoir</b><ul><li>Pour une affectation SAMU, renseignez aussi la localisation (SAMU concerné).</li><li>Les profils Utilisateur et RH ne modifient pas le planning.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a> <i>·</i> <a href="#PLA-04"><b>PLA-04</b> Rechercher des experts disponibles</a> <i>·</i> <a href="#CRA-03"><b>CRA-03</b> Compléter et signer mon CRA</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 21</span></nav>
+</section>
+<section class="page" id="PLA-04">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-pla">Chapitre : Planification</a></span><span class="pas"><a href="#PLA-03">◀ PLA-03</a> <a href="#EVT-01">EVT-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">PLA-04</div><h1>Rechercher des experts disponibles</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> En-tête › loupe</p>
+
+<ol class="etapes"><li>Cliquez sur la <b>loupe</b> de l’en-tête.</li><li>Choisissez experts, période, disponibilités, affectations et localisations (Ctrl ou Cmd pour plusieurs choix), puis lancez la recherche.</li></ol>
+
+<figure><img src="captures/PLA-04.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> Les résultats sont regroupés par expert.</div>
+
+<p class="voir"><b>Voir aussi :</b> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 22</span></nav>
+</section>
+<section class="page" id="chap-evt">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre EVT</div><h1>Événements et cartographie</h1><p>Créer, filtrer et visualiser les événements.</p>
+<a class="ligne" href="#EVT-01"><span><b>EVT-01</b> &nbsp;Créer un événement</span><span>SA A E U</span></a><a class="ligne" href="#EVT-02"><span><b>EVT-02</b> &nbsp;Filtrer, exporter et cartographier les événements</span><span>SA A E U</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 23</span></nav>
+</section>
+<section class="page" id="EVT-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-evt">Chapitre : Événements et cartographie</a></span><span class="pas"><a href="#PLA-04">◀ PLA-04</a> <a href="#EVT-02">EVT-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">EVT-01</div><h1>Créer un événement</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Événements / Cartographie › Ajouter / Modifier un événement</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>Événements / Cartographie</b>.</li><li>Dépliez <b>Ajouter / Modifier un événement</b> : choisissez le type, les dates, la localisation et les participants, vérifiez l’aperçu, puis enregistrez.</li></ol>
+
+<figure><img src="captures/EVT-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> L’événement apparaît dans la liste et sur la ligne des événements du planning.</div>
+<div class="carte att"><b>À savoir</b><ul><li>La couleur et l’icône dépendent du type choisi.</li><li>Seuls les experts disponibles sur la période sont proposés comme participants.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#EVT-02"><b>EVT-02</b> Filtrer, exporter et cartographier les événements</a> <i>·</i> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 24</span></nav>
+</section>
+<section class="page" id="EVT-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-evt">Chapitre : Événements et cartographie</a></span><span class="pas"><a href="#EVT-01">◀ EVT-01</a> <a href="#TRIP-01">TRIP-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">EVT-02</div><h1>Filtrer, exporter et cartographier les événements</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> Événements / Cartographie</p>
+
+<ol class="etapes"><li><b>Filtrez</b> par type, localisation, participant ou dates ; basculez entre Accordéon et Tableau.</li><li>Exportez la liste en <b>CSV</b> ou <b>HTML</b>.</li><li>Ouvrez la <b>Carte des Événements / Déplacements</b>.</li><li><b>Rechercher les doublons</b> (administrateurs) : conserver une occurrence puis fusionner.</li></ol>
+
+<figure><img src="captures/EVT-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>La fusion supprime les doublons et ajoute leurs participants à l’événement conservé.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#EVT-01"><b>EVT-01</b> Créer un événement</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 25</span></nav>
+</section>
+<section class="page" id="chap-trip">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre TRIP</div><h1>SAMU-SAS TripAdVisor</h1><p>Les bonnes adresses partagées autour de chaque SAMU-SAS.</p>
+<a class="ligne" href="#TRIP-01"><span><b>TRIP-01</b> &nbsp;Trouver ou ajouter une bonne adresse</span><span>SA A E U R</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 26</span></nav>
+</section>
+<section class="page" id="TRIP-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-trip">Chapitre : SAMU-SAS TripAdVisor</a></span><span class="pas"><a href="#EVT-02">◀ EVT-02</a> <a href="#CRA-01">CRA-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">TRIP-01</div><h1>Trouver ou ajouter une bonne adresse</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> SAMU-SAS TripAdVisor</p>
+
+<ol class="etapes"><li>Filtrez par <b>SAMU-SAS</b>, typologie, créateur ou texte libre.</li><li>Cliquez sur la pastille d’un SAMU-SAS sur la <b>carte</b> pour voir ses lieux.</li><li><b>Ajouter un lieu</b> : rattachement, typologie, nom (des suggestions apparaissent après 3 lettres), commentaire et note.</li></ol>
+
+<figure><img src="captures/TRIP-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Tout le monde note (1 à 5 étoiles) et commente.</li><li>Seuls le créateur d’un lieu ou un administrateur le modifient ou le suppriment.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#ACC-01"><b>ACC-01</b> Lancer une action avec les accès rapides</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 27</span></nav>
+</section>
+<section class="page" id="chap-cra">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre CRA</div><h1>Compte rendu d’activité</h1><p>Le récapitulatif mensuel des astreintes et heures non ouvrées : préparation, signature, visas, diffusion.</p>
+<a class="ligne" href="#CRA-01"><span><b>CRA-01</b> &nbsp;Lancer un CRA</span><span>SA A</span></a><a class="ligne" href="#CRA-02"><span><b>CRA-02</b> &nbsp;Comprendre le circuit de validation</span><span>SA A E R</span></a><a class="ligne" href="#CRA-03"><span><b>CRA-03</b> &nbsp;Compléter et signer mon CRA</span><span>E</span></a><a class="ligne" href="#CRA-04"><span><b>CRA-04</b> &nbsp;Viser, corriger et diffuser un CRA</span><span>SA A</span></a><a class="ligne" href="#CRA-05"><span><b>CRA-05</b> &nbsp;Consulter les CRA diffusés (RH)</span><span>R</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 28</span></nav>
+</section>
+<section class="page" id="CRA-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-cra">Chapitre : Compte rendu d’activité</a></span><span class="pas"><a href="#TRIP-01">◀ TRIP-01</a> <a href="#CRA-02">CRA-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">CRA-01</div><h1>Lancer un CRA</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> CRA › CRA à lancer</p>
+
+<ol class="etapes"><li>Choisissez l’<b>expert</b>.</li><li>Choisissez le <b>mois</b>.</li><li>Cliquez sur <b>Lancer le CRA</b>.</li></ol>
+
+<figure><img src="captures/CRA-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> Le CRA apparaît dans « CRA en cours de traitement », au statut « À compléter ».</div>
+
+<p class="voir"><b>Voir aussi :</b> <a href="#CRA-03"><b>CRA-03</b> Compléter et signer mon CRA</a> <i>·</i> <a href="#CRA-04"><b>CRA-04</b> Viser, corriger et diffuser un CRA</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 29</span></nav>
+</section>
+<section class="page" id="CRA-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-cra">Chapitre : Compte rendu d’activité</a></span><span class="pas"><a href="#CRA-01">◀ CRA-01</a> <a href="#CRA-03">CRA-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">CRA-02</div><h1>Comprendre le circuit de validation</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> CRA</p>
+
+<ol class="etapes"><li>Le CRA avance de l’expert aux deux viseurs, puis est diffusé par l’administrateur aux destinataires RH.</li></ol>
+<table><tr><th>Statut</th><th>Qui agit ensuite</th></tr><tr><td>À compléter</td><td>L’expert complète, signe et soumet.</td></tr><tr><td>Soumis</td><td>Premier viseur : viser ou refuser.</td></tr><tr><td>Visé N1</td><td>Second viseur : viser ou refuser.</td></tr><tr><td>Visé N2</td><td>Administrateur : diffuser.</td></tr><tr><td>Diffusé</td><td>E-mails envoyés ; renvoi possible en cas d’échec.</td></tr></table>
+
+
+<div class="carte att"><b>À savoir</b><ul><li>Un refus exige un commentaire : le CRA revient « À compléter » et l’expert est prévenu par e-mail.</li><li>Après Visé N2 ou Diffusé, plus aucune modification.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#CRA-03"><b>CRA-03</b> Compléter et signer mon CRA</a> <i>·</i> <a href="#CRA-04"><b>CRA-04</b> Viser, corriger et diffuser un CRA</a> <i>·</i> <a href="#CRA-05"><b>CRA-05</b> Consulter les CRA diffusés (RH)</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 30</span></nav>
+</section>
+<section class="page" id="CRA-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-cra">Chapitre : Compte rendu d’activité</a></span><span class="pas"><a href="#CRA-02">◀ CRA-02</a> <a href="#CRA-04">CRA-04 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">CRA-03</div><h1>Compléter et signer mon CRA</h1>
+<p class="meta"><span class="pastille exp">Expert Métier</span></p><p class="meta"><b>Où :</b> CRA › mon CRA</p>
+<div class="carte"><b>Avant de commencer.</b> Un CRA lancé à votre nom (statut « À compléter »).</div>
+<ol class="etapes"><li>Ouvrez l’onglet <b>CRA</b> puis votre CRA du mois.</li><li>Ajoutez vos lignes, ou pour une MAD volante utilisez <b>Collecter depuis la planification</b>.</li><li>Vérifiez, puis <b>signez et soumettez</b>. Sans activité : « Rien à déclarer ».</li></ol>
+
+<figure><img src="captures/CRA-03.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Un bandeau bleu signale un CRA modifié par un administrateur : vérifiez-le avant de soumettre.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#CRA-02"><b>CRA-02</b> Comprendre le circuit de validation</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 31</span></nav>
+</section>
+<section class="page" id="CRA-04">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-cra">Chapitre : Compte rendu d’activité</a></span><span class="pas"><a href="#CRA-03">◀ CRA-03</a> <a href="#CRA-05">CRA-05 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">CRA-04</div><h1>Viser, corriger et diffuser un CRA</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> CRA › CRA en cours de traitement</p>
+
+<ol class="etapes"><li>Ouvrez un CRA de <b>CRA en cours de traitement</b> : visez ou refusez.</li><li>Pour corriger un CRA soumis ou visé N1 : <b>Corriger ce CRA</b> (les validations sont remises à zéro).</li><li>Au statut Visé N2, diffusez depuis le bloc <b>CRA en attente de diffusion</b>.</li></ol>
+
+<figure><img src="captures/CRA-04.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Vous ne soumettez jamais un CRA à la place de l’expert : utilisez « Renvoyer à l’expert pour vérification ».</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#CRA-02"><b>CRA-02</b> Comprendre le circuit de validation</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 32</span></nav>
+</section>
+<section class="page" id="CRA-05">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-cra">Chapitre : Compte rendu d’activité</a></span><span class="pas"><a href="#CRA-04">◀ CRA-04</a> <a href="#AST-01">AST-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">CRA-05</div><h1>Consulter les CRA diffusés (RH)</h1>
+<p class="meta"><span class="pastille rh">RH</span></p><p class="meta"><b>Où :</b> CRA › CRA signés</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>CRA</b>.</li><li>Dépliez <b>CRA signés</b> et ouvrez un CRA pour voir son PDF et le tableau de diffusion.</li></ol>
+
+<figure><img src="captures/CRA-05.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Le profil RH consulte en lecture seule : pas de renvoi d’e-mail.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#CRA-02"><b>CRA-02</b> Comprendre le circuit de validation</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 33</span></nav>
+</section>
+<section class="page" id="chap-ast">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre AST</div><h1>Astreintes</h1><p>Le planning des astreintes en heures ouvrées (HO) et non ouvrées (HNO).</p>
+<a class="ligne" href="#AST-01"><span><b>AST-01</b> &nbsp;Gérer les astreintes HO</span><span>SA A E</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 34</span></nav>
+</section>
+<section class="page" id="AST-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-ast">Chapitre : Astreintes</a></span><span class="pas"><a href="#CRA-05">◀ CRA-05</a> <a href="#AFF-01">AFF-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AST-01</div><h1>Gérer les astreintes HO</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span></p><p class="meta"><b>Où :</b> Astreintes › Gestion des astreintes HO</p>
+
+<ol class="etapes"><li>Ouvrez <b>Gestion des astreintes HO</b> ; les flèches changent de mois.</li><li>Cliquez sur une demi-journée : l’expert s’inscrit ou se retire ; l’administrateur choisit les experts.</li><li>La ligne <b>ANS</b> désigne l’astreinte ANS du jour.</li><li>Cliquez sur <b>Enregistrer</b> et confirmez la liste des changements.</li></ol>
+
+<figure><img src="captures/AST-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Rouge : à pourvoir ; vert clair : un expert ; vert : deux ou plus.</li><li>Un expert ne modifie ni les semaines passées ni les inscriptions des autres.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#DEM-02"><b>DEM-02</b> Comprendre les profils et les onglets visibles</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 35</span></nav>
+</section>
+<section class="page" id="chap-aff">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre AFF</div><h1>Aide à l’affectation opérationnelle</h1><p>Préparer et suivre les déploiements de SAMU : phases, étapes, ressources, ateliers et formations.</p>
+<a class="ligne" href="#AFF-01"><span><b>AFF-01</b> &nbsp;Créer un déploiement</span><span>SA A</span></a><a class="ligne" href="#AFF-02"><span><b>AFF-02</b> &nbsp;Lire le planning des déploiements</span><span>SA A</span></a><a class="ligne" href="#AFF-03"><span><b>AFF-03</b> &nbsp;Affecter des ressources à une étape</span><span>SA A</span></a><a class="ligne" href="#AFF-04"><span><b>AFF-04</b> &nbsp;Récupérer les dates depuis Asana</span><span>SA A</span></a><a class="ligne" href="#AFF-05"><span><b>AFF-05</b> &nbsp;Afficher, imprimer et exporter la Roadmap</span><span>SA A</span></a><a class="ligne" href="#AFF-06"><span><b>AFF-06</b> &nbsp;Sauvegarder la Roadmap</span><span>SA A</span></a><a class="ligne" href="#AFF-07"><span><b>AFF-07</b> &nbsp;Planifier les ateliers métier</span><span>SA A</span></a><a class="ligne" href="#AFF-08"><span><b>AFF-08</b> &nbsp;Planifier les formations présentielles</span><span>SA A</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 36</span></nav>
+</section>
+<section class="page" id="AFF-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AST-01">◀ AST-01</a> <a href="#AFF-02">AFF-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-01</div><h1>Créer un déploiement</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Applications › Aide à l’affectation › Administration</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>Administration</b> de l’application.</li><li>Cliquez sur <b>Nouveau déploiement</b> : SAMU, chef de projet, date de début, phases et étapes avec leur nombre de ressources.</li><li>Modifiez, consultez l’historique ou supprimez avec les icônes de la ligne.</li></ol>
+
+<figure><img src="captures/AFF-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> Le déploiement apparaît dans le planning des déploiements.</div>
+<div class="carte att"><b>À savoir</b><ul><li>Les champs manquants sont listés en bas de fenêtre et surlignés.</li><li>La suppression d’un déploiement lié à des événements demande toujours confirmation.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-02"><b>AFF-02</b> Lire le planning des déploiements</a> <i>·</i> <a href="#AFF-04"><b>AFF-04</b> Récupérer les dates depuis Asana</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 37</span></nav>
+</section>
+<section class="page" id="AFF-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-01">◀ AFF-01</a> <a href="#AFF-03">AFF-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-02</div><h1>Lire le planning des déploiements</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Aide à l’affectation › Planning des déploiements</p>
+
+<ol class="etapes"><li>La <b>légende</b> explique les couleurs ; un clic masque ou affiche une rubrique.</li><li>Triez par <b>SAMU</b>, chef de projet ou mise en service.</li><li>Changez l’échelle : <b>Jour</b> ou <b>Semaine</b> ; <b>Aujourd’hui</b> recentre.</li><li>Limitez la <b>Période affichée</b> si besoin.</li></ol>
+
+<figure><img src="captures/AFF-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Survolez une barre : dates, ressources affectées et prévues.</li><li>Le bouton (−) d’une ligne la retire de l’affichage sans rien supprimer.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-03"><b>AFF-03</b> Affecter des ressources à une étape</a> <i>·</i> <a href="#AFF-04"><b>AFF-04</b> Récupérer les dates depuis Asana</a> <i>·</i> <a href="#AFF-05"><b>AFF-05</b> Afficher, imprimer et exporter la Roadmap</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 38</span></nav>
+</section>
+<section class="page" id="AFF-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-02">◀ AFF-02</a> <a href="#AFF-04">AFF-04 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-03</div><h1>Affecter des ressources à une étape</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Planning des déploiements › barre d’une étape</p>
+
+<ol class="etapes"><li>Cliquez sur la <b>barre</b> d’une étape (visite métier, VFT, formation…).</li><li>Cliquez sur la case d’un expert pour chaque <b>journée</b> : un clic = en attente de confirmation, deux clics = confirmé, trois = libre.</li><li>Cliquez sur <b>Enregistrer</b> ; <b>Synchroniser</b> reporte les affectations vers la planification et l’événement.</li></ol>
+
+<figure><img src="captures/AFF-03.jpg"></figure>
+<div class="carte ok"><b>Résultat attendu.</b> Le compteur de l’étape est à jour ; les journées confirmées sont portées au planning des experts.</div>
+<div class="carte att"><b>À savoir</b><ul><li>Une journée « en attente » ne change pas la planification et n’est pas comptée.</li><li>Un expert déjà affecté à un autre SAMU sur la période est bloqué : désaffectez-le d’abord.</li><li>Les pastilles sous chaque nom indiquent la disponibilité lue dans la planification.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-02"><b>AFF-02</b> Lire le planning des déploiements</a> <i>·</i> <a href="#PLA-01"><b>PLA-01</b> Lire le planning</a> <i>·</i> <a href="#ACC-02"><b>ACC-02</b> Repérer les ressources à pourvoir</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 39</span></nav>
+</section>
+<section class="page" id="AFF-04">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-03">◀ AFF-03</a> <a href="#AFF-05">AFF-05 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-04</div><h1>Récupérer les dates depuis Asana</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Aide à l’affectation › Administration</p>
+<div class="carte"><b>Avant de commencer.</b> Connexion Asana configurée (application principale › Administration › Gestion des API), ou un export CSV du projet.</div>
+<ol class="etapes"><li><b>Importer depuis Asana</b> : choisissez le fichier CSV du projet.</li><li>Ou <b>Tout rafraîchir depuis Asana</b> avec la connexion directe.</li><li>Contrôlez l’<b>aperçu</b> et cochez les lignes à appliquer.</li></ol>
+
+<figure><img src="captures/AFF-04.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Une valeur modifiée dans l’application et dans Asana n’est jamais écrasée : la fenêtre des conflits vous laisse choisir.</li><li>Chef de projet, périodes de gel et nombre de ressources sont conservés.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-01"><b>AFF-01</b> Créer un déploiement</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 40</span></nav>
+</section>
+<section class="page" id="AFF-05">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-04">◀ AFF-04</a> <a href="#AFF-06">AFF-06 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-05</div><h1>Afficher, imprimer et exporter la Roadmap</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Planning des déploiements › Roadmap / Imprimer / Exporter</p>
+
+<ol class="etapes"><li>Cliquez sur <b>Roadmap</b> pour la synthèse des jalons.</li><li>Ou <b>Imprimer / Exporter</b> pour le planning : période, échelle, format, contenu.</li><li>Exportez en <b>PDF</b> ou en <b>PowerPoint</b>.</li></ol>
+
+<figure><img src="captures/AFF-05.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>L’aperçu correspond à ce qui sera imprimé ou exporté.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-06"><b>AFF-06</b> Sauvegarder la Roadmap</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 41</span></nav>
+</section>
+<section class="page" id="AFF-06">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-05">◀ AFF-05</a> <a href="#AFF-07">AFF-07 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-06</div><h1>Sauvegarder la Roadmap</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Planning des déploiements › Roadmap</p>
+<div class="carte"><b>Avant de commencer.</b> La sauvegarde se fait uniquement depuis l’application Aide à l’affectation, pas depuis la tuile de l’Accueil.</div>
+<ol class="etapes"><li>Ouvrez la fenêtre <b>Roadmap</b> et réglez l’aperçu.</li><li>Cliquez sur <b>Sauvegarde de la roadmap</b> et patientez.</li><li>Retrouvez les fichiers dans <b>Administration › Historique des Roadmap</b> (PDF, PowerPoint, suppression).</li></ol>
+
+<figure><img src="captures/AFF-06.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+<div class="carte ok"><b>Résultat attendu.</b> « Roadmap sauvegardée : nom du fichier (PDF et PowerPoint). »</div>
+<div class="carte att"><b>À savoir</b><ul><li>La poubelle de l’historique supprime définitivement la ligne et les deux fichiers.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-05"><b>AFF-05</b> Afficher, imprimer et exporter la Roadmap</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 42</span></nav>
+</section>
+<section class="page" id="AFF-07">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-06">◀ AFF-06</a> <a href="#AFF-08">AFF-08 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-07</div><h1>Planifier les ateliers métier</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Aide à l’affectation › Planification des ateliers métier</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet des <b>ateliers métier</b>.</li><li><b>Simulation</b> : SAMU, date de mise en production, nombre d’ateliers et zone de vacances.</li><li>Enregistrez le rétroplanning puis diffusez le calendrier par e-mail.</li></ol>
+
+<figure><img src="captures/AFF-07.jpg"></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Une date tombant un week-end ou en vacances est reculée au dernier jour ouvré.</li><li>Les jours fériés ne sont pas pris en compte.</li><li>Seuls les administrateurs enregistrent et diffusent.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-08"><b>AFF-08</b> Planifier les formations présentielles</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 43</span></nav>
+</section>
+<section class="page" id="AFF-08">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-aff">Chapitre : Aide à l’affectation opérationnelle</a></span><span class="pas"><a href="#AFF-07">◀ AFF-07</a> <a href="#RIDA-01">RIDA-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">AFF-08</div><h1>Planifier les formations présentielles</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Aide à l’affectation › Planification des formations présentielles</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet des <b>formations présentielles</b>.</li><li>Indiquez SAMU, première semaine, effectifs, salles et experts métier.</li><li>Comparez les trois plannings puis cliquez sur <b>Retenir ce planning</b>.</li></ol>
+
+<figure><img src="captures/AFF-08.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Une séquence se déplace par glisser-déposer ; un clic ouvre son contenu.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#AFF-07"><b>AFF-07</b> Planifier les ateliers métier</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 44</span></nav>
+</section>
+<section class="page" id="chap-rida">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre RIDA</div><h1>RIDA</h1><p>Relevé d’Informations, Décisions, Actions : un RIDA par projet de déploiement ou sujet transverse.</p>
+<a class="ligne" href="#RIDA-01"><span><b>RIDA-01</b> &nbsp;Créer et ouvrir un RIDA</span><span>SA A</span></a><a class="ligne" href="#RIDA-02"><span><b>RIDA-02</b> &nbsp;Suivre et mettre à jour les lignes</span><span>SA A E U</span></a><a class="ligne" href="#RIDA-03"><span><b>RIDA-03</b> &nbsp;Exporter, envoyer par mail et mettre à jour Asana</span><span>SA A E U</span></a><a class="ligne" href="#RIDA-04"><span><b>RIDA-04</b> &nbsp;Relancer un porteur</span><span>SA A E U</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 45</span></nav>
+</section>
+<section class="page" id="RIDA-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-rida">Chapitre : RIDA</a></span><span class="pas"><a href="#AFF-08">◀ AFF-08</a> <a href="#RIDA-02">RIDA-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">RIDA-01</div><h1>Créer et ouvrir un RIDA</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Applications › RIDA › Liste des RIDA</p>
+<div class="carte"><b>Avant de commencer.</b> L’accès à l’application RIDA doit être attribué à votre compte.</div>
+<ol class="etapes"><li>Saisissez le <b>nom</b> du nouveau RIDA et son type.</li><li>Cliquez sur <b>Créer</b>.</li><li>Cliquez sur son nom dans la liste pour l’ouvrir.</li></ol>
+
+<figure><img src="captures/RIDA-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Seul l’administrateur crée et supprime un RIDA ; la suppression est définitive.</li><li>L’icône œil masque un RIDA de votre liste sans rien supprimer.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#RIDA-02"><b>RIDA-02</b> Suivre et mettre à jour les lignes</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 46</span></nav>
+</section>
+<section class="page" id="RIDA-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-rida">Chapitre : RIDA</a></span><span class="pas"><a href="#RIDA-01">◀ RIDA-01</a> <a href="#RIDA-03">RIDA-03 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">RIDA-02</div><h1>Suivre et mettre à jour les lignes</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> RIDA › un RIDA</p>
+<div class="carte"><b>Avant de commencer.</b> Accès à l’application RIDA.</div>
+<ol class="etapes"><li>Modifiez directement les <b>cellules</b> : l’enregistrement est automatique.</li><li>Utilisez la recherche, les filtres, le tri (Maj + clic pour plusieurs colonnes) et les <b>Vues</b>.</li><li>L’icône bulle ouvre le détail : description, commentaires, historique.</li></ol>
+
+<figure><img src="captures/RIDA-02.jpg"></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Les 5 dernières modifications d’une ligne peuvent être annulées.</li><li>Les notes internes ANS ne sont jamais exportées sauf case explicite.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#RIDA-03"><b>RIDA-03</b> Exporter, envoyer par mail et mettre à jour Asana</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 47</span></nav>
+</section>
+<section class="page" id="RIDA-03">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-rida">Chapitre : RIDA</a></span><span class="pas"><a href="#RIDA-02">◀ RIDA-02</a> <a href="#RIDA-04">RIDA-04 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">RIDA-03</div><h1>Exporter, envoyer par mail et mettre à jour Asana</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> RIDA › Liste des RIDA</p>
+
+<ol class="etapes"><li><b>Excel</b> : un onglet par RIDA, depuis la liste ou le tableau.</li><li><b>Mail</b> : modèle modifiable, destinataires et aperçu.</li><li><b>Mettre à jour ASANA</b> : lancez l’aperçu, puis envoyez.</li></ol>
+
+<figure><img src="captures/RIDA-03.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>La synchronisation va de l’application vers Asana, jamais l’inverse.</li><li>Aucun courriel n’est envoyé automatiquement.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#RIDA-02"><b>RIDA-02</b> Suivre et mettre à jour les lignes</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 48</span></nav>
+</section>
+<section class="page" id="RIDA-04">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-rida">Chapitre : RIDA</a></span><span class="pas"><a href="#RIDA-03">◀ RIDA-03</a> <a href="#ADM-01">ADM-01 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">RIDA-04</div><h1>Relancer un porteur</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span><span class="pastille exp">Expert Métier</span><span class="pastille usr">Utilisateur</span></p><p class="meta"><b>Où :</b> RIDA › Par porteur</p>
+
+<ol class="etapes"><li>Ouvrez l’onglet <b>Par porteur</b> : actions ouvertes et mentions non traitées.</li><li><b>Relancer</b> prépare un mail unique avec les actions du porteur.</li></ol>
+
+<figure><img src="captures/RIDA-04.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+
+<p class="voir"><b>Voir aussi :</b> <a href="#RIDA-03"><b>RIDA-03</b> Exporter, envoyer par mail et mettre à jour Asana</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 49</span></nav>
+</section>
+<section class="page" id="chap-adm">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><div class="chap"><div class="k">Chapitre ADM</div><h1>Administration</h1><p>Comptes, localisations et réglages de la plateforme.</p>
+<a class="ligne" href="#ADM-01"><span><b>ADM-01</b> &nbsp;Gérer les comptes et les accès</span><span>SA A</span></a><a class="ligne" href="#ADM-02"><span><b>ADM-02</b> &nbsp;Régler la sécurité, la messagerie et les référentiels</span><span>SA</span></a>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 50</span></nav>
+</section>
+<section class="page" id="ADM-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-adm">Chapitre : Administration</a></span><span class="pas"><a href="#RIDA-04">◀ RIDA-04</a> <a href="#ADM-02">ADM-02 ▶</a></span></nav>
+<div class="corps">
+<div class="ident">ADM-01</div><h1>Gérer les comptes et les accès</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span><span class="pastille adm">Administrateur</span></p><p class="meta"><b>Où :</b> Administration</p>
+
+<ol class="etapes"><li><b>Gestion des utilisateurs</b> : créer, modifier, désactiver ; attribuer les profils et droits.</li><li><b>Configuration des accès aux applications</b> : un compte à la fois.</li><li><b>Configuration de l’accès aux onglets</b> : cocher par profil puis enregistrer.</li></ol>
+
+<figure><img src="captures/ADM-01.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Les changements d’onglets s’appliquent à la prochaine connexion ou au changement de profil.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#ADM-02"><b>ADM-02</b> Régler la sécurité, la messagerie et les référentiels</a> <i>·</i> <a href="#ANX-01"><b>ANX-01</b> Matrice des profils et des fiches</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 51</span></nav>
+</section>
+<section class="page" id="ADM-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a><i>·</i><a href="#chap-adm">Chapitre : Administration</a></span><span class="pas"><a href="#ADM-01">◀ ADM-01</a> </span></nav>
+<div class="corps">
+<div class="ident">ADM-02</div><h1>Régler la sécurité, la messagerie et les référentiels</h1>
+<p class="meta"><span class="pastille sadm">Super administrateur</span></p><p class="meta"><b>Où :</b> Administration</p>
+
+<ol class="etapes"><li><b>Configuration Email (SMTP)</b> : serveur d’envoi.</li><li><b>Authentification à deux facteurs</b> : profils concernés et fréquence.</li><li><b>Localisation</b> : SAMU et établissements avec coordonnées.</li><li><b>Automatisations et rappels</b> : envois planifiés.</li></ol>
+
+<figure><img src="captures/ADM-02.jpg"><figcaption>Les repères rouges reprennent les numéros des étapes.</figcaption></figure>
+
+<div class="carte att"><b>À savoir</b><ul><li>Port 465 : SSL ; port 587 ou autre : STARTTLS.</li><li>La restauration d’un dump remplace toutes les données.</li></ul></div>
+<p class="voir"><b>Voir aussi :</b> <a href="#ADM-01"><b>ADM-01</b> Gérer les comptes et les accès</a></p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 52</span></nav>
+</section>
+<section class="page" id="index">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> </span></nav>
+<div class="corps"><h1>Index alphabétique des fiches</h1><div class="index"><a class="ligne" href="#AFF-03"><span>Affecter des ressources à une étape</span><span>AFF-03</span></a><a class="ligne" href="#AFF-05"><span>Afficher, imprimer et exporter la Roadmap</span><span>AFF-05</span></a><a class="ligne" href="#PLA-02"><span>Changer de mois et ajuster l’affichage</span><span>PLA-02</span></a><a class="ligne" href="#CRA-03"><span>Compléter et signer mon CRA</span><span>CRA-03</span></a><a class="ligne" href="#CRA-02"><span>Comprendre le circuit de validation</span><span>CRA-02</span></a><a class="ligne" href="#DEM-02"><span>Comprendre les profils et les onglets visibles</span><span>DEM-02</span></a><a class="ligne" href="#RES-01"><span>Consulter et ajouter une ressource</span><span>RES-01</span></a><a class="ligne" href="#CRA-05"><span>Consulter les CRA diffusés (RH)</span><span>CRA-05</span></a><a class="ligne" href="#RIDA-01"><span>Créer et ouvrir un RIDA</span><span>RIDA-01</span></a><a class="ligne" href="#AFF-01"><span>Créer un déploiement</span><span>AFF-01</span></a><a class="ligne" href="#EVT-01"><span>Créer un événement</span><span>EVT-01</span></a><a class="ligne" href="#RIDA-03"><span>Exporter, envoyer par mail et mettre à jour Asana</span><span>RIDA-03</span></a><a class="ligne" href="#EVT-02"><span>Filtrer, exporter et cartographier les événements</span><span>EVT-02</span></a><a class="ligne" href="#AST-01"><span>Gérer les astreintes HO</span><span>AST-01</span></a><a class="ligne" href="#ADM-01"><span>Gérer les comptes et les accès</span><span>ADM-01</span></a><a class="ligne" href="#CRA-01"><span>Lancer un CRA</span><span>CRA-01</span></a><a class="ligne" href="#ACC-01"><span>Lancer une action avec les accès rapides</span><span>ACC-01</span></a><a class="ligne" href="#PLA-01"><span>Lire le planning</span><span>PLA-01</span></a><a class="ligne" href="#AFF-02"><span>Lire le planning des déploiements</span><span>AFF-02</span></a><a class="ligne" href="#DEM-01"><span>Me connecter</span><span>DEM-01</span></a><a class="ligne" href="#DEM-03"><span>Me repérer : en-tête, applications, aide</span><span>DEM-03</span></a><a class="ligne" href="#AFF-07"><span>Planifier les ateliers métier</span><span>AFF-07</span></a><a class="ligne" href="#AFF-08"><span>Planifier les formations présentielles</span><span>AFF-08</span></a><a class="ligne" href="#PLA-04"><span>Rechercher des experts disponibles</span><span>PLA-04</span></a><a class="ligne" href="#AFF-04"><span>Récupérer les dates depuis Asana</span><span>AFF-04</span></a><a class="ligne" href="#ADM-02"><span>Régler la sécurité, la messagerie et les référentiels</span><span>ADM-02</span></a><a class="ligne" href="#RIDA-04"><span>Relancer un porteur</span><span>RIDA-04</span></a><a class="ligne" href="#ACC-02"><span>Repérer les ressources à pourvoir</span><span>ACC-02</span></a><a class="ligne" href="#PLA-03"><span>Saisir ou modifier une affectation</span><span>PLA-03</span></a><a class="ligne" href="#AFF-06"><span>Sauvegarder la Roadmap</span><span>AFF-06</span></a><a class="ligne" href="#ACC-03"><span>Savoir qui travaille aujourd’hui et cette semaine</span><span>ACC-03</span></a><a class="ligne" href="#RIDA-02"><span>Suivre et mettre à jour les lignes</span><span>RIDA-02</span></a><a class="ligne" href="#TRIP-01"><span>Trouver ou ajouter une bonne adresse</span><span>TRIP-01</span></a><a class="ligne" href="#CRA-04"><span>Viser, corriger et diffuser un CRA</span><span>CRA-04</span></a></div></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 53</span></nav>
+</section>
+<section class="page" id="ANX-01">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"> <a href="#ANX-02">ANX-02 ▶</a></span></nav>
+<div class="corps"><div class="ident">ANX-01</div><h1>Matrice des profils et des fiches</h1><table class="matrice"><tr><th>Fiche</th><th>SA</th><th>A</th><th>E</th><th>U</th><th>R</th></tr>
+<tr><td><a href="#DEM-01"><b>DEM-01</b> Me connecter</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr><tr><td><a href="#DEM-02"><b>DEM-02</b> Comprendre les profils et les onglets visibles</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr><tr><td><a href="#DEM-03"><b>DEM-03</b> Me repérer : en-tête, applications, aide</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr><tr><td><a href="#ACC-01"><b>ACC-01</b> Lancer une action avec les accès rapides</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#ACC-02"><b>ACC-02</b> Repérer les ressources à pourvoir</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#ACC-03"><b>ACC-03</b> Savoir qui travaille aujourd’hui et cette semaine</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#RES-01"><b>RES-01</b> Consulter et ajouter une ressource</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#PLA-01"><b>PLA-01</b> Lire le planning</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#PLA-02"><b>PLA-02</b> Changer de mois et ajuster l’affichage</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#PLA-03"><b>PLA-03</b> Saisir ou modifier une affectation</a></td><td>●</td><td>●</td><td>●</td><td></td><td></td></tr><tr><td><a href="#PLA-04"><b>PLA-04</b> Rechercher des experts disponibles</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#EVT-01"><b>EVT-01</b> Créer un événement</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#EVT-02"><b>EVT-02</b> Filtrer, exporter et cartographier les événements</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#TRIP-01"><b>TRIP-01</b> Trouver ou ajouter une bonne adresse</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr><tr><td><a href="#CRA-01"><b>CRA-01</b> Lancer un CRA</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#CRA-02"><b>CRA-02</b> Comprendre le circuit de validation</a></td><td>●</td><td>●</td><td>●</td><td></td><td>●</td></tr><tr><td><a href="#CRA-03"><b>CRA-03</b> Compléter et signer mon CRA</a></td><td></td><td></td><td>●</td><td></td><td></td></tr><tr><td><a href="#CRA-04"><b>CRA-04</b> Viser, corriger et diffuser un CRA</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#CRA-05"><b>CRA-05</b> Consulter les CRA diffusés (RH)</a></td><td></td><td></td><td></td><td></td><td>●</td></tr><tr><td><a href="#AST-01"><b>AST-01</b> Gérer les astreintes HO</a></td><td>●</td><td>●</td><td>●</td><td></td><td></td></tr><tr><td><a href="#AFF-01"><b>AFF-01</b> Créer un déploiement</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-02"><b>AFF-02</b> Lire le planning des déploiements</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-03"><b>AFF-03</b> Affecter des ressources à une étape</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-04"><b>AFF-04</b> Récupérer les dates depuis Asana</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-05"><b>AFF-05</b> Afficher, imprimer et exporter la Roadmap</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-06"><b>AFF-06</b> Sauvegarder la Roadmap</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-07"><b>AFF-07</b> Planifier les ateliers métier</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#AFF-08"><b>AFF-08</b> Planifier les formations présentielles</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#RIDA-01"><b>RIDA-01</b> Créer et ouvrir un RIDA</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#RIDA-02"><b>RIDA-02</b> Suivre et mettre à jour les lignes</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#RIDA-03"><b>RIDA-03</b> Exporter, envoyer par mail et mettre à jour Asana</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#RIDA-04"><b>RIDA-04</b> Relancer un porteur</a></td><td>●</td><td>●</td><td>●</td><td>●</td><td></td></tr><tr><td><a href="#ADM-01"><b>ADM-01</b> Gérer les comptes et les accès</a></td><td>●</td><td>●</td><td></td><td></td><td></td></tr><tr><td><a href="#ADM-02"><b>ADM-02</b> Régler la sécurité, la messagerie et les référentiels</a></td><td>●</td><td></td><td></td><td></td><td></td></tr></table>
+<p class="leg">SA super administrateur · A administrateur · E expert métier · U utilisateur · R RH</p></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 54</span></nav>
+</section>
+<section class="page" id="ANX-02">
+<nav class="haut"><span><a href="#sommaire">⌂ Sommaire</a><i>·</i><a href="#index">Index</a></span><span class="pas"><a href="#ANX-01">◀ ANX-01</a> </span></nav>
+<div class="corps"><div class="ident">ANX-02</div><h1>Glossaire</h1><table><tr><td><b>AM / PM</b></td><td>Matin / après-midi.</td></tr><tr><td><b>CRA</b></td><td>Compte rendu d’activité mensuel.</td></tr><tr><td><b>HO / HNO</b></td><td>Heures ouvrées / heures non ouvrées.</td></tr><tr><td><b>MAD</b></td><td>Mise à disposition d’un expert ; « volante » : nombre de jours maximum au lieu d’un taux.</td></tr><tr><td><b>MES</b></td><td>Mise en service.</td></tr><tr><td><b>MEP</b></td><td>Mise en production.</td></tr><tr><td><b>RIDA</b></td><td>Relevé d’Informations, Décisions, Actions.</td></tr><tr><td><b>SAMU-SAS</b></td><td>SAMU et Service d’accès aux soins.</td></tr><tr><td><b>VFT</b></td><td>Étape « VFT sur site » d’un déploiement.</td></tr></table></div>
+<nav class="bas"><span>Guide d’utilisation · SI-SAMU · v3.25.0</span><span><a href="#sommaire">Sommaire</a> <i>·</i> <a href="#index">Index</a> <i>·</i> page 55</span></nav>
+</section></body></html>

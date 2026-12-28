@@ -163,7 +163,8 @@ function compteur(
     const l = Math.max(l1, l2) + marge * 2;
     const h = taille * 1.9 + marge * 1.5;
     const x = m.compteur.x * largeur;
-    const y = m.compteur.y * hauteur;
+    // Toujours entier : sur une image très large, la position par défaut le ferait dépasser en bas
+    const y = Math.max(0, Math.min(m.compteur.y * hauteur, hauteur - h));
     const c = m.compteur;
     ctx.fillStyle = avecOpacite(couleurValide(c.couleurFond, '#ffffff'), c.opaciteFond);
     ctx.fillRect(x, y, l, h);

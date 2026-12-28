@@ -183,6 +183,16 @@ function exporter(format: 'csv' | 'html') {
                             :data-testid="`evenements-affichage-${a}`"
                             @click="affichage = a"
                         >
+                            <svg class="ev-liste__affichage-icone" viewBox="0 0 24 24" aria-hidden="true">
+                                <template v-if="a === 'accordeon'">
+                                    <rect x="3" y="3" width="18" height="6" rx="1.5" />
+                                    <path d="m7 5.5 2 1.5 2-1.5M3 14h18M3 20h18" />
+                                </template>
+                                <template v-else>
+                                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                                    <path d="M3 10h18M3 15h18M10 10v10" />
+                                </template>
+                            </svg>
                             {{ nom }}
                         </button>
                     </div>
@@ -416,5 +426,31 @@ function exporter(format: 'csv' | 'html') {
 .ev-liste__contenu-mois {
     margin-left: 15px;
     margin-top: 5px;
+}
+/* Exports et choix d'affichage : une même hauteur */
+.ev-liste__export,
+.ev-liste__affichage {
+    box-sizing: border-box;
+    height: 30px;
+    margin: 0;
+}
+.ev-liste__export,
+.ev-liste__affichage button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+.ev-liste__affichage button {
+    height: 100%;
+}
+.ev-liste__affichage-icone {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 </style>

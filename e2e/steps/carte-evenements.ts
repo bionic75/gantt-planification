@@ -147,7 +147,8 @@ Then("l'info-bulle présente le type de test", async ({ monde }) => {
 // ---------- Filtres Type et Participants ----------
 
 When('je choisis le type de test sur la carte', async ({ monde }) => {
-    await monde.page.locator('#modalMapLabelFilter').selectOption(monde.d.typeCarte!.label_long);
+    await monde.page.locator('#modalMapLabelFilter summary').click();
+    await monde.page.locator('#modalMapLabelFilter').getByLabel(monde.d.typeCarte!.label_long).check();
     await fenetre(monde)
         .getByRole('button', { name: /Afficher/ })
         .click();

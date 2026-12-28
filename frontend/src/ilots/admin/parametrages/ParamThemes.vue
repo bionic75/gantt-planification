@@ -243,12 +243,10 @@ async function enregistrer() {
     border-collapse: collapse;
     width: 100%;
 }
-.themes__periodes thead tr {
-    background: #e8eaf6;
-}
 .themes__periodes th {
     padding: 5px 8px;
-    color: inherit;
+    background: #34495e;
+    color: #fff;
 }
 .themes__gauche {
     text-align: left;

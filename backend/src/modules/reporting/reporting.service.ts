@@ -256,7 +256,7 @@ export async function ganttCsv(year: unknown, month: unknown) {
 }
 
 /**
- * Jours d'astreinte et de HNO par expert et par mois (clé « AAAA-M », mois à partir de 0)
+ * Astreintes (périodes continues) et jours de HNO par expert et par mois (clé « AAAA-M », mois à partir de 0)
  */
 export async function hnoAstreintesReport({
     startMonth,
@@ -283,29 +283,27 @@ export async function hnoAstreintesReport({
         orderBy: { id: 'asc' }
     });
     // Une ligne par compte rattaché (ou une ligne sans compte)
-    const experts = resources.flatMap(r => {
-        const linked = users.filter(u => u.resource_id === r.id);
-        return (linked.length ? linked : [null]).map(u => ({
-            resource_id: r.id,
-            nom: r.nom,
-            prenom: r.prenom,
-            user_id: u ? u.id : null
-        }));
-    });
-    const userIds = experts.map(e => e.user_id).filter(id => id != null);
+    // Une ligne par ressource : les lignes de tous ses comptes sont réunies
+    const experts = resources.map(r => ({
+        resource_id: r.id,
+        nom: r.nom,
+        prenom: r.prenom
+    }));
+    const userIds = users.map(u => u.id);
     if (userIds.length === 0) {
         return {
-            experts: experts.map(e => ({ resource_id: e.resource_id, nom: e.nom, prenom: e.prenom, monthlyData: {} }))
+            experts: experts.map(e => ({ ...e, monthlyData: {} }))
         };
     }
 
-    const startDate = `${startYear}-${String(startMonth + 1).padStart(2, '0')}-01`;
-    const endDate = `${endYear}-${String(endMonth + 1).padStart(2, '0')}-31`;
+    // Un mois de marge de part et d'autre : une période à cheval se compte au mois de son début
+    const jour = (annee: number, mois: number, j: number) =>
+        new Date(Date.UTC(annee, mois, j)).toISOString().slice(0, 10);
     const lines = await prisma.astreinteHno.findMany({
         where: {
             user_id: { in: userIds as number[] },
-            date_debut: { lte: endDate },
-            date_fin: { gte: startDate }
+            date_debut: { lte: jour(endYear, endMonth + 2, 0) },
+            date_fin: { gte: jour(startYear, startMonth - 1, 1) }
         }
     });
     const resourceOfUser = new Map(users.map(u => [u.id, u.resource_id]));
@@ -314,34 +312,50 @@ export async function hnoAstreintesReport({
     return {
         experts: experts.map(expert => {
             const monthlyData: Record<string, { hno: number; astreintes: number }> = {};
-            const currentDate = new Date(startYear, startMonth, 1);
-            const endPeriod = new Date(endYear, endMonth + 1, 0);
-            while (currentDate <= endPeriod) {
-                const month = currentDate.getMonth();
-                const year = currentDate.getFullYear();
-                const key = `${year}-${month}`;
-                monthlyData[key] = { hno: 0, astreintes: 0 };
-                const monthStart = new Date(year, month, 1);
-                const monthEnd = new Date(year, month + 1, 0);
-                for (const a of astreintes) {
-                    if (a.resource_id !== expert.resource_id) continue;
-                    const aStart = new Date(a.date_debut);
-                    const aEnd = new Date(a.date_fin);
-                    // Jours de la ligne compris dans le mois
-                    if (aStart <= monthEnd && aEnd >= monthStart) {
-                        const overlapStart = aStart > monthStart ? aStart : monthStart;
-                        const overlapEnd = aEnd < monthEnd ? aEnd : monthEnd;
-                        const days =
-                            Math.ceil((overlapEnd.getTime() - overlapStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-                        if (a.type === 'hno') monthlyData[key].hno += days;
-                        else if (a.type === 'astreinte') monthlyData[key].astreintes += days;
-                    }
-                }
-                currentDate.setMonth(currentDate.getMonth() + 1);
+            const lignes = astreintes.filter(a => a.resource_id === expert.resource_id);
+            const debuts = (type: string) => debutsDesPeriodes(lignes.filter(a => a.type === type));
+            // Astreintes : une par période continue ; HNO : jours d'intervention
+            const astr = debuts('astreinte');
+            const hno = [...new Set(debuts('hno'))];
+            const compte = (dates: string[], mois: string) => dates.filter(d => d.startsWith(mois)).length;
+            for (let i = startYear * 12 + startMonth; i <= endYear * 12 + endMonth; i++) {
+                const year = Math.floor(i / 12);
+                const month = i % 12;
+                const prefixe = `${year}-${String(month + 1).padStart(2, '0')}`;
+                monthlyData[`${year}-${month}`] = {
+                    hno: compte(hno, prefixe),
+                    astreintes: compte(astr, prefixe)
+                };
             }
             return { resource_id: expert.resource_id, nom: expert.nom, prenom: expert.prenom, monthlyData };
         })
     };
+}
+
+/**
+ * Date de début de chaque période continue d'astreinte ou de HNO : des lignes qui se chevauchent ou se suivent
+ * (à une minute près, ex. 23:59 puis 00:00) n'en font qu'une. Heures absentes : journée entière ; fin avant le
+ * début le même jour : le lendemain. Calcul en UTC, insensible au changement d'heure.
+ */
+function debutsDesPeriodes(
+    lignes: Array<{ date_debut: string; date_fin: string; heure_debut: string | null; heure_fin: string | null }>
+) {
+    const instant = (date: string, heure: string) => Date.parse(`${date.slice(0, 10)}T${heure.padStart(5, '0')}:00Z`);
+    const periodes = lignes.map(l => {
+        const debut = instant(l.date_debut, l.heure_debut || '00:00');
+        let fin = instant(l.date_fin || l.date_debut, l.heure_fin || '23:59');
+        if (!(fin > debut)) fin = instant(l.date_debut, l.heure_fin || '23:59');
+        if (!(fin > debut)) fin += 86400000;
+        return { debut, fin };
+    });
+    periodes.sort((a, b) => a.debut - b.debut);
+    const debuts: string[] = [];
+    let finCourante = -Infinity;
+    for (const p of periodes) {
+        if (p.debut > finCourante + 60000) debuts.push(new Date(p.debut).toISOString().slice(0, 10));
+        finCourante = Math.max(finCourante, p.fin);
+    }
+    return debuts;
 }
 
 /**

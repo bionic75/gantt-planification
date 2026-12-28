@@ -8,8 +8,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 4px 0;
-    font-size: 1.3rem;
+    margin: 0 0 12px;
 }
 .fp-titre .tab-ico {
     width: 34px;
@@ -446,6 +445,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
+}
+/* Ligne du titre : pas la hauteur des en-têtes de la grille */
+.fp > .fp-entete {
+    height: auto;
 }
 .fp-entete .fp-titre {
     flex: 1;

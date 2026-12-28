@@ -2096,7 +2096,8 @@ export async function affSyncCompute(projectId: number, stageKey: string) {
     const tpl = AFF_STAGE_EVENT[stageKey];
     const typeId = (await affStageTypeMap())[stageKey];
     const evType = typeId ? await prisma.eventType.findUnique({ where: { id: typeId } }) : null;
-    const evLabel = evType ? evType.label_long : tpl.label;
+    // Libellé de l'événement créé : libellé court du type (à défaut le long)
+    const evLabel = evType ? evType.label_short || evType.label_long : tpl.label;
     const evConfig = evType
         ? { bgColor: evType.bg_color, textColor: evType.text_color, borderColor: evType.border_color }
         : tpl.config;
@@ -2106,7 +2107,7 @@ export async function affSyncCompute(projectId: number, stageKey: string) {
         select: { id: true, label: true, start_date: true, end_date: true, type_id: true },
         orderBy: { id: 'asc' }
     });
-    const prefixes = [tpl.label, evLabel].map(asciiLower);
+    const prefixes = [tpl.label, evType?.label_long, evLabel].filter(x => x != null).map(x => asciiLower(x));
     const existing = candidates.find(
         e => e.type_id === (typeId || -1) || prefixes.some(p => asciiLower(e.label).startsWith(p))
     );
@@ -2603,6 +2604,7 @@ export async function eventCandidates(proj: ProjectRow) {
             linkedIds: linkIds.filter(id => events.some(e => e.id === id)),
             typeId: t ? t.id : null,
             typeLong: t ? t.label_long : null,
+            typeShort: t?.label_short || null,
             matching: events.filter(isMatch).map(fmt),
             others: events.filter(e => !isMatch(e)).map(fmt),
             linked: linked ? linked.id : null

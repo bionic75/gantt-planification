@@ -38,6 +38,11 @@ onMounted(() => {
 
 <template>
     <h2>Gestion des Ressources</h2>
+    <!-- Extraction : une ligne par période de MAD et par modification de taux -->
+    <div v-if="session.profil === 'admin' || rh" class="res-exports">
+        <a class="res-export res-export--excel" href="/api/resources/export?format=xlsx" download>⬇ Excel</a>
+        <a class="res-export res-export--csv" href="/api/resources/export?format=csv" download>⬇ CSV</a>
+    </div>
     <!-- Bandeau affiché quelques secondes (outils/synchronisation.ts, afficherSynchronisation) -->
     <div id="syncStatus" class="sync-status" hidden>Données synchronisées</div>
     <FormulaireAjout v-if="session.session && !rh" />
@@ -60,3 +65,29 @@ onMounted(() => {
         @cancel="repondre(false)"
     />
 </template>
+
+<style scoped>
+.res-exports {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.res-export {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+}
+.res-export--excel {
+    background: #2e7d32;
+}
+.res-export--csv {
+    background: #1565c0;
+}
+</style>

@@ -149,6 +149,7 @@ export interface CandidatsActivite {
     linkedIds: number[];
     typeId: number | null;
     typeLong: string | null;
+    typeShort?: string | null;
     matching: EvenementCandidat[];
     others: EvenementCandidat[];
     linked: number | null;

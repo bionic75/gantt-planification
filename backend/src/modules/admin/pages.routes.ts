@@ -1,6 +1,9 @@
-// Pages servies hors /api (aide personnalisable)
-import { Router } from 'express';
+// Pages servies hors /api (aide personnalisable, guide d'utilisation)
+import path from 'path';
+import express, { Router } from 'express';
 import { envoyerAide, envoyerInscriptions, envoyerSondage } from '../../lib/frontend.ts';
+import { PROJECT_ROOT } from '../../lib/paths.ts';
+import { requireAuth } from '../../middlewares/auth.ts';
 import { asyncHandler as h } from '../../middlewares/error-handler.ts';
 import { getSetting } from '../../services/settings.ts';
 
@@ -44,6 +47,18 @@ router.get(
         const html = await getSetting('help_html_content');
         envoyerAide(res, html ? sansAnciennesBalises(html) : null);
     })
+);
+
+// Guide d'utilisation illustré et son PDF (frontend/guide, produits par docs/documentation-produit), réservés aux
+// utilisateurs connectés
+router.use(
+    '/guide',
+    requireAuth,
+    (req, res, next) => {
+        admettreStylesEnLigne(res);
+        next();
+    },
+    express.static(path.join(PROJECT_ROOT, 'frontend', 'guide'))
 );
 
 // Page publique d'un sondage de date (adresse unique : le jeton figure dans l'adresse)

@@ -22,7 +22,7 @@ surReouverture(() => {
 </script>
 
 <template>
-    <h2>🔔 Astreintes</h2>
+    <h2>Astreintes</h2>
     <div id="astreinteSubTabs" class="astreintes__rubriques">
         <button
             id="astreinteSubTabHo"

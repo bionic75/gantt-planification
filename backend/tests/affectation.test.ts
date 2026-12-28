@@ -559,6 +559,19 @@ describe('synchronisation vers la planification et les événements', () => {
         expect(liberee.data.removedFromEvents).toBe(1);
     });
 
+    it('libellé de l’événement proposé : le libellé court du type', async () => {
+        const visite = await typeByCode('visiteMetier');
+        const modifier = async (label_short: string) => {
+            const r = await admin.put(`/api/event-types/${visite.id}`, { ...visite, label_short });
+            expect(r.status, JSON.stringify(r.data)).toBe(200);
+        };
+        const p = await createProject(await newSamu());
+        await modifier('VISITE METIER');
+        const preview = (await admin.get(`/api/affectation/projects/${p.id}/sync/visite_metier`)).data;
+        expect(preview.event.label).toBe('VISITE METIER');
+        await modifier(visite.label_short ?? '');
+    });
+
     it('aperçu, planification renseignée, événement créé puis repris ; désaffectation et suppression', async () => {
         const samu = await newSamu();
         const p = await createProject(samu);
@@ -576,6 +589,7 @@ describe('synchronisation vers la planification et les événements', () => {
             start: '2027-03-01',
             end: '2027-03-03',
             activity: '3',
+            // Sans libellé court, le libellé long
             event: { label: visite.label_long, typeId: visite.id, existing: null }
         });
         expect(preview.resources).toEqual([

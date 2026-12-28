@@ -411,6 +411,7 @@ surReouverture(() => void ouvrir());
 </script>
 
 <template>
+    <h2 class="aff-plan__titre">Planning des déploiements</h2>
     <div id="affLegendBar" class="aff-legendbar" :class="{ 'aff-legendbar--repliee': magasin.legendeRepliee }">
         <template v-if="magasin.config">
             <button
@@ -512,7 +513,6 @@ surReouverture(() => void ouvrir());
     </div>
 
     <div class="aff-plan-bar">
-        <h2 class="aff-plan__titre">Planning des déploiements</h2>
         <div class="aff-plan-ctrl">
             <span class="aff-muted aff-plan__trier">Trier par</span>
             <div class="aff-seg aff-sort" role="group" aria-label="Tri">
@@ -782,7 +782,7 @@ surReouverture(() => void ouvrir());
     font-size: 11px;
 }
 .aff-plan__titre {
-    margin: 0;
+    margin-top: 0;
 }
 .aff-plan__trier {
     font-weight: 700;
